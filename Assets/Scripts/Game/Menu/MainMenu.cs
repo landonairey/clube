@@ -41,6 +41,7 @@ namespace Clube.Game
         private string subtitle = "Extract, Refine, Craft, Build your World";
 
         private MenuStyles styles;
+        private readonly SideShade shade = new SideShade(new Color(0.04f, 0.05f, 0.06f, 0.78f));
         private NewGamePage newGame;
         private MapPreview mapPreview;
         private LoadGamePage loadGame;
@@ -69,6 +70,7 @@ namespace Clube.Game
         private void OnDestroy()
         {
             mapPreview?.Dispose();
+            shade.Dispose();
             if (Application.isEditor)
             {
                 // Runtime changes to the quality settings can stick in the Editor: put them back.
@@ -315,16 +317,8 @@ namespace Clube.Game
             if (HasDiorama)
             {
                 // The diorama is the picture: only a shade fading in from the left, under the column.
-                Color previous = GUI.color;
-                const int Bands = 24;
                 float reach = Mathf.Min(Screen.width, Mathf.Max(620f, Screen.width * 0.48f));
-                for (int i = 0; i < Bands; i++)
-                {
-                    float share = i / (float)Bands;
-                    GUI.color = new Color(0.04f, 0.05f, 0.06f, 0.78f * (1f - share * share));
-                    GUI.DrawTexture(new Rect(reach * share, 0f, reach / Bands + 1f, Screen.height), Texture2D.whiteTexture);
-                }
-                GUI.color = previous;
+                shade.Draw(new Rect(0f, 0f, reach, Screen.height));
                 return;
             }
             if (splash != null)
