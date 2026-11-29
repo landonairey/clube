@@ -514,8 +514,9 @@ namespace Clube.Game
             shed = ToolShed.Build(OnMap(CompanyWarehouse.ShedSpot), Vector3.right, material, this, textMaterial);
             WorkerCrew.Build(yard, material, worldView, tools, pick as ToolDefinition);
             player.LookTowards(leadAt);
-            // A new hire owns nothing: whatever a new game hands out waits for the player's own land.
-            EmptyInventory();
+            // A new hire owns nothing but the rags they stand in (GL892): the rest of what a new game hands out waits for
+            // the player's own land.
+            EmptyInventory(keepWorn: true);
             lastPosition = player.transform.position;
             lastLook = LookRotation;
             speech = "Crew lead: \"So you're the new hire. Welcome to Mining Corp. What's your name?\"";
@@ -898,11 +899,15 @@ namespace Clube.Game
             GameScenes.LoadGame();
         }
 
-        private void EmptyInventory()
+        private void EmptyInventory(bool keepWorn = false)
         {
             Inventory items = inventory.Inventory;
             for (int slot = 0; slot < items.SlotCount; slot++)
             {
+                if (keepWorn && inventory.IsBodySlot(slot))
+                {
+                    continue;
+                }
                 items.Set(slot, ItemStack.Empty);
             }
         }
@@ -938,7 +943,7 @@ namespace Clube.Game
                 case Step.Crouch: return $"Crouch with {Keys("Crouch", "C")}.";
                 case Step.KeySheet: return $"Every key is listed in the lower left. {Keys("Help", "F1")} hides and shows the list: try it.";
                 case Step.Talk: return $"Walk up to the crew lead (the yellow arrow, and the square on the map) and press {Keys("Interact", "E")} to talk.";
-                case Step.Hotbar: return $"Hold the company pick: pick its slot with {Keys("Hotbar", "1")} (or scroll).";
+                case Step.Hotbar: return $"Press {Keys("Interact", "E")} to open Inventory, put {(pick != null ? pick.DisplayName : "Stone Pick")} in Right Hand, then use <b>1-5</b> or mouse wheel to cycle equipped items.";
                 case Step.Dig: return $"Aim at the rock face behind the yard and dig with {Keys("Attack", "LMB")}.";
                 case Step.Inventory: return $"Open your inventory with {Keys("Interact", "E")} (facing nothing you can use) to see what you've dug.";
                 case Step.HandIn: return $"Close it, then hand the stone in at the ore cart or to the crew lead ({Keys("Interact", "E")}).";

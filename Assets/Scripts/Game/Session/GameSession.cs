@@ -46,6 +46,9 @@ namespace Clube.Game
         /// <summary>The save this game was loaded from, until the game scene has put it back; null for a new game.</summary>
         public static GameSave Loaded { get; private set; }
 
+        /// <summary>The wrong-tool tips shown this game (GL895); kept through the tutorial's end, fresh for a new or loaded game.</summary>
+        public static ToolTipsSeen ToolTips { get; private set; } = new ToolTipsSeen();
+
         /// <summary>A new game in a mode, on a seed, with a world name (the default when empty), with or without the tutorial.</summary>
         public static void StartNew(GameMode mode, int seed, string worldName = null, bool tutorial = false)
         {
@@ -59,6 +62,7 @@ namespace Clube.Game
             CharacterName = "";
             CarriedCoins = 0f;
             Loaded = null;
+            ToolTips = new ToolTipsSeen();
         }
 
         /// <summary>The tutorial is over: the game carries on as a normal new game.</summary>
@@ -78,6 +82,7 @@ namespace Clube.Game
             Tutorial = false;
             ArrivesByCart = false;
             Loaded = save;
+            ToolTips = new ToolTipsSeen();
         }
 
         private static string NameOrDefault(string worldName)
@@ -100,6 +105,7 @@ namespace Clube.Game
             ArrivesByCart = false;
             CarriedCoins = 0f;
             Loaded = null;
+            ToolTips = new ToolTipsSeen();
         }
 
         /// <summary>The coins carried out of the tutorial, now cleared.</summary>
