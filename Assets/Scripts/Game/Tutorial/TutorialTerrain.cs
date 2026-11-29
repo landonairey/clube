@@ -5,7 +5,7 @@ namespace Clube.Game
 {
     /// <summary>
     /// The tutorial map's terrain touches, written through the world's edit path once the ground has streamed in
-    /// (GL545, GL547): a short stone wall from each side of the warehouse into the mountain, and rock instead of grass at the mountain's foot.
+    /// (GL545, GL547): the crew's terraced open pit in the fields (GL900), a short stone wall from each side of the warehouse into the mountain, and rock instead of grass at the mountain's foot.
     /// Both only add to the ground, so they can be run again as more of it loads. On the bounded map (GL734) the map space
     /// is the quarry pit's, whose floor is all stone already; the walls then stand on its floor and run into its banks.
     /// </summary>
@@ -19,6 +19,15 @@ namespace Clube.Game
         // The mountain's grass reaches this far up and out from the fields' edge; past it the face is already rock.
         private const float FootHeight = 5f;
         private const float FootReach = 8f;
+
+        /// <summary>
+        /// GL900: the crew's terraced open pit in the middle of the work fields (map space), its rim kept inside them, off
+        /// the warehouse and the faces. It replaced the old square pit's digging into the north face.
+        /// </summary>
+        public static readonly TerracedPit Pit = new TerracedPit(CompanyWork.Fields.center, CompanyWork.Ground, 13.5f);
+
+        /// <summary>The levels already dug when the tutorial starts, so the pit is there from the first look.</summary>
+        public const int PitStartLevel = 3;
 
         /// <summary>Stamps the walls and turns the mountain's foot to stone. Map space.</summary>
         /// <param name="origin">Where the map space's origin is in the world's own space: zero on the Tutorial map, the quarry pit's offset on the bounded map.</param>
@@ -41,6 +50,8 @@ namespace Clube.Game
             {
                 StoneFoot(world.World, stone.Id, iso);
             }
+            // Only empties ground, so running it again as more loads (or after the crew has dug deeper) undoes nothing.
+            Pit.Shifted(origin).Carve(world.World, PitStartLevel, 0.5f, iso);
         }
 
         // One short wall from the middle of each side of the building out into the mountain, so the only way to the front

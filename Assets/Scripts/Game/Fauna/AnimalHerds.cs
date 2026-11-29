@@ -265,7 +265,7 @@ namespace Clube.Game
                     float angle = (float)random.NextDouble() * Mathf.PI * 2f, far = Mathf.Sqrt((float)random.NextDouble()) * spread;
                     float x = site.Centre.x + Mathf.Cos(angle) * far, z = site.Centre.y + Mathf.Sin(angle) * far;
                     if (!TryOpenGround(x, z, playerHeight, out float height, out VoxelMaterial ground, out bool wet)
-                        || wet || (ground != null && ground.Kind == MaterialKind.Plant) || !Level(x, z, height, site.Species))
+                        || wet || !SpawnGround.Allows(ground) || !Level(x, z, height, site.Species))
                     {
                         continue;
                     }
