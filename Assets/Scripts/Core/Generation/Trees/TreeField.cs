@@ -195,6 +195,30 @@ namespace Clube.Core
             return forcedKinds.TryGetValue(cell, out int kind) ? kind : TreeShape.KindOf(seed, cell, settings);
         }
 
+        /// <summary>
+        /// GL885: true when at least this many trees could stand in an area, counting trees already rooted in it (of any kind:
+        /// <see cref="EnsureKind"/> turns them) and empty cells with a flat spot for one. Changes nothing.
+        /// </summary>
+        public bool CanGrow(Rect area, int minTrees)
+        {
+            StockStartArea();
+            int count = 0;
+            ForCellsIn(area, cell =>
+            {
+                if (count >= minTrees)
+                {
+                    return;
+                }
+                Tree tree = TreeIn(cell);
+                bool rooted = tree.Parts != null && area.Contains(new Vector2(tree.Root.x, tree.Root.z));
+                if (rooted || GrowForced(cell, area).Parts != null)
+                {
+                    count++;
+                }
+            });
+            return count >= minTrees;
+        }
+
         /// <summary>Standing trees of a kind rooted in an area.</summary>
         public int CountKind(Rect area, int kind)
         {

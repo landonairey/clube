@@ -40,7 +40,7 @@ namespace Clube.Core.Tests
                 System.Func<float, float, bool> wet = SettlementWriter.WetOf(map.Water);
                 MapLayout layout = map.Layout;
                 System.Func<float, float, bool> open = (x, z) => layout.WalksFreely(x, z) && (wet == null || !wet(x, z));
-                Vector2 at = MapStart.FamilyParcel(plan, near, ParcelSize, open, map.Height);
+                Vector2 at = MapStart.FamilyParcel(plan, near, ParcelSize, open, map.Height, area => trees.CanGrow(area, MapStart.StartBirches));
 
                 Assert.That(at, Is.Not.EqualTo(near), "a parcel was found, not the start's own outpost");
                 Assert.That(open(at.x, at.y), "its centre is dry, walkable ground");

@@ -179,7 +179,9 @@ namespace Clube.Core
         /// </summary>
         /// <param name="open">True where the player can walk and nothing is under water; may be null.</param>
         /// <param name="heightAt">The land's height at (x, z).</param>
-        public static Vector2 FamilyParcel(WorldPlan plan, Vector2 near, float parcelSize, Func<float, float, bool> open, Func<float, float, float> heightAt)
+        /// <param name="grows">GL885: true when a parcel (x, z rectangle) can hold the trees it is given; may be null.</param>
+        public static Vector2 FamilyParcel(WorldPlan plan, Vector2 near, float parcelSize, Func<float, float, bool> open, Func<float, float, float> heightAt,
+            Func<Rect, bool> grows = null)
         {
             var home = new Vector2Int(Mathf.FloorToInt(near.x / parcelSize), Mathf.FloorToInt(near.y / parcelSize));
             var rules = new SettlementSiteRules();
@@ -204,8 +206,7 @@ namespace Clube.Core
             // outpost's own locked land, so the family got no parcel until the player walked onto one. The nearest open, level
             // parcel costs its distance alone; a wet or unwalkable point, a metre of relief over the limit and a metre of climb
             // from where it was asked each add, so a near parcel with a wet corner beats one far up a mountain.
-            Vector2? best = null;
-            float bestCost = float.MaxValue;
+            var candidates = new List<(float cost, Rect area)>();
             float nearHeight = heightAt(near.x, near.y);
             foreach (Vector2Int parcel in parcels)
             {
@@ -222,13 +223,18 @@ namespace Clube.Core
                 float climb = Mathf.Abs(heightAt(area.center.x, area.center.y) - nearHeight);
                 float cost = (area.center - near).magnitude / parcelSize + closed * ClosedPointCost
                     + Mathf.Max(0f, relief - ParcelMostRelief) * ReliefCost + climb * ClimbCost;
-                if (cost < bestCost)
+                candidates.Add((cost, area));
+            }
+            // Cheapest first; the first that can hold its birches (the tree test is the slow one, so it runs last).
+            candidates.Sort((a, b) => a.cost.CompareTo(b.cost));
+            foreach ((float cost, Rect area) candidate in candidates)
+            {
+                if (grows == null || grows(candidate.area))
                 {
-                    bestCost = cost;
-                    best = area.center;
+                    return candidate.area.center;
                 }
             }
-            return best ?? near;
+            return near;
         }
 
         // GL885: the most closed points (wet or unwalkable, of nine) a parcel may have, and what each cost adds, in parcels of
