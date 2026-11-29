@@ -4,34 +4,33 @@ using UnityEngine;
 namespace Clube.Game
 {
     /// <summary>
-    /// The Mining Corp's warehouse on the tutorial map (GL514), built in code across the work fields' open south end
-    /// (<see cref="CompanyWork.Warehouse"/>). Only two rooms open: the dorm hall, through the back door, with the player's
-    /// bunk (a bed to sleep in), and off it the crew lead's room, with a crate of valuables at the end of his bed. The
+    /// The Mining Corp's warehouse on the tutorial map (GL514), across the work fields' open south end
+    /// (<see cref="CompanyWork.Warehouse"/>), its walls, floor and roof terrain voxels (GL899, <see cref="WriteVoxels"/>).
+    /// Only two rooms open: the dorm hall, through the back door, with the player's sleeping roll and their name on the
+    /// wall beside it, and off it the crew lead's room, with a crate of valuables at the end of his bed. The
     /// company stores behind them stay locked. Crates of supplies stand round the yard. Every crate is the company's:
     /// taking from one is theft (<see cref="CompanyCrate"/>).
     /// </summary>
     public class CompanyWarehouse : MonoBehaviour
     {
-        private const float WallHeight = 4.5f;
-        private const float Thick = 0.3f;
+        private const float WallHeight = CompanyBuildings.WallHeight;
+        private const float Thick = CompanyBuildings.WallThickness;
         // The dirt reaches this far past the walls, so no grass or bush stands against them (GL520).
         private const float Margin = 0.8f;
-        private const float DoorWidth = 1.6f;
-        private const float DoorHeight = 2.4f;
+        private const float DoorWidth = CompanyBuildings.DoorWidth;
+        private const float DoorHeight = CompanyBuildings.DoorHeight;
+        // How high a worker lies on a sleeping roll (its top is 0.28 m over the floor).
+        private const float RollTop = 0.25f;
 
         private static readonly Color Plank = new Color(0.55f, 0.43f, 0.3f);
         private static readonly Color DarkPlank = new Color(0.36f, 0.27f, 0.18f);
-        private static readonly Color Floor = new Color(0.47f, 0.4f, 0.33f);
-        private static readonly Color Roof = new Color(0.33f, 0.35f, 0.38f);
-        private static readonly Color Blanket = new Color(0.28f, 0.36f, 0.5f);
-        private static readonly Color Linen = new Color(0.85f, 0.83f, 0.78f);
 
         private LowPolyMeshBuilder mesh;
         private Material material;
         private Material textMaterial;
         private GameObject cratePrefab;
+        private GameObject rollPrefab;
         private TextMesh bunkName;
-        private TextMesh bunkNameBack;
 
         /// <summary>Where the player starts (map space): by the back door, facing the crew lead.</summary>
         public static readonly Vector3 Spawn = new Vector3(44f, CompanyWork.Ground, 18.2f);
@@ -52,7 +51,7 @@ namespace Clube.Game
         /// <summary>Where a worker lies in the dorm hall bunk <paramref name="index"/> (map space, middle of the mattress), and the way it points (+z).</summary>
         public static Vector3 WorkerBedSpot(int index)
         {
-            return new Vector3(WorkerBedX[index % WorkerBedX.Length], G + 0.55f, BedZ - 0.05f);
+            return new Vector3(WorkerBedX[index % WorkerBedX.Length], G + RollTop, BedZ - 0.05f);
         }
 
         /// <summary>Number of bunks the diggers have.</summary>
@@ -77,7 +76,8 @@ namespace Clube.Game
         /// Builds the warehouse, the beds and the crates under a parent placed like the world (map space), filling the yard's
         /// crates from one list and the crew lead's crate from another.
         /// </summary>
-        public static CompanyWarehouse Build(Transform map, Material material, MiningCorpTutorial tutorial, ItemDefinition[] supplies, ItemDefinition[] valuables, Material textMaterial = null, GameObject cratePrefab = null)
+        public static CompanyWarehouse Build(Transform map, Material material, MiningCorpTutorial tutorial, ItemDefinition[] supplies, ItemDefinition[] valuables, Material textMaterial = null, GameObject cratePrefab = null,
+            GameObject rollPrefab = null)
         {
             var go = new GameObject("Company warehouse");
             go.transform.SetParent(map, false);
@@ -85,14 +85,17 @@ namespace Clube.Game
             house.material = material;
             house.textMaterial = textMaterial;
             house.cratePrefab = cratePrefab;
+            house.rollPrefab = rollPrefab;
+            // The walls, floor and roof are terrain voxels (GL899, WriteVoxels); only the painted loading doors and the
+            // locked door are models.
             house.mesh = new LowPolyMeshBuilder();
-            house.BuildShell();
-            house.BuildRooms();
+            house.BuildDoors();
             var filter = go.AddComponent<MeshFilter>();
             filter.sharedMesh = house.mesh.Make("Company warehouse");
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
 
-            house.Bunk = house.Bed(new Vector3(34f, 0f, BedZ), 0f, true);
+            house.Bunk = house.Bed(new Vector3(PlayerBedX, 0f, BedZ), 0f, true);
+            house.NameSign(new Vector3(CompanyWork.Warehouse.xMin + Thick * 0.5f + 0.05f, G + 1.5f, BedZ));
             foreach (float x in WorkerBedX)
             {
                 house.Bed(new Vector3(x, 0f, BedZ), 0f, false);
@@ -153,83 +156,45 @@ namespace Clube.Game
             }
         }
 
-        // Floor, outer walls (a back door into the dorm hall, big shut doors on the front) and the roof.
-        private void BuildShell()
+        // The front's big loading doors, painted on the outside of the south wall, and the stores' locked door in its doorway.
+        private void BuildDoors()
         {
             Rect r = CompanyWork.Warehouse;
-            Solid(new Vector3(r.center.x, G + 0.05f, r.center.y), new Vector3(r.width, 0.1f, r.height), Floor);
-            WallX(r.xMin, r.xMax, r.yMax, 44f, false);
-            WallX(r.xMin, r.xMax, r.yMin, float.NaN, false);
-            WallZ(r.yMin, r.yMax, r.xMin, float.NaN);
-            WallZ(r.yMin, r.yMax, r.xMax, float.NaN);
-            // The front's loading doors, painted on.
-            mesh.Box(new Vector3(r.center.x, G + 1.8f, r.yMin - Thick * 0.6f), new Vector3(6f, 3.6f, 0.1f), Quaternion.identity, DarkPlank);
-            // The roof, with its gable ends.
-            float rise = 3f;
-            var eaves = new Vector3(r.center.x, G + WallHeight, r.center.y);
-            mesh.GableRoof(eaves, r.width + 1f, r.height + 1f, rise, 0.25f, Roof);
-            foreach (float x in new[] { r.xMin, r.xMax })
+            mesh.Box(new Vector3(r.center.x, G + 1.8f, r.yMin - Thick * 0.5f - 0.03f), new Vector3(6f, 3.6f, 0.05f), Quaternion.identity, DarkPlank);
+            Door(new Vector3(CompanyBuildings.StoreDoorX, G + DoorHeight * 0.5f, CompanyBuildings.HallSouth), new Vector3(DoorWidth, DoorHeight, Thick * 0.6f));
+        }
+
+        /// <summary>
+        /// Writes the warehouse into the terrain (GL899): stone, oak boards and maple boards, as a settlement building is
+        /// (<see cref="CompanyBuildings.Warehouse"/>). Run after <see cref="ClearGround"/>, which would turn its floor to dirt.
+        /// Writing it again only puts back what's there, so it can run as more ground loads.
+        /// </summary>
+        public static void WriteVoxels(WorldView world, Vector3 origin = default)
+        {
+            if (TryKinds(world, out CompanyBuildings.Kinds kinds))
             {
-                var a = new Vector3(x, G + WallHeight, r.yMin);
-                var b = new Vector3(x, G + WallHeight, r.yMax);
-                var top = new Vector3(x, G + WallHeight + rise, r.center.y);
-                var inside = new Vector3(r.center.x, G + WallHeight, r.center.y);
-                mesh.Triangle(a, b, top, inside, Plank);
+                SquareVoxels.Build(world.World, CompanyBuildings.Warehouse(origin, world.World.Grid.VoxelSize, kinds), world.Config.IsoLevel);
             }
         }
 
-        // The dorm hall (north), the crew lead's room (north-east) and the locked stores (south).
-        private void BuildRooms()
+        /// <summary>The materials the company's buildings are made of, as settlement buildings (stone, oak boards, maple boards).</summary>
+        internal static bool TryKinds(WorldView world, out CompanyBuildings.Kinds kinds)
         {
-            Rect r = CompanyWork.Warehouse;
-            const float hallSouth = 8f;
-            const float leadWest = 56f;
-            WallX(r.xMin, r.xMax, hallSouth, 50f, true);
-            WallZ(hallSouth, r.yMax, leadWest, 12f);
-        }
-
-        // A wall along x at z, from x0 to x1, with a door centred at doorX (NaN for none), shut and locked when asked.
-        private void WallX(float x0, float x1, float z, float doorX, bool locked)
-        {
-            if (float.IsNaN(doorX))
+            kinds = default;
+            MaterialRegistry registry = world.Config.Materials;
+            if (registry == null || world.World == null)
             {
-                Solid(new Vector3((x0 + x1) * 0.5f, G + WallHeight * 0.5f, z), new Vector3(x1 - x0 + Thick, WallHeight, Thick), Plank);
-                return;
+                return false;
             }
-            float a = doorX - DoorWidth * 0.5f;
-            float b = doorX + DoorWidth * 0.5f;
-            Solid(new Vector3((x0 + a) * 0.5f, G + WallHeight * 0.5f, z), new Vector3(a - x0, WallHeight, Thick), Plank);
-            Solid(new Vector3((b + x1) * 0.5f, G + WallHeight * 0.5f, z), new Vector3(x1 - b, WallHeight, Thick), Plank);
-            Solid(new Vector3(doorX, G + (WallHeight + DoorHeight) * 0.5f, z), new Vector3(DoorWidth, WallHeight - DoorHeight, Thick), Plank);
-            if (locked)
+            VoxelMaterial stone = registry.Find("Stone");
+            VoxelMaterial boards = registry.Find("Oak boards");
+            VoxelMaterial trim = registry.Find("Maple boards");
+            if (stone == null || boards == null || trim == null)
             {
-                Door(new Vector3(doorX, G + DoorHeight * 0.5f, z), new Vector3(DoorWidth, DoorHeight, Thick * 0.6f));
+                return false;
             }
-        }
-
-        // A wall along z at x, from z0 to z1, with an open doorway centred at doorZ (NaN for none).
-        private void WallZ(float z0, float z1, float x, float doorZ)
-        {
-            if (float.IsNaN(doorZ))
-            {
-                Solid(new Vector3(x, G + WallHeight * 0.5f, (z0 + z1) * 0.5f), new Vector3(Thick, WallHeight, z1 - z0 + Thick), Plank);
-                return;
-            }
-            float a = doorZ - DoorWidth * 0.5f;
-            float b = doorZ + DoorWidth * 0.5f;
-            Solid(new Vector3(x, G + WallHeight * 0.5f, (z0 + a) * 0.5f), new Vector3(Thick, WallHeight, a - z0), Plank);
-            Solid(new Vector3(x, G + WallHeight * 0.5f, (b + z1) * 0.5f), new Vector3(Thick, WallHeight, z1 - b), Plank);
-            Solid(new Vector3(x, G + (WallHeight + DoorHeight) * 0.5f, doorZ), new Vector3(Thick, WallHeight - DoorHeight, DoorWidth), Plank);
-        }
-
-        // A box drawn into the warehouse's mesh with a collider of its own.
-        private void Solid(Vector3 centre, Vector3 size, Color color)
-        {
-            mesh.Box(centre, size, Quaternion.identity, color);
-            var box = new GameObject("Wall").AddComponent<BoxCollider>();
-            box.transform.SetParent(transform, false);
-            box.transform.localPosition = centre;
-            box.size = size;
+            kinds = new CompanyBuildings.Kinds(stone.Id, boards.Id, trim.Id);
+            return true;
         }
 
         // A shut door that only says it's locked.
@@ -243,27 +208,20 @@ namespace Clube.Game
             door.AddComponent<LockedDoor>();
         }
 
-        // A bed centred at a point, its head towards +z turned by yaw; the player's own can be slept in.
+        // The player's roll in the dorm hall, against its west wall so the name sign hangs beside it.
+        private const float PlayerBedX = 33.2f;
+
+        // The game's own sleeping roll (GL899) lying on the floor at a point, its head towards +z turned by yaw; the
+        // player's own can be slept in.
         private SleepingRoll Bed(Vector3 centre, float yaw, bool own)
         {
-            var bed = new LowPolyMeshBuilder();
-            bed.Box(new Vector3(0f, 0.25f, 0f), new Vector3(0.95f, 0.3f, 2f), Quaternion.identity, DarkPlank);
-            bed.Box(new Vector3(0f, 0.45f, 0.1f), new Vector3(0.85f, 0.12f, 1.75f), Quaternion.identity, own ? new Color(0.55f, 0.3f, 0.25f) : Blanket);
-            bed.Box(new Vector3(0f, 0.55f, 0.75f), new Vector3(0.6f, 0.12f, 0.35f), Quaternion.identity, Linen);
-            bed.Box(new Vector3(0f, 0.55f, 1f), new Vector3(0.95f, 0.8f, 0.08f), Quaternion.identity, DarkPlank);
-            if (own)
+            if (rollPrefab == null)
             {
-                bed.Box(new Vector3(0f, 1.18f, 1f), new Vector3(0.8f, 0.24f, 0.05f), Quaternion.identity, Linen);
+                return null;
             }
-            var go = new GameObject(own ? "Your bunk" : "Bunk");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(centre.x, G + 0.1f, centre.z);
+            GameObject go = ModelCopy.Copy(rollPrefab, transform, own ? "Your sleeping roll" : "Sleeping roll", colliders: true);
+            go.transform.localPosition = new Vector3(centre.x, G, centre.z);
             go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            go.AddComponent<MeshFilter>().sharedMesh = bed.Make("Bunk");
-            go.AddComponent<MeshRenderer>().sharedMaterial = material;
-            var box = go.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, 0.35f, 0.1f);
-            box.size = new Vector3(0.95f, 0.7f, 2f);
             if (!own)
             {
                 return null;
@@ -271,10 +229,23 @@ namespace Clube.Game
             SleepingRoll roll = go.AddComponent<SleepingRoll>();
             roll.FitsGround = false;
             roll.Label = "Sleep in your bunk";
-            bunkName = AddText(go.transform, "", new Vector3(0f, 1.18f, 0.95f), 0f, 0.012f, textMaterial);
-            // The same name on the headboard's far side (GL546).
-            bunkNameBack = AddText(go.transform, "", new Vector3(0f, 1.18f, 1.05f), 180f, 0.012f, textMaterial);
             return roll;
+        }
+
+        // A board on the wall beside the player's roll that will carry their name (GL899), facing +x into the hall.
+        private void NameSign(Vector3 at)
+        {
+            var board = new GameObject("Name sign");
+            board.transform.SetParent(transform, false);
+            board.transform.localPosition = at;
+            board.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            var boardMesh = new LowPolyMeshBuilder();
+            boardMesh.Box(Vector3.zero, new Vector3(1.1f, 0.36f, 0.05f), Quaternion.identity, Plank);
+            boardMesh.Box(new Vector3(0f, 0f, 0.01f), new Vector3(1.18f, 0.44f, 0.04f), Quaternion.identity, DarkPlank);
+            board.AddComponent<MeshFilter>().sharedMesh = boardMesh.Make("Name sign");
+            board.AddComponent<MeshRenderer>().sharedMaterial = material;
+            // Local -z faces +x here (yaw 90), so the words read from the hall at yaw 0.
+            bunkName = AddText(board.transform, "", new Vector3(0f, 0f, -0.03f), 0f, 0.02f, textMaterial);
         }
 
         // The game's own wooden crate (GL553), a StorageChest with an inventory; taking from it is theft (CompanyCrate).
@@ -286,7 +257,7 @@ namespace Clube.Game
             }
             GameObject go = Instantiate(cratePrefab, transform);
             go.name = title;
-            go.transform.localPosition = new Vector3(at.x, G + 0.1f, at.z);
+            go.transform.localPosition = new Vector3(at.x, G, at.z);
             go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             if (go.TryGetComponent(out PlacedObject placed))
             {
@@ -309,16 +280,12 @@ namespace Clube.Game
             go.AddComponent<CompanyCrate>().Watch(chest, tutorial);
         }
 
-        /// <summary>Writes the player's name on the placard over their bunk (GL530).</summary>
+        /// <summary>Writes the player's name on the sign by their sleeping roll (GL530, GL899).</summary>
         public void NameBunk(string name)
         {
             if (bunkName != null)
             {
                 bunkName.text = name;
-            }
-            if (bunkNameBack != null)
-            {
-                bunkNameBack.text = name;
             }
         }
 
