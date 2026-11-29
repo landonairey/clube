@@ -119,6 +119,7 @@ namespace Clube.Game
         private WorldView worldView;
         private bool shownSet;
         private Key[] swing;
+        private bool oreReloading;
         private float swingTime = 1f;
         private float bobPhase;
         private float breathPhase;
@@ -226,10 +227,42 @@ namespace Clube.Game
             Swing(Grab);
         }
 
-        // The hand brings the ore down on the boulder (GL459).
+        // The hand brings the ore down on the boulder (GL459). While Place is held the crush cycle drives the pose instead
+        // (GL898): the piece just struck is gone, and the next one comes up into the hand.
         private void OnOreCrushed(Vector3 at, VoxelMaterial ore)
         {
+            if (bashing.IsCrushing)
+            {
+                oreReloading = true;
+                return;
+            }
             Swing(Strike);
+        }
+
+        // Where a held piece of ore is in its crush cycle (GL898), phase 0-1 with the crush at 1: after a crush it is gone
+        // (the particles fly), then a new piece rises into the hand, then it winds up and strikes, landing as the cycle ends.
+        // False while the piece is gone.
+        private bool CrushPose(float phase, out Vector3 offset, out Vector3 turn)
+        {
+            const float Gone = 0.3f;
+            const float Risen = 0.5f;
+            // Strike's keyframe at 0.42 is the blow landing.
+            const float Impact = 0.42f;
+            offset = Vector3.zero;
+            turn = Vector3.zero;
+            if (oreReloading && phase < Gone)
+            {
+                return false;
+            }
+            if (oreReloading && phase < Risen)
+            {
+                float rise = 1f - (phase - Gone) / (Risen - Gone);
+                offset = new Vector3(0f, -0.25f * rise * rise, 0f);
+                return true;
+            }
+            float start = oreReloading ? Risen : 0f;
+            Sample(Strike, Mathf.Clamp01((phase - start) / (1f - start)) * Impact, out offset, out turn);
+            return true;
         }
 
         private void Swing(Key[] keys)
@@ -309,6 +342,19 @@ namespace Clube.Game
             {
                 swingTime = Mathf.Min(1f, swingTime + Time.deltaTime / swingSeconds);
                 Sample(swing, swingTime, out offset, out turn);
+            }
+            if (bashing != null && bashing.IsCrushing && carried)
+            {
+                swingTime = 1f;
+                if (!CrushPose(bashing.CrushPhase, out offset, out turn))
+                {
+                    held.SetActive(false);
+                    return;
+                }
+            }
+            else
+            {
+                oreReloading = false;
             }
 
             Transform t = held.transform;
