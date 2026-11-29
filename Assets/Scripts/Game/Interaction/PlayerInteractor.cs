@@ -27,6 +27,7 @@ namespace Clube.Game
         private BoulderWorksites boulders;
         private PlayerParcels parcels;
         private GUIStyle promptStyle;
+        private ToolHint hint;
 
         /// <summary>What's under the crosshair and within reach this frame, or null.</summary>
         public IInteractable Target { get; private set; }
@@ -97,9 +98,23 @@ namespace Clube.Game
                 }
             }
 
-            if (Target != null && !IsNotice(Target) && interactAction != null && interactAction.action.WasPressedThisFrame())
+            if (Target != null && TakesInteractKey(Target) && interactAction != null && interactAction.action.WasPressedThisFrame())
             {
-                Target.Interact(this);
+                if (!IsNotice(Target))
+                {
+                    Target.Interact(this);
+                }
+                else if (Target is IAnswersWhenClosed shut)
+                {
+                    if (hint == null)
+                    {
+                        hint = FindAnyObjectByType<ToolHint>();
+                    }
+                    if (hint != null)
+                    {
+                        hint.Show(shut.ClosedAnswer);
+                    }
+                }
             }
         }
 
@@ -124,6 +139,12 @@ namespace Clube.Game
         public static bool IsNotice(IInteractable target)
         {
             return target is INoticeOnly || (target is IClosableInteractable closable && !closable.IsAvailable);
+        }
+
+        /// <summary>True when E is for this target (usable, or answering while shut, GL889), not for the inventory.</summary>
+        public static bool TakesInteractKey(IInteractable target)
+        {
+            return !IsNotice(target) || target is IAnswersWhenClosed;
         }
 
         int IGuiDrawer.GuiDepth => 0;

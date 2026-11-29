@@ -57,6 +57,9 @@ namespace Clube.Core
             return At(hour) == KeeperActivity.Counter;
         }
 
+        /// <summary>The hours the shop trades, as a sentence (GL889).</summary>
+        public string TradingHours => $"Trading hours are {Format(Open)} to {Format(Close)}.";
+
         // From start up to (not including) end, wrapping past midnight when end comes first.
         private static bool Within(float hour, float start, float end)
         {
