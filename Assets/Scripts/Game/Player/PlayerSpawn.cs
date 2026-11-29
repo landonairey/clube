@@ -100,6 +100,8 @@ namespace Clube.Game
             {
                 gameObject.AddComponent<LoadCurtain>();
             }
+            // No falling out of the bottom of the world (GL887).
+            gameObject.AddComponent<WorldFloor>().Setup(worldView);
         }
 
         private void OnEnable()
