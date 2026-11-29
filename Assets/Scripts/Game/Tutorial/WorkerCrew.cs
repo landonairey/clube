@@ -5,11 +5,13 @@ using UnityEngine;
 namespace Clube.Game
 {
     /// <summary>
-    /// Other Mining Corp hands at the tutorial's mountain wall (GL531, GL548, GL549, GL551, GL552, GL556). Each owns a stretch
-    /// of the west-to-east wall and works it like the player does: it walks to a spot in front of the face, turns to the wall
-    /// and swings the company pick, each landing a real strike (<see cref="SphereStrike"/> targets through
-    /// <see cref="ToolStrike.Hit"/> with the same sounds and debris as the player's hit), then walks on to the next spot. After
-    /// a sweep of the stretch it digs a step deeper, with no limit, so the wall is worked ever further in. They dig only in
+    /// Other Mining Corp hands at the tutorial's open pit (GL531, GL548, GL549, GL551, GL552, GL556, GL900). Each owns a
+    /// sixth of <see cref="TutorialTerrain.Pit"/> (a wedge from its middle out past the rim) and works it like the player
+    /// does: it walks down the terraces to a spot beside the next piece of its wedge, turns to it and swings the company
+    /// pick, each landing a real strike (<see cref="SphereStrike"/> targets through <see cref="ToolStrike.Hit"/> with the same
+    /// sounds and debris as the player's hit), then moves on. Pieces come top first, rim before floor
+    /// (<see cref="TerracedPit.StrikePoints"/>); a wedge dug to its level goes on to the next, with no limit, so the pit is
+    /// driven ever deeper. They dig only in
     /// work hours; at <see cref="CompanyWork.QuotaHour"/> they walk to the crew lead, hand in, and go to their bunks in the
     /// warehouse's dorm hall, and wake in the morning to walk back. Everything is map space (under the map transform).
     /// </summary>
@@ -22,17 +24,16 @@ namespace Clube.Game
         private const float WalkSpeed = 1.8f;
         // Metres the workers keep from the player as they walk (GL740).
         private const float PlayerClearance = 1.1f;
-        private const float StepAlong = 1.1f;
-        private const float StepDeeper = 0.5f;
-        private const float StandOff = 1.2f;
+        // GL900: the strike's ball (kept wholly inside the pit's finished shape), the grid of pieces, how far from a piece a
+        // worker stands, how far a post may move before the worker walks there, and pieces looked at a frame for one still there.
+        private const float StrikeRadius = 0.45f;
+        private const float PieceSpacing = 0.8f;
+        private const float StandOff = 1.1f;
+        private const float WalkOver = 0.6f;
+        private const int SkipChecksPerFrame = 40;
         private const int SwingsPerSpot = 9;
-        private const int ClearAfter = 3;
         private const float HandInSeconds = 2.5f;
         private const float TurnSpeed = 240f;
-        private static readonly float[] StrikeHeights = { 0.9f, 1.7f, 2.5f };
-        // A standing worker's body, as balls at these heights, for checking that a post is clear of rock (GL580).
-        private static readonly float[] BodyHeights = { 0.5f, 1.2f, 1.7f };
-        private const float BodyRadius = 0.3f;
         private const float GroundCastUp = 0.6f;
         private const float GroundCastDown = 30f;
         private const float StepUpSpeed = 3f;
@@ -40,7 +41,6 @@ namespace Clube.Game
         private const float MaxFall = 25f;
         // GL586: a digger with no strike landing on rock for this long re-plans.
         private const float StallSeconds = 8f;
-        private const int ReplanLookAhead = 12;
 
         private sealed class Worker
         {
@@ -49,12 +49,13 @@ namespace Clube.Game
             public AudioSource Audio;
             public StrikeDamage Damage = new StrikeDamage();
             public Phase Phase;
-            public float From;
-            public float To;
-            public float Along;
-            public int Pass;
+            // GL900: the wedge (radians), the level it is being dug to, its pieces in order and the one being struck.
+            public float FromAngle;
+            public float ToAngle;
+            public int Level;
+            public readonly List<Vector3> Pieces = new List<Vector3>();
+            public int PieceAt;
             public int Swings;
-            public int Clear;
             public float LastBeat;
             public float Wait;
             public Vector3 Queue;
@@ -81,8 +82,8 @@ namespace Clube.Game
         /// <summary>Total strikes the crew has landed that reached ground: for checking in tests and the Editor.</summary>
         public int Strikes { get; private set; }
 
-        /// <summary>Deepest pass any worker has dug (each is half a metre in): for checking.</summary>
-        public int DeepestPass
+        /// <summary>Deepest pit level any worker is digging its wedge to (each is a bench deeper): for checking.</summary>
+        public int DeepestLevel
         {
             get
             {
@@ -91,7 +92,7 @@ namespace Clube.Game
                 {
                     foreach (Worker w in workers)
                     {
-                        deepest = Mathf.Max(deepest, w.Pass);
+                        deepest = Mathf.Max(deepest, w.Level);
                     }
                 }
                 return deepest;
@@ -115,9 +116,8 @@ namespace Clube.Game
                 result.debris = tools.GetComponent<HitDebris>();
                 result.sounds = tools.GetComponent<PlayerToolSounds>();
             }
-            Rect f = CompanyWork.Fields;
             int count = CompanyWarehouse.WorkerBedCount;
-            float stretch = f.width / count;
+            float wedge = Mathf.PI * 2f / count;
             result.workers = new Worker[count];
             for (int i = 0; i < count; i++)
             {
@@ -136,11 +136,11 @@ namespace Clube.Game
                     Index = i,
                     Figure = figure,
                     Audio = audio,
-                    From = f.xMin + i * stretch + 0.6f,
-                    To = f.xMin + (i + 1) * stretch - 0.6f,
+                    FromAngle = i * wedge,
+                    ToAngle = (i + 1) * wedge,
+                    Level = TutorialTerrain.PitStartLevel + 1,
                     Queue = CompanyWarehouse.LeadSpot + new Vector3((i - (count - 1) * 0.5f) * 0.8f, 0f, 1.6f),
                 };
-                w.Along = w.From;
                 w.LastBeat = 0f;
                 result.workers[i] = w;
                 // GL577: the day starts in bed; they get up and walk to work on the usual schedule.
@@ -153,15 +153,19 @@ namespace Clube.Game
             return result;
         }
 
-        // Where the face meets the open ground: the lane workers walk along to reach their post, or leave by, so they never
-        // cut through the mountain (GL580). Same x as the post: the trench is dug there.
+        // GL900: just outside the pit's rim at the middle of the worker's wedge: the way in and out, down the terraces
+        // (straight walks from the yard would cut across the pit's untouched ground).
         private static Vector3 LaneOf(Worker w)
         {
-            return new Vector3(w.Along, CompanyWork.Ground, CompanyWork.Fields.yMax - StandOff);
+            TerracedPit pit = TutorialTerrain.Pit;
+            float angle = (w.FromAngle + w.ToAngle) * 0.5f;
+            float r = Mathf.Min(pit.Rim(w.Level) + 1f, pit.MaxRim + 0.5f);
+            return new Vector3(pit.Centre.x + Mathf.Cos(angle) * r, pit.Top, pit.Centre.y + Mathf.Sin(angle) * r);
         }
 
-        private static void StartApproach(Worker w)
+        private void StartApproach(Worker w)
         {
+            SkipDug(w, int.MaxValue);
             StartRoute(w, LaneOf(w), PostOf(w));
             w.Phase = Phase.Approach;
         }
@@ -172,35 +176,40 @@ namespace Clube.Game
             return world.transform.InverseTransformPoint(map.TransformPoint(mapPoint));
         }
 
-        // True when a worker standing at a post (this spot, this pass) would be inside terrain (GL580).
-        private bool BodyBlocked(float along, int pass)
+        // GL900: the piece of its wedge the worker is on, working out the level's pieces when it starts one.
+        private static Vector3 PieceOf(Worker w)
+        {
+            if (w.Pieces.Count == 0)
+            {
+                TutorialTerrain.Pit.StrikePoints(w.Level, w.FromAngle, w.ToAngle, PieceSpacing, StrikeRadius, w.Pieces);
+                w.PieceAt = 0;
+            }
+            return w.Pieces.Count > 0 ? w.Pieces[Mathf.Min(w.PieceAt, w.Pieces.Count - 1)] : LaneOf(w);
+        }
+
+        // Where a worker stands to strike its piece: a step towards the pit's middle (out from it at the middle), on the
+        // ground of the level already dug; the ground cast puts the feet on what is really there.
+        private static Vector3 PostOf(Worker w)
+        {
+            TerracedPit pit = TutorialTerrain.Pit;
+            Vector3 piece = PieceOf(w);
+            var flat = new Vector2(piece.x, piece.z);
+            Vector2 outward = flat - pit.Centre;
+            float r = outward.magnitude;
+            Vector2 dir = r > 1e-3f ? outward / r : Vector2.right;
+            Vector2 stand = r > StandOff + 0.3f ? flat - dir * StandOff : flat + dir * StandOff;
+            return new Vector3(stand.x, pit.GroundAt(stand, w.Level - 1), stand.y);
+        }
+
+        // True while the piece's ball still holds ground to strike.
+        private bool PieceSolid(Vector3 piece)
         {
             if (world == null || world.World == null)
             {
-                return false;
+                return true;
             }
-            var probe = new Worker { Along = along, Pass = pass };
-            Vector3 post = PostOf(probe);
-            foreach (float up in BodyHeights)
-            {
-                SphereStrike.FindTargets(world.World, ToData(post + Vector3.up * up), BodyRadius, targets);
-                if (targets.Count > 0)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static float Depth(Worker w) => w.Pass * StepDeeper;
-
-        private static float FaceZ(Worker w) => CompanyWork.Fields.yMax + 0.9f + Depth(w);
-
-        // Where a worker stands to dig: in front of the face, following the hole in.
-        private static Vector3 PostOf(Worker w)
-        {
-            float depth = Depth(w);
-            return new Vector3(w.Along, CompanyWork.Ground + Mathf.Min(depth, 1f) * 0.3f, FaceZ(w) - StandOff);
+            SphereStrike.FindTargets(world.World, ToData(piece), StrikeRadius, targets);
+            return targets.Count > 0;
         }
 
         private void Update()
@@ -239,9 +248,8 @@ namespace Clube.Game
         // worker has dug (that is the world's progress); everything about where it is and what it was doing starts over.
         private void ResetWork(Worker w)
         {
-            w.Along = w.From;
+            w.Pieces.Clear();
             w.Swings = 0;
-            w.Clear = 0;
             w.Fall = 0f;
             w.Wait = 0f;
             w.Route = null;
@@ -343,7 +351,6 @@ namespace Clube.Game
                     {
                         w.Phase = Phase.Work;
                         w.Swings = 0;
-                        w.Clear = 0;
                         w.LastBeat = w.Figure.MineBeat;
                         w.Stall.Reset();
                     }
@@ -353,7 +360,6 @@ namespace Clube.Game
                     {
                         w.Phase = Phase.Work;
                         w.Swings = 0;
-                        w.Clear = 0;
                         w.LastBeat = w.Figure.MineBeat;
                         w.Stall.Reset();
                     }
@@ -391,7 +397,8 @@ namespace Clube.Game
             }
         }
 
-        // At a spot: face the wall, swing; the pick lands once a beat, and after a few landings, or ground that's clear, on to the next spot.
+        // At a spot: face the piece, swing; the pick lands once a beat, and once the piece is cleared (or after a few
+        // landings), on to the next.
         private void Dig(Worker w, Transform t, bool digging, float dt)
         {
             if (!digging)
@@ -405,7 +412,12 @@ namespace Clube.Game
                 Replan(w);
                 return;
             }
-            t.localRotation = Quaternion.RotateTowards(t.localRotation, Quaternion.identity, TurnSpeed * dt);
+            Vector3 face = PieceOf(w) - t.localPosition;
+            face.y = 0f;
+            if (face.sqrMagnitude > 1e-4f)
+            {
+                t.localRotation = Quaternion.RotateTowards(t.localRotation, Quaternion.LookRotation(face), TurnSpeed * dt);
+            }
             float beat = w.Figure.MineBeat;
             bool landed = (w.LastBeat < FigureRig.MineImpact && beat >= FigureRig.MineImpact);
             w.LastBeat = beat;
@@ -413,34 +425,30 @@ namespace Clube.Game
             {
                 return;
             }
-            Strike(w);
+            bool cleared = !Strike(w);
             w.Swings++;
-            if (w.Clear >= ClearAfter || w.Swings >= SwingsPerSpot)
+            if (cleared || w.Swings >= SwingsPerSpot)
             {
                 NextSpot(w);
             }
         }
 
-        // One swing's strike: a ball of the pick's reach at the face at one of three heights, through the player's strike code.
-        private void Strike(Worker w)
+        // One swing's strike: the piece's ball, through the player's strike code. False when nothing was left there to strike.
+        private bool Strike(Worker w)
         {
             if (world == null || world.World == null)
             {
-                return;
+                return false;
             }
             World data = world.World;
-            float height = StrikeHeights[w.Swings % StrikeHeights.Length];
-            var centre = new Vector3(w.Along, CompanyWork.Ground + height, FaceZ(w));
+            Vector3 centre = PieceOf(w);
             // GL734: the map space may be the quarry pit's, away from the world's own origin.
             Vector3 inWorld = ToData(centre);
-            float radius = (tools != null ? tools.Collecting.ToolRadius : 0.6f) * (pick != null ? pick.ReachScale : 1f);
-            SphereStrike.FindTargets(data, inWorld, radius, targets);
+            SphereStrike.FindTargets(data, inWorld, StrikeRadius, targets);
             if (targets.Count == 0)
             {
-                w.Clear++;
-                return;
+                return false;
             }
-            w.Clear = 0;
             w.Stall.Reset();
             Strikes++;
             MaterialRegistry materials = world.Config.Materials;
@@ -458,60 +466,70 @@ namespace Clube.Game
             }
             if (debris != null)
             {
-                Vector3 outward = (map.TransformDirection(Vector3.back) + Vector3.up * 0.3f).normalized;
+                Vector3 back = w.Figure.transform.localPosition - centre;
+                back.y = 0f;
+                Vector3 outward = (map.TransformDirection(back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.back) + Vector3.up * 0.3f).normalized;
                 debris.StrikeAt(result, hit, materials, at, outward);
             }
+            return true;
         }
 
-        // On to the next spot along the stretch; after the last, a sweep is done and the next goes a step deeper.
+        // On to the next piece still holding ground; the worker walks only when its post moves far enough to matter.
         private void NextSpot(Worker w)
         {
-            float along = w.Along + StepAlong;
-            int pass = w.Pass;
-            if (along > w.To)
+            Vector3 was = PostOf(w);
+            w.PieceAt++;
+            w.Swings = 0;
+            SkipDug(w, SkipChecksPerFrame);
+            Vector3 post = PostOf(w);
+            if (new Vector2(post.x - was.x, post.z - was.z).magnitude > WalkOver)
             {
-                along = w.From;
-                pass++;
+                w.Figure.Pose = FigureAction.Walk;
+                w.Phase = Phase.ToSpot;
             }
-            // GL580: never step to a post that is inside rock (hard stone the picks haven't cleared yet): dig on here instead.
-            if (BodyBlocked(along, pass))
-            {
-                w.Swings = 0;
-                w.Clear = 0;
-                return;
-            }
-            w.Along = along;
-            w.Pass = pass;
-            w.Figure.Pose = FigureAction.Walk;
-            w.Phase = Phase.ToSpot;
         }
 
-        // GL586: eight seconds of digging with nothing struck (the face out of reach after a drop, or the next post blocked by
-        // rock the swings can't reach, so NextSpot kept digging on here) -> pick another post, looking ahead for a clear one,
-        // and walk out by the lane to it. Never stays silently stuck.
+        // Passes over pieces already dug out (by the player, a neighbour or the start's carving), at most this many looks;
+        // a wedge with none left goes on to its next level (once a call). Unloaded ground counts as still there, so a level
+        // is never skipped through ground that simply isn't loaded.
+        private void SkipDug(Worker w, int looks)
+        {
+            bool levelled = false;
+            for (int i = 0; i < looks; i++)
+            {
+                PieceOf(w);
+                if (w.PieceAt >= w.Pieces.Count)
+                {
+                    if (levelled)
+                    {
+                        return;
+                    }
+                    w.Level++;
+                    w.Pieces.Clear();
+                    levelled = true;
+                    continue;
+                }
+                Vector3 piece = w.Pieces[w.PieceAt];
+                if (world == null || world.World == null
+                    || !world.World.TryGetOwner(world.World.Grid.WorldToNearestSample(ToData(piece)), out _, out _) || PieceSolid(piece))
+                {
+                    return;
+                }
+                w.PieceAt++;
+            }
+        }
+
+        // GL586: eight seconds of digging with nothing struck (a piece out of reach after a drop, or ground the pick can't
+        // break) -> leave that piece, and walk back in by the lane to the next. Never stays silently stuck.
         private void Replan(Worker w)
         {
-            float along = w.Along;
-            int pass = w.Pass;
-            for (int i = 0; i <= ReplanLookAhead; i++)
-            {
-                along += StepAlong;
-                if (along > w.To)
-                {
-                    along = w.From;
-                    pass++;
-                }
-                if (i == ReplanLookAhead || !BodyBlocked(along, pass))
-                {
-                    break;
-                }
-            }
-            w.Along = along;
-            w.Pass = pass;
+            w.PieceAt++;
+            w.Swings = 0;
             w.Fall = 0f;
             w.Figure.Pose = FigureAction.Walk;
             StartApproach(w);
         }
+
 
         private static void StartRoute(Worker w, params Vector3[] points)
         {
