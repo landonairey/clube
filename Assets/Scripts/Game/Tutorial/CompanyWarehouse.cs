@@ -241,11 +241,11 @@ namespace Clube.Game
             board.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             var boardMesh = new LowPolyMeshBuilder();
             boardMesh.Box(Vector3.zero, new Vector3(1.1f, 0.36f, 0.05f), Quaternion.identity, Plank);
-            boardMesh.Box(new Vector3(0f, 0f, 0.01f), new Vector3(1.18f, 0.44f, 0.04f), Quaternion.identity, DarkPlank);
+            boardMesh.Box(new Vector3(0f, 0f, -0.01f), new Vector3(1.18f, 0.44f, 0.04f), Quaternion.identity, DarkPlank);
             board.AddComponent<MeshFilter>().sharedMesh = boardMesh.Make("Name sign");
             board.AddComponent<MeshRenderer>().sharedMaterial = material;
-            // Local -z faces +x here (yaw 90), so the words read from the hall at yaw 0.
-            bunkName = AddText(board.transform, "", new Vector3(0f, 0f, -0.03f), 0f, 0.02f, textMaterial);
+            // Local +z faces the hall here (yaw 90), so the words face it at yaw 180 (see AddText).
+            bunkName = AddText(board.transform, "", new Vector3(0f, 0f, 0.04f), 180f, 0.03f, textMaterial);
         }
 
         // The game's own wooden crate (GL553), a StorageChest with an inventory; taking from it is theft (CompanyCrate).
