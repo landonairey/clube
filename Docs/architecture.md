@@ -407,7 +407,8 @@ flowchart LR
   faced with stone), the lanes (each a `RoadWriter` over `SettlementSite.HeightAt`), the buildings in four slices
   (`SettlementStructures.Blocks`: the trading post's shop, or a house with a door and a window). `MapSettlements`
   (Game) lays a settlement out when the viewer is within 160 m of its edge (or the loaded area reaches it) and writes its pieces, nearest first, whenever their
-  chunks are loaded, 3 ms a frame; a shop that stands is fitted (`TownBuilder.FitShop`: sign, sleeping roll, wares)
+  chunks are loaded, 3 ms a frame (a piece whose chunks aren't in is put aside until the next look, so pieces reaching
+  past the streamed area never hold up the ones behind them, GL886); a shop that stands is fitted (`TownBuilder.FitShop`: sign, sleeping roll, wares)
   and gets a `SettlementKeeper`, an `ITrader` whose shop is `EconomySpecialty.ToShop` and whose prices, purse and
   disposition are a `ShopTrade` (shared with the trading post's `Shopkeeper`). The parcels under a settlement are locked;
   progress is saved as which pieces are written; its ground is held back until it is (GL653, "Held columns"). `KeptHeights` (Core) is the store of generated heights both `MapRoads` and
