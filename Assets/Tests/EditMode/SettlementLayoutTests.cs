@@ -651,5 +651,17 @@ namespace Clube.Core.Tests
             Assert.IsFalse(SettlementWalls.Inside(ring, new Vector2(5, -1)));
             Assert.IsFalse(SettlementWalls.Inside(new List<Vector2>(), new Vector2(5, 3)));
         }
+
+        [Test]
+        public void DistanceToRingMeasuresToTheNearestSide()
+        {
+            var ring = new List<Vector2> { new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 6), new Vector2(0, 6) };
+            Assert.AreEqual(3f, SettlementWalls.DistanceToRing(ring, new Vector2(5, 3)), 1e-4f);
+            Assert.AreEqual(1f, SettlementWalls.DistanceToRing(ring, new Vector2(9, 3)), 1e-4f);
+            // The closing side, from the last corner back to the first, counts too.
+            Assert.AreEqual(0.5f, SettlementWalls.DistanceToRing(ring, new Vector2(0.5f, 3)), 1e-4f);
+            Assert.AreEqual(2f, SettlementWalls.DistanceToRing(ring, new Vector2(5, 8)), 1e-4f);
+            Assert.IsTrue(float.IsPositiveInfinity(SettlementWalls.DistanceToRing(new List<Vector2>(), Vector2.zero)));
+        }
     }
 }

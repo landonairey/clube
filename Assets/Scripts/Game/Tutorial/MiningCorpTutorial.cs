@@ -145,6 +145,8 @@ namespace Clube.Game
         private Vector2[] wall = System.Array.Empty<Vector2>();
         // GL801: set once the player has been brought back from outside the wall; the next time they are thrown out.
         private bool warnedOutOfBounds;
+        // GL886: the leave-area banner, on the way to the edge and after a send-back.
+        private readonly BoundaryWarning boundary = new BoundaryWarning();
         private float leashCheckAt;
 
         /// <summary>True while the tutorial runs.</summary>
@@ -437,13 +439,17 @@ namespace Clube.Game
             }
             leashCheckAt = Time.time + 0.5f;
             Vector3 local = worldView.transform.InverseTransformPoint(player.transform.position);
-            if (!IsOutOfBounds(new Vector2(local.x, local.z)))
+            var point = new Vector2(local.x, local.z);
+            if (!IsOutOfBounds(point))
             {
+                // GL886: warned on the way to the edge, not only once over it.
+                boundary.Near(InsideEdge(point), warnedOutOfBounds);
                 return;
             }
             // GL801: the first time over the wall they are brought back and warned; the second time is the third way out.
             if (warnedOutOfBounds)
             {
+                boundary.Clear();
                 outcome = "You walked off the Mining Corp's ground twice,\nand they won't have you back.\n\nYou are left on the only land your family still owns.";
                 ThrowOut($"Crew lead: \"I warned you, {Name}. Over the wall again? Then stay out!\"");
                 return;
@@ -451,12 +457,20 @@ namespace Clube.Game
             warnedOutOfBounds = true;
             spawn.SetDownOver(OnMap(CompanyWarehouse.Spawn) + Vector3.up);
             note = "Crew lead: \"Over the wall already? Back to the pit, and don't do that again: next time you're out for good.\"";
+            // GL886: the send-back says why, big enough not to be missed.
+            boundary.SentBack();
         }
 
         // GL801: past the quarry settlement's town wall; with no wall, more than the leash past the pit's floor.
         private bool IsOutOfBounds(Vector2 point)
         {
             return wall.Length >= 3 ? !SettlementWalls.Inside(wall, point) : SettlementSite.Beyond(yardArea, point) > YardLeash;
+        }
+
+        // GL886: metres from a point within bounds to their edge (the town wall, or the leash's reach past the pit).
+        private float InsideEdge(Vector2 point)
+        {
+            return wall.Length >= 3 ? SettlementWalls.DistanceToRing(wall, point) : YardLeash - SettlementSite.Beyond(yardArea, point);
         }
 
         // Metres past the quarry pit's floor the player may go before being brought back (its banks and a little more).
@@ -961,6 +975,10 @@ namespace Clube.Game
             {
                 DrawCard();
                 DrawQuota();
+                if (step < Step.Caught)
+                {
+                    boundary.Draw();
+                }
                 if (talking)
                 {
                     DrawTalk();
