@@ -107,6 +107,10 @@ namespace Clube.Game
         [SerializeField, Min(0.05f)]
         private float secondsPerVolume = 0.25f;
 
+        [Tooltip("Seconds to crush one item of ore (GL898): long enough to see the held ore strike, vanish and reload.")]
+        [SerializeField, Min(0.05f)]
+        private float crushSeconds = 0.6f;
+
         [Tooltip("Items' worth of impurities each pass picks out (GL190), all of them once only a trace is left.")]
         [SerializeField, Min(0.05f)]
         private float refineVolume = 1f;
@@ -129,6 +133,14 @@ namespace Clube.Game
         private readonly List<Content> pickedOut = new List<Content>();
         private float refineProgress;
         private bool refining;
+        private bool crushingHeld;
+        private float panelProgress;
+
+        /// <summary>True while Place is held on a boulder with ore selected (GL898): the held ore's strike follows <see cref="CrushPhase"/>.</summary>
+        public bool IsCrushing => refining && crushingHeld;
+
+        /// <summary>How far the current crush is, 0 to 1; the ore is crushed at 1 and the next cycle starts at 0 (GL898).</summary>
+        public float CrushPhase => IsCrushing ? Mathf.Clamp01(refineProgress / crushSeconds) : 0f;
 
         /// <summary>Raised with what a bash did, or why it couldn't ("Made a hand axe", "Crushing ore needs Mining 2").</summary>
         public event Action<string> Message;
@@ -236,6 +248,7 @@ namespace Clube.Game
             bool crushing = placeAction.action.IsPressed() && HoldsSomethingToBash(out slot, out Crush crush) && crush.Raw != null
                 && (skills == null || skills.Skills.Has(crushSkill, crushLevel));
             refining = crushing || (placeAction.action.IsPressed() && HoldsSomethingToRefine(out slot));
+            crushingHeld = crushing;
             if (!refining || !AimsAtBoulder())
             {
                 refining = false;
@@ -243,7 +256,7 @@ namespace Clube.Game
                 return;
             }
             refineProgress += Time.deltaTime;
-            if (refineProgress >= secondsPerVolume)
+            if (refineProgress >= (crushing ? crushSeconds : secondsPerVolume))
             {
                 knapOnRelease = false;
                 refineProgress = 0f;
@@ -366,11 +379,53 @@ namespace Clube.Game
                 return;
             }
             // Above the crosshair (GL244): under it are the tool hint and the pickup notices, which wrote over this.
-            var bar = new Rect(Screen.width * 0.5f - 90f, Screen.height * 0.5f - 52f, 180f, 10f);
-            string doing = HoldsSomethingToBash(out _, out Crush crush) && crush.Raw != null ? "Crushing" : "Refining";
+            float cycle = crushingHeld ? crushSeconds : secondsPerVolume;
+            DrawWorkBar(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f - 52f), crushingHeld ? "Crushing" : "Refining", stack, refineProgress / cycle);
+        }
+
+        // The white bar and its line of text over it ("Refining dirt (poor)"), centred on a point: at the crosshair for
+        // the right-click path, at the cursor for the boulder screen's held Refine button (GL897).
+        private void DrawWorkBar(Vector2 center, string doing, ItemStack stack, float fraction)
+        {
+            var bar = new Rect(center.x - 90f, center.y, 180f, 10f);
             GUI.Label(new Rect(bar.x - 30f, bar.y - 22f, bar.width + 60f, 28f), $"{doing} {stack.Item.DisplayName.ToLowerInvariant()} ({ProspectReading.QualityAt(stack.Quality, ProspectingLevel)})");
             GUI.Box(bar, GUIContent.none);
-            GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(refineProgress / secondsPerVolume), bar.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(fraction), bar.height), Texture2D.whiteTexture);
+        }
+
+        /// <summary>
+        /// Holding Refine on the boulder screen (GL897): call once a frame while it is held. It keeps the right-click path's
+        /// timing, a pass every <c>secondsPerVolume</c>. False once the input slot has nothing left to refine.
+        /// </summary>
+        public bool HoldRefineIn(Inventory input, int slot, Inventory outputs)
+        {
+            if (slot < 0 || slot >= input.SlotCount || !CanRefine(input[slot]))
+            {
+                panelProgress = 0f;
+                return false;
+            }
+            panelProgress += Time.deltaTime;
+            if (panelProgress < secondsPerVolume)
+            {
+                return true;
+            }
+            panelProgress = 0f;
+            return RefinePass(input, slot, outputs);
+        }
+
+        /// <summary>The held Refine button was let go (GL897): the next hold starts its bar from empty.</summary>
+        public void ReleaseRefine()
+        {
+            panelProgress = 0f;
+        }
+
+        /// <summary>The held Refine button's bar and text (GL897), the right-click path's own, centred on a point.</summary>
+        public void DrawRefineBar(Vector2 center, ItemStack stack)
+        {
+            if (!stack.IsEmpty)
+            {
+                DrawWorkBar(center, "Refining", stack, panelProgress / secondsPerVolume);
+            }
         }
 
         /// <summary>Bashes what's selected on the boulder aimed at: a stone becomes a hand axe, ore is crushed. False when nothing happened.</summary>
