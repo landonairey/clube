@@ -663,6 +663,7 @@ it are never held, so there is always ground under the player.
   terrace tiles under it, a building after tiles and lanes, a terrace's tiles after an earlier terrace's where they
   overlap), found once through a grid of the pieces' boxes. A settlement wider than the loaded area is built round
   the viewer; the save keeps which pieces (`PieceFlags`), and still reads the older "written/pieces".
+- **The world's floor** (`WorldFloor`, added by `PlayerSpawn`): a box collider with its top at Y 0 follows the player, who cannot fall below it (GL887).
 - **The spawn** (`PlayerSpawn`): the player is set down once every column within `settleRadius` (32 m) is loaded, not
   held and meshed (`WorldView.IsSettledAround`) and its own has colliders. Meanwhile `LoadCurtain` covers the view and
   `WorldView.Hurry` is set: the streamer takes twice its loading budget and the map's writers most of a frame

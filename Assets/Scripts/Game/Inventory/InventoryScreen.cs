@@ -131,7 +131,7 @@ namespace Clube.Game
             {
                 // E closes it, or opens it when nothing usable is aimed at (GL298), no other screen is open and it isn't
                 // the E that just closed another screen (GL852).
-                bool aimingAtUsable = interactor != null && interactor.Target != null && !PlayerInteractor.IsNotice(interactor.Target);
+                bool aimingAtUsable = interactor != null && interactor.Target != null && PlayerInteractor.TakesInteractKey(interactor.Target);
                 InventoryKeys.Result result = InventoryKeys.OnInteract(IsOpen, otherOpen, player != null && player.MenuClosedThisFrame, aimingAtUsable);
                 if (result != InventoryKeys.Result.Nothing)
                 {

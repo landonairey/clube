@@ -25,7 +25,7 @@ namespace Clube.Game
         [SerializeField, Min(0.05f)]
         private float interval = 0.4f;
 
-        [Tooltip("How high over the player the map's camera looks down from, in metres: under the clouds.")]
+        [Tooltip("How high over the land round the player the map's camera looks down from, in metres: under the clouds.")]
         [SerializeField, Min(10f)]
         private float height = 60f;
 
@@ -34,8 +34,12 @@ namespace Clube.Game
         private int resolution = 256;
 
         private const float Margin = 10f;
+        // Where the land's height is looked up round the player, as a share of the radius, and at how many points (GL888).
+        private const float LookOut = 0.75f;
+        private const int LookPoints = 8;
 
         private PlayerController player;
+        private PlayerToolUser tools;
         private Camera mapCamera;
         private RenderTexture texture;
         private Texture2D arrow;
@@ -57,6 +61,7 @@ namespace Clube.Game
         {
             player = GetComponent<PlayerController>();
             waypoint = GetComponent<PlayerWaypoint>();
+            tools = GetComponent<PlayerToolUser>();
         }
 
         private void OnEnable()
@@ -69,7 +74,6 @@ namespace Clube.Game
                 mapCamera.orthographic = true;
                 mapCamera.orthographicSize = radius;
                 mapCamera.nearClipPlane = 1f;
-                mapCamera.farClipPlane = height + 200f;
                 mapCamera.clearFlags = CameraClearFlags.SolidColor;
                 mapCamera.backgroundColor = new Color(0.1f, 0.12f, 0.14f);
                 mapCamera.targetTexture = texture;
@@ -135,9 +139,39 @@ namespace Clube.Game
             }
             nextDraw = Time.unscaledTime + interval;
             Vector3 at = transform.position;
-            mapCamera.transform.SetPositionAndRotation(at + Vector3.up * height, Quaternion.Euler(90f, 0f, 0f));
+            float eye = LandHeightRound(at) + height;
+            mapCamera.transform.SetPositionAndRotation(new Vector3(at.x, eye, at.z), Quaternion.Euler(90f, 0f, 0f));
+            // Far enough to see the bottom of the deepest pit under the land round it.
+            mapCamera.farClipPlane = eye - at.y + 200f;
             mapCamera.enabled = true;
             drawnThisFrame = true;
+        }
+
+        // The highest ground (world y) at the player and round them, looked up from the top of the world, so the camera
+        // stays above the land however deep the player has dug (GL888). Never below the player.
+        private float LandHeightRound(Vector3 at)
+        {
+            WorldView view = tools != null ? tools.WorldView : null;
+            if (view == null || view.World == null)
+            {
+                return at.y;
+            }
+            float top = view.transform.position.y + view.Config.WorldHeightInChunks * view.World.Grid.ChunkWorldSize.y + 1f;
+            float highest = at.y;
+            for (int i = 0; i <= LookPoints; i++)
+            {
+                Vector3 offset = Vector3.zero;
+                if (i > 0)
+                {
+                    float angle = (i - 1) * Mathf.PI * 2f / LookPoints;
+                    offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (radius * LookOut);
+                }
+                if (view.Raycast(new Ray(new Vector3(at.x + offset.x, top, at.z + offset.z), Vector3.down), out Vector3 hit))
+                {
+                    highest = Mathf.Max(highest, hit.y);
+                }
+            }
+            return highest;
         }
 
         // The map on the HUD canvas (GL777): built once, then only moved: the arrow turns and the quest marker slides.

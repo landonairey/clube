@@ -22,6 +22,12 @@ namespace Clube.Game
         // kept this low, the result stays orange instead of washing out to white.
         private static readonly Color SparkGlow = new Color(1.6f, 0.72f, 0.16f);
 
+        // Smallest and largest size of each kind of piece, in metres.
+        private static readonly Vector2 SparkSize = new Vector2(0.06f, 0.095f);
+        private static readonly Vector2 RockSize = new Vector2(0.05f, 0.11f);
+        private static readonly Vector2 ClodSize = new Vector2(0.025f, 0.05f);
+        private static readonly Vector2 FlakeSize = new Vector2(0.025f, 0.065f);
+
         [Tooltip("The Clube/Held Item material (tinted per crumb).")]
         [SerializeField]
         private Material material;
@@ -218,7 +224,9 @@ namespace Clube.Game
         {
             crumb.Velocity = velocity;
             crumb.Spin = Random.insideUnitSphere * 540f;
-            crumb.Size = spark ? Random.Range(0.11f, 0.17f) : Random.Range(0.025f, shape == 1 ? 0.05f : 0.065f);
+            // Small sparks and chunky rock chips (GL890); soil clods and wood flakes are smaller than the chips.
+            Vector2 sizes = spark ? SparkSize : shape == 0 ? RockSize : shape == 1 ? ClodSize : FlakeSize;
+            crumb.Size = Random.Range(sizes.x, sizes.y);
             crumb.Age = 0f;
             crumb.Life = spark ? Random.Range(0.45f, 0.8f) : Random.Range(1f, 1.7f);
             crumb.Alive = true;

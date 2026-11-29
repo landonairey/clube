@@ -10,7 +10,7 @@ namespace Clube.Game
     /// door after closing; asleep on the roll at night. They keep to their shop: the work NPCs do out in the world is
     /// GL615's. Where they are follows from the clock, so nothing is saved.
     /// </summary>
-    public class SettlementKeeper : MonoBehaviour, IClosableInteractable, ITrader, IParcelSeller
+    public class SettlementKeeper : MonoBehaviour, IAnswersWhenClosed, ITrader, IParcelSeller
     {
         private const float WalkSpeed = 1.4f;
 
@@ -103,6 +103,8 @@ namespace Clube.Game
                     : $"{name} has shut up shop. It opens at {opens}";
             }
         }
+
+        public string ClosedAnswer => $"The shop is shut. {hours.TradingHours}";
 
         public void Interact(PlayerInteractor by)
         {

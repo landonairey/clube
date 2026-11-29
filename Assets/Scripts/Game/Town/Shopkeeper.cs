@@ -12,7 +12,7 @@ namespace Clube.Game
     /// walks go by the shop's door and the town's gate, over the ground as it is (shops stand at their own heights, GL413)
     /// and down the shafts' stairs. Nothing is saved: where they are follows from the clock.
     /// </summary>
-    public class Shopkeeper : MonoBehaviour, IClosableInteractable, ITrader
+    public class Shopkeeper : MonoBehaviour, IAnswersWhenClosed, ITrader
     {
         private const float WalkSpeed = 1.4f;
         private const float SweepSpeed = 0.45f;
@@ -175,6 +175,8 @@ namespace Clube.Game
                 return activity == KeeperActivity.Counter ? $"{name} is on the way to the counter" : $"{name} is busy. The shop opens at {opens}";
             }
         }
+
+        public string ClosedAnswer => $"The shop is shut. {hours.TradingHours}";
 
         public void Interact(PlayerInteractor by)
         {

@@ -41,6 +41,12 @@ namespace Clube.Core.Tests
         }
 
         [Test]
+        public void ShopHours_SaysItsTradingHours()
+        {
+            Assert.AreEqual("Trading hours are 9 am to 5 pm.", ShopHours.Default.TradingHours);
+        }
+
+        [Test]
         public void Lesson_CostsTheExperienceItNeeds_AndRaisesTheLevel()
         {
             var skills = new SkillSet();
