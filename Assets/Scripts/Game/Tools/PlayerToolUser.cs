@@ -82,6 +82,8 @@ namespace Clube.Game
         // This frame's aim is on ground the tool isn't made for (GL242): only the sample under the dot is worked.
         private bool offKindHit;
 
+        private ToolTipPopup toolTips;
+
         /// <summary>Raised for each item a hit collects, one at a time, with its contents (mixed ore, GL32).</summary>
         public event Action<ItemStack> Collected;
 
@@ -184,6 +186,11 @@ namespace Clube.Game
             parcels = GetComponent<PlayerParcels>();
             knowledge = GetComponent<OreKnowledge>();
             skills = GetComponent<PlayerSkills>();
+            // GL895: the wrong-tool popups, on the player without a scene edit.
+            if (!TryGetComponent(out toolTips))
+            {
+                toolTips = gameObject.AddComponent<ToolTipPopup>();
+            }
         }
 
         private void OnEnable()
@@ -603,6 +610,7 @@ namespace Clube.Game
             // What the hit is aimed at, before it changes anything: what it gathers goes to that stack (GL120).
             aimedTarget = AimedMaterial(worldView.World, worldView.Config.Materials);
             HitMaterial = aimedTarget;
+            toolTips.Used(tool, aimedTarget, tool == hand);
             if (tool.Chisels)
             {
                 // A chisel carves the aimed voxel out (GL87, GL92); the Flat Rock may form (GL88).
