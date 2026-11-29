@@ -223,10 +223,18 @@ namespace Clube.Game
             {
                 MapLayout layout = generator.Layout;
                 System.Func<float, float, bool> wet = SettlementWriter.WetOf(generator.Water);
+                TreeField trees = worldView.Trees;
                 at = MapStart.FamilyParcel(Plan, at, parcels.SizeInChunks * worldView.World.Grid.ChunkWorldSize.x,
-                    (x, z) => layout.WalksFreely(x, z) && (wet == null || !wet(x, z)), generator.Height);
+                    (x, z) => layout.WalksFreely(x, z) && (wet == null || !wet(x, z)), generator.Height,
+                    // GL885: a parcel the birches can stand on.
+                    trees != null ? area => trees.CanGrow(area, MapStart.StartBirches) : null);
             }
             StartPosition = worldView.transform.TransformPoint(new Vector3(at.x, generator.Height(at.x, at.y), at.y));
+            // GL885: the family's parcel is this one, chosen before arrival, not the first the player walks into.
+            if (parcels != null)
+            {
+                parcels.StartOn(StartPosition);
+            }
             PlantStartParcel(at);
             PlacePlayer();
             BindLimit();

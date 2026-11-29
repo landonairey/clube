@@ -174,11 +174,14 @@ namespace Clube.Core
         /// <summary>
         /// GL744: the centre of the family's parcel, the nearest to <paramref name="near"/> that can be theirs: clear of every
         /// settlement's land (a settlement's parcels are locked, so one there is never granted) and of the roads, on open,
-        /// fairly level ground. <paramref name="near"/> itself when no parcel in reach is suitable.
+        /// fairly level ground; failing that (GL885), the free parcel in reach with the fewest wet or unwalkable points and the
+        /// least relief. <paramref name="near"/> itself only when no free parcel in reach has an open centre.
         /// </summary>
         /// <param name="open">True where the player can walk and nothing is under water; may be null.</param>
         /// <param name="heightAt">The land's height at (x, z).</param>
-        public static Vector2 FamilyParcel(WorldPlan plan, Vector2 near, float parcelSize, Func<float, float, bool> open, Func<float, float, float> heightAt)
+        /// <param name="grows">GL885: true when a parcel (x, z rectangle) can hold the trees it is given; may be null.</param>
+        public static Vector2 FamilyParcel(WorldPlan plan, Vector2 near, float parcelSize, Func<float, float, bool> open, Func<float, float, float> heightAt,
+            Func<Rect, bool> grows = null)
         {
             var home = new Vector2Int(Mathf.FloorToInt(near.x / parcelSize), Mathf.FloorToInt(near.y / parcelSize));
             var rules = new SettlementSiteRules();
@@ -199,16 +202,47 @@ namespace Clube.Core
             }
             Vector2 Centre(Vector2Int parcel) => new Vector2((parcel.x + 0.5f) * parcelSize, (parcel.y + 0.5f) * parcelSize);
             parcels.Sort((a, b) => (Centre(a) - near).sqrMagnitude.CompareTo((Centre(b) - near).sqrMagnitude));
+            // GL885: on hilly or wet ground (seed 794738) no parcel in reach was open and level, and the start fell back to the
+            // outpost's own locked land, so the family got no parcel until the player walked onto one. The nearest open, level
+            // parcel costs its distance alone; a wet or unwalkable point, a metre of relief over the limit and a metre of climb
+            // from where it was asked each add, so a near parcel with a wet corner beats one far up a mountain.
+            var candidates = new List<(float cost, Rect area)>();
+            float nearHeight = heightAt(near.x, near.y);
             foreach (Vector2Int parcel in parcels)
             {
                 var area = new Rect(parcel.x * parcelSize, parcel.y * parcelSize, parcelSize, parcelSize);
-                if (IsFree(plan, rules, area, roadPoints) && IsOpenLevel(area, open, heightAt))
+                if (!IsFree(plan, rules, area, roadPoints))
                 {
-                    return area.center;
+                    continue;
+                }
+                ParcelGround(area, open, heightAt, out int closed, out float relief, out bool centreOpen);
+                if (!centreOpen || closed > MostClosedPoints)
+                {
+                    continue;
+                }
+                float climb = Mathf.Abs(heightAt(area.center.x, area.center.y) - nearHeight);
+                float cost = (area.center - near).magnitude / parcelSize + closed * ClosedPointCost
+                    + Mathf.Max(0f, relief - ParcelMostRelief) * ReliefCost + climb * ClimbCost;
+                candidates.Add((cost, area));
+            }
+            // Cheapest first; the first that can hold its birches (the tree test is the slow one, so it runs last).
+            candidates.Sort((a, b) => a.cost.CompareTo(b.cost));
+            foreach ((float cost, Rect area) candidate in candidates)
+            {
+                if (grows == null || grows(candidate.area))
+                {
+                    return candidate.area.center;
                 }
             }
             return near;
         }
+
+        // GL885: the most closed points (wet or unwalkable, of nine) a parcel may have, and what each cost adds, in parcels of
+        // distance: a closed point, a metre of relief over the limit, a metre of height away from where it was asked.
+        private const int MostClosedPoints = 4;
+        private const float ClosedPointCost = 3f;
+        private const float ReliefCost = 1f;
+        private const float ClimbCost = 0.1f;
 
         // Off every settlement's land, with room for what it changes round its parcels, and off the roads.
         private static bool IsFree(WorldPlan plan, SettlementSiteRules rules, Rect area, List<Vector2> roadPoints)
@@ -226,9 +260,13 @@ namespace Clube.Core
             return !roadPoints.Exists(clear.Contains);
         }
 
-        private static bool IsOpenLevel(Rect area, Func<float, float, bool> open, Func<float, float, float> heightAt)
+        // The parcel's nine points (corners, edge middles, centre): how many are not open, its relief, and whether the centre is open.
+        private static void ParcelGround(Rect area, Func<float, float, bool> open, Func<float, float, float> heightAt,
+            out int closed, out float relief, out bool centreOpen)
         {
             float low = float.MaxValue, high = float.MinValue;
+            closed = 0;
+            centreOpen = true;
             for (int j = 0; j <= 2; j++)
             {
                 for (int i = 0; i <= 2; i++)
@@ -236,14 +274,15 @@ namespace Clube.Core
                     float x = area.x + area.width * i * 0.5f, z = area.y + area.height * j * 0.5f;
                     if (open != null && !open(x, z))
                     {
-                        return false;
+                        closed++;
+                        centreOpen &= !(i == 1 && j == 1);
                     }
                     float height = heightAt(x, z);
                     low = Mathf.Min(low, height);
                     high = Mathf.Max(high, height);
                 }
             }
-            return high - low <= ParcelMostRelief;
+            relief = high - low;
         }
 
         /// <summary>True when the survey cell at a position is mostly land.</summary>
