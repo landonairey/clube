@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Clube.Core;
 using UnityEngine;
 
@@ -8,7 +7,8 @@ namespace Clube.Game
     /// A claimed boulder's screen (prototype, backlog 2026-11-24 item 9), laid out like a station's (backlog 2026-11-24b
     /// item 7): E at the boulder opens it. On the left its "Recipes", refining material and knapping a hand axe from a
     /// stone; on the right the input slot, the work button and the output slots, and beside them the player's items that
-    /// the chosen recipe can use (a click loads one into the input slot).
+    /// the chosen recipe can use (a click loads one into the input slot). Since GL896 it works like the Stump's screen: picking
+    /// a recipe loads the first stack it can use, and your items show as the station's grid; Refine can be held (GL897).
     /// <para>
     /// Refining: the mix stays in the input slot and gets purer with each pass (<see cref="BoulderBashing.RefineIn"/>), and
     /// each material picked out of it builds up in an output slot of its own, a new slot showing as each new material
@@ -30,12 +30,11 @@ namespace Clube.Game
         // More than one mix ever gives: every material in the registry could come out of it.
         private const int OutputCapacity = 24;
 
-        private static readonly string[] RecipeNames = { "Refine material", "Hand axe (from Stone or Bone)" };
+        private static readonly string[] RecipeNames = { "Refine material", "Stone hand axe" };
 
         private readonly Inventory input = new Inventory(1);
         private readonly Inventory output = new Inventory(OutputCapacity);
         private readonly InventoryListGui itemList = new InventoryListGui();
-        private readonly List<int> usable = new List<int>();
         private BoulderBashing bashing;
         private PlayerInventory inventory;
         private PlayerController player;
@@ -43,9 +42,13 @@ namespace Clube.Game
         private Vector3 boulder;
         private int openedFrame;
         private int chosen;
-        private Vector2 scroll;
+        private bool refineHeld;
         private string lastResult;
+        private readonly InventoryDrag drag = new InventoryDrag();
         private GUIStyle noteStyle;
+        private GUIStyle recipeStyle;
+        private GUIStyle titleStyle;
+        private GUIStyle detailStyle;
 
         /// <summary>True while the screen is open.</summary>
         public bool IsOpen { get; private set; }
@@ -192,107 +195,168 @@ namespace Clube.Game
             GameUi.Apply();
             if (!IsOpen || inventory == null || inventory.Inventory == null)
             {
+                if (refineHeld)
+                {
+                    refineHeld = false;
+                    bashing.ReleaseRefine();
+                }
                 return;
             }
             noteStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true };
+            recipeStyle ??= new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
+            titleStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = GameUi.Font(16), clipping = TextClipping.Clip };
+            detailStyle ??= new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(12), wordWrap = true, normal = { textColor = new Color(0.8f, 0.8f, 0.78f) } };
+            Inventory items = inventory.Inventory;
+            float slot = InventoryGridGui.SlotSize;
+            float gap = InventoryGridGui.Gap;
             bool listed = inventory.UsesList;
-            float width = listed ? Width + ListWidth + Padding : Width;
-            float height = listed ? Mathf.Max(420f, Mathf.Min(Screen.height - 280f, 900f)) : Mathf.Min(Screen.height - 160f, 600f);
+            // Laid out as the Stump's screen (GL896): the recipes and the work on top, your items' grid under them.
+            float stationWidth = listed ? Width : Mathf.Max(Width, InventoryGridGui.RowWidth + Padding * 2f);
+            float topHeight = 34f + 34f + 30f + slot + 12f + 32f + 2f * (slot + gap);
+            float height = Padding * 2f + 34f + topHeight + 30f + 30f + InventoryGridGui.PlayerHeight(inventory);
+            float width = stationWidth;
+            if (listed)
+            {
+                height = Mathf.Max(Padding * 2f + 34f + topHeight + 30f, Mathf.Min(Screen.height - 280f, 900f));
+                width += ListWidth + Padding;
+            }
             var panel = new Rect((Screen.width - width) * 0.5f, Mathf.Max(0f, (Screen.height - height) * 0.5f), width, height);
             InventoryGridGui.SolidPanel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;
-            float inner = Width - Padding * 2f;
+            float inner = stationWidth - Padding * 2f;
             GUI.Label(new Rect(x, y, inner, 28f), "Boulder   (E to close)");
             y += 34f;
 
             // The recipes on the left, the work on the right, as at a station.
-            float left = 240f;
-            GUI.Label(new Rect(x, y, left, 26f), "Recipes");
-            for (int i = 0; i < RecipeNames.Length; i++)
-            {
-                string label = i == chosen ? $"> {RecipeNames[i]}" : RecipeNames[i];
-                if (GameUi.Button(new Rect(x, y + 30f + i * (RowHeight + 4f), left, RowHeight), label) && i != chosen)
-                {
-                    chosen = i;
-                    lastResult = null;
-                    // What the other recipe can't use goes back to the player.
-                    if (!input[0].IsEmpty && !Usable(input[0]))
-                    {
-                        ReturnAll(input);
-                    }
-                }
-            }
-
-            var work = new Rect(x + left + 16f, y, inner - left - 16f, panel.yMax - Padding - y - 30f);
-            float workBottom = DrawWork(work);
-            if (!listed)
-            {
-                DrawUsable(new Rect(work.x, workBottom + 8f, work.width, work.yMax - workBottom - 8f));
-            }
+            float left = Mathf.Floor(inner * 0.36f);
+            DrawRecipes(new Rect(x, y, left, topHeight));
+            var work = new Rect(x + left + 16f, y, inner - left - 16f, topHeight);
+            Rect inputSlot = DrawWork(work);
+            y += topHeight;
             if (lastResult != null)
             {
-                GUI.Label(new Rect(x, panel.yMax - Padding - 26f, inner, 26f), lastResult);
+                GUI.Label(new Rect(x, y, inner, 26f), lastResult);
             }
+            y += 30f;
             if (listed)
             {
                 DrawItemList(panel);
             }
             else
             {
-                InventoryGridGui.DrawTooltip();
+                DrawGrid(new Vector2(x, y + 30f), panel, inputSlot, items);
+            }
+            if (refineHeld)
+            {
+                // The right-click path's bar and text (GL897), over the cursor holding the button.
+                bashing.DrawRefineBar(Event.current.mousePosition + new Vector2(0f, -46f), input[0]);
             }
         }
 
-        // The input slot, the button that does the work, and the output slots under them with Take All. Returns the bottom.
-        private float DrawWork(Rect area)
+        // The recipe rows, as the station's list draws them (GL896): a click picks one and loads what it uses.
+        private void DrawRecipes(Rect area)
+        {
+            GUI.Label(new Rect(area.x, area.y, area.width, 26f), "Recipes");
+            for (int i = 0; i < RecipeNames.Length; i++)
+            {
+                var row = new Rect(area.x, area.y + 30f + i * (RowHeight + 4f), area.width, RowHeight);
+                if (GameUi.Button(row, (i == chosen ? "▶ " : "   ") + RecipeNames[i], recipeStyle))
+                {
+                    Choose(i);
+                }
+            }
+        }
+
+        // Picks a recipe as a station does (GL896): what the last one made goes to the player's items, what the new one
+        // can't use goes back, and the first stack of the player's that it can use moves into the input slot.
+        private void Choose(int recipe)
+        {
+            chosen = recipe;
+            lastResult = null;
+            if (!input[0].IsEmpty && !Usable(input[0]))
+            {
+                ReturnAll(input);
+            }
+            if (!input[0].IsEmpty)
+            {
+                return;
+            }
+            ReturnAll(output);
+            Inventory items = inventory.Inventory;
+            for (int slot = 0; slot < items.SlotCount; slot++)
+            {
+                if (Usable(items[slot]))
+                {
+                    Load(slot, items[slot].Count);
+                    return;
+                }
+            }
+            lastResult = Refines ? "Nothing in your items to refine" : "You have no stone or bone to knap";
+        }
+
+        // The recipe's name and what it does, then the input slot, the button that does the work, and the output slots
+        // under them with Take All. Returns where the input slot is, for stacks dragged onto it.
+        private Rect DrawWork(Rect area)
         {
             Inventory items = inventory.Inventory;
             float slot = InventoryGridGui.SlotSize;
             float gap = InventoryGridGui.Gap;
             float x = area.x;
             float y = area.y;
-            GUI.Label(new Rect(x, y, area.width, 26f), Refines
-                ? "Pick the impurities out of a mixed stack, a pass at a time"
-                : "Knock one stone or bone into a hand axe");
-            y += 30f;
+            GUI.Label(new Rect(x, y, area.width, 32f), Refines ? "Refine material" : "Hand axe", titleStyle);
+            y += 34f;
+            JournalBook.FitLabel(new Rect(x, y, area.width, 32f), Refines
+                ? "Pick the impurities out of a mixed stack, a pass at a time. Hold Refine to keep going."
+                : "Knock one stone or bone into a hand axe.", detailStyle);
+            y += 34f;
 
-            GUI.Label(new Rect(x, y, slot, 22f), "Input");
-            y += 24f;
+            GUI.Label(new Rect(x, y, 120f, 28f), "Input");
+            y += 30f;
+            var inputRect = new Rect(x, y, slot, slot);
             // A click on the input slot takes the stack back.
             if (InventoryGridGui.Slot(new Vector2(x, y), input[0], false, null, null) && !input[0].IsEmpty)
             {
                 ReturnAll(input);
             }
-            string doing = Refines ? "Refine" : "Make";
-            var button = new Rect(x + slot + 12f, y + (slot - RowHeight) * 0.5f, 160f, RowHeight);
-            GUI.enabled = Usable(input[0]);
-            if (GameUi.Button(button, doing))
+            var button = new Rect(x + slot + 12f, y + (slot - RowHeight) * 0.5f, 170f, RowHeight);
+            bool usable = Usable(input[0]);
+            GUI.enabled = usable;
+            if (Refines)
             {
-                if (Refines)
+                // Held, it keeps refining at the right-click path's pace (GL897); only the repaint counts, once a frame.
+                bool held = GUI.RepeatButton(button, "Refine (hold)") && usable;
+                if (Event.current.type == EventType.Repaint)
                 {
-                    bashing.RefineIn(input, 0, output);
-                }
-                else
-                {
-                    bashing.KnapIn(input, 0, output);
+                    if (held)
+                    {
+                        held = bashing.HoldRefineIn(input, 0, output);
+                    }
+                    else if (refineHeld)
+                    {
+                        bashing.ReleaseRefine();
+                    }
+                    refineHeld = held;
                 }
             }
+            else if (GameUi.Button(button, "Make"))
+            {
+                bashing.KnapIn(input, 0, output);
+            }
             GUI.enabled = true;
+            var note = new Rect(button.xMax + 12f, y, area.xMax - button.xMax - 12f, slot);
             if (!input[0].IsEmpty && Refines)
             {
-                GUI.Label(new Rect(button.xMax + 12f, button.y, area.xMax - button.xMax - 12f, RowHeight),
-                    $"{bashing.QualityOf(input[0])} now");
+                GUI.Label(note, $"{bashing.QualityOf(input[0])} now", noteStyle);
             }
             else if (input[0].IsEmpty)
             {
-                GUI.Label(new Rect(button.xMax + 12f, button.y, area.xMax - button.xMax - 12f, RowHeight),
-                    HasOutputs() ? "Take the outputs to start on something new" : "Click one of your items to load it");
+                GUI.Label(note, HasOutputs() ? "Take the outputs to start on something new" : "Click one of your items to load it", noteStyle);
             }
             y += slot + 12f;
 
             // The outputs: one slot per material picked out, wrapping into rows; a click takes one stack.
-            GUI.Label(new Rect(x, y, 160f, 22f), "Output");
+            GUI.Label(new Rect(x, y, 160f, 28f), "Output");
             bool any = HasOutputs();
             GUI.enabled = any;
             if (GameUi.Button(new Rect(area.xMax - 120f, y - 4f, 120f, 28f), "Take All"))
@@ -300,7 +364,7 @@ namespace Clube.Game
                 ReturnAll(output);
             }
             GUI.enabled = true;
-            y += 28f;
+            y += 32f;
             int across = Mathf.Max(1, Mathf.FloorToInt((area.width + gap) / (slot + gap)));
             int shown = 0;
             for (int i = 0; i < output.SlotCount; i++)
@@ -319,9 +383,40 @@ namespace Clube.Game
             if (!any)
             {
                 GUI.Label(new Rect(x, y, area.width, slot), Refines ? "What's picked out of the mix builds up here" : "The hand axe comes out here", noteStyle);
-                shown = 1;
             }
-            return y + Mathf.CeilToInt(shown / (float)across) * (slot + gap);
+            return inputRect;
+        }
+
+        // Your items as the station shows them (GL896): click to load (Shift half, Ctrl one), drag onto the input slot to
+        // load, off the screen to drop.
+        private void DrawGrid(Vector2 grid, Rect panel, Rect inputSlot, Inventory items)
+        {
+            GUI.Label(new Rect(grid.x, grid.y - 30f, panel.width - Padding * 2f, 28f), "Your items: click to load (Shift half, Ctrl one), or drag onto the input slot");
+            InventoryDragResult mouse = drag.Handle(inventory, grid);
+            if (mouse.Kind == InventoryDragKind.Clicked)
+            {
+                Load(mouse.Slot, mouse.Count);
+            }
+            else if (mouse.Kind == InventoryDragKind.DroppedOutside)
+            {
+                if (inputSlot.Contains(mouse.Position))
+                {
+                    Load(mouse.Slot, mouse.Count);
+                }
+                else if (!panel.Contains(mouse.Position))
+                {
+                    inventory.DropFromSlot(mouse.Slot, mouse.Count);
+                }
+            }
+            InventoryGridGui.DrawPlayer(grid, inventory, drag.Pressed);
+            if (drag.IsDragging)
+            {
+                drag.DrawCarried(items);
+            }
+            else
+            {
+                InventoryGridGui.DrawTooltip();
+            }
         }
 
         // The list inventory's half of the screen: the player's items the chosen recipe can use; a click loads one.
@@ -346,43 +441,6 @@ namespace Clube.Game
             {
                 InventoryGridGui.DrawTooltip();
             }
-        }
-
-        // Without the list inventory: the player's usable stacks as rows, each with a button that loads it.
-        private void DrawUsable(Rect area)
-        {
-            Inventory items = inventory.Inventory;
-            usable.Clear();
-            for (int slot = 0; slot < items.SlotCount; slot++)
-            {
-                if (Usable(items[slot]))
-                {
-                    usable.Add(slot);
-                }
-            }
-            GUI.Label(new Rect(area.x, area.y, area.width, 26f), "Your items");
-            if (usable.Count == 0)
-            {
-                GUI.Label(new Rect(area.x, area.y + 30f, area.width, 26f), Refines ? "Nothing in your items to refine" : "You have no stone to knap");
-                return;
-            }
-            var view = new Rect(area.x, area.y + 30f, area.width, area.height - 30f);
-            var content = new Rect(0f, 0f, area.width - 20f, usable.Count * (RowHeight + 4f));
-            scroll = GUI.BeginScrollView(view, scroll, content);
-            float button = 110f;
-            for (int i = 0; i < usable.Count; i++)
-            {
-                int slot = usable[i];
-                ItemStack stack = items[slot];
-                float rowY = i * (RowHeight + 4f);
-                string amount = stack.Count > 0 ? $"{stack.Count} x " : "";
-                GUI.Label(new Rect(0f, rowY, content.width - button - 8f, RowHeight), $"{amount}{stack.Item.DisplayName} ({bashing.QualityOf(stack)})");
-                if (GameUi.Button(new Rect(content.width - button, rowY, button, RowHeight), "Load"))
-                {
-                    Load(slot, stack.Count);
-                }
-            }
-            GUI.EndScrollView();
         }
     }
 }
