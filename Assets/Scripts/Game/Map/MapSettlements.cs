@@ -32,7 +32,6 @@ namespace Clube.Game
         // The piece being written over several frames (GL771): one at a time, as what stands on it waits for it.
         private const float LeastWriteMilliseconds = 0.5f;
         private const float CollectMilliseconds = 1.5f;
-        private const int AskEveryFrames = 8;
         // A piece the player is about to walk on holds the ground there: it gets this long a frame (GL771).
         private const float CloseWriteMilliseconds = 6f;
         private bool writingClose;
@@ -600,12 +599,6 @@ namespace Clube.Game
             fitDue = true;
         }
 
-        // GL771: each piece lists the chunks it is missing every few frames, in turn; otherwise the check stops at the first one missing.
-        private static bool AsksForChunks(float distance, int check)
-        {
-            return distance < RequestMetres && (check + Time.frameCount) % AskEveryFrames == 0;
-        }
-
         // Runs the piece in hand for this long (at least one step); true once no piece is left in hand.
         private bool RunWriting(float milliseconds)
         {
@@ -679,12 +672,17 @@ namespace Clube.Game
                 }
                 checks++;
                 missing.Clear();
-                if (!writer.Loaded(world, config.WorldHeightInChunks, next.Piece, AsksForChunks(next.Distance, checks) ? missing : null))
+                // GL771: a piece lists the chunks it is missing once a look (otherwise the check stops at the first one missing).
+                if (!writer.Loaded(world, config.WorldHeightInChunks, next.Piece, next.Distance < RequestMetres ? missing : null))
                 {
                     if (missing.Count > 0)
                     {
                         view.RequestChunks(missing);
                     }
+                    // GL886: put aside until the next look, so the checks reach the pieces behind it. A piece reaching past
+                    // the streamed area never loads, and the nearest of them used every check of every frame: the quarry's
+                    // town wall behind them was left with holes and missing stretches.
+                    pending.RemoveAt(i--);
                     continue;
                 }
                 writing = new SlicedWork(writer.WriteSteps(world, registry, materials, heights.At, config.IsoLevel, next.Piece));
