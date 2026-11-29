@@ -41,6 +41,24 @@ namespace Clube.Core
             return inside;
         }
 
+        /// <summary>
+        /// GL886: metres from (x, z) to the nearest side of a wall ring (closed whether or not its last corner repeats its
+        /// first); infinity for a ring of fewer than two corners.
+        /// </summary>
+        public static float DistanceToRing(IReadOnlyList<Vector2> ring, Vector2 point)
+        {
+            float best = float.PositiveInfinity;
+            if (ring == null || ring.Count < 2)
+            {
+                return best;
+            }
+            for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+            {
+                best = Mathf.Min(best, SettlementSite.Distance(point, ring[j], ring[i]));
+            }
+            return best;
+        }
+
         /// <summary>A stretch of the wall: its ends (x, z), and whether it starts at one of the ring's corners (it then holds that corner's tower).</summary>
         public readonly struct Stretch
         {
