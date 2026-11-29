@@ -211,8 +211,8 @@ namespace Clube.Game
             float gap = InventoryGridGui.Gap;
             bool listed = inventory.UsesList;
             // Laid out as the Stump's screen (GL896): the recipes and the work on top, your items' grid under them.
-            float stationWidth = Mathf.Max(Width, InventoryGridGui.RowWidth + Padding * 2f);
-            float topHeight = 34f + 34f + 24f + slot + 12f + 28f + 2f * (slot + gap);
+            float stationWidth = listed ? Width : Mathf.Max(Width, InventoryGridGui.RowWidth + Padding * 2f);
+            float topHeight = 34f + 34f + 30f + slot + 12f + 32f + 2f * (slot + gap);
             float height = Padding * 2f + 34f + topHeight + 30f + 30f + InventoryGridGui.PlayerHeight(inventory);
             float width = stationWidth;
             if (listed)
@@ -311,8 +311,8 @@ namespace Clube.Game
                 : "Knock one stone or bone into a hand axe.", detailStyle);
             y += 34f;
 
-            GUI.Label(new Rect(x, y, 120f, 22f), "Input");
-            y += 24f;
+            GUI.Label(new Rect(x, y, 120f, 28f), "Input");
+            y += 30f;
             var inputRect = new Rect(x, y, slot, slot);
             // A click on the input slot takes the stack back.
             if (InventoryGridGui.Slot(new Vector2(x, y), input[0], false, null, null) && !input[0].IsEmpty)
@@ -356,7 +356,7 @@ namespace Clube.Game
             y += slot + 12f;
 
             // The outputs: one slot per material picked out, wrapping into rows; a click takes one stack.
-            GUI.Label(new Rect(x, y, 160f, 22f), "Output");
+            GUI.Label(new Rect(x, y, 160f, 28f), "Output");
             bool any = HasOutputs();
             GUI.enabled = any;
             if (GameUi.Button(new Rect(area.xMax - 120f, y - 4f, 120f, 28f), "Take All"))
@@ -364,7 +364,7 @@ namespace Clube.Game
                 ReturnAll(output);
             }
             GUI.enabled = true;
-            y += 28f;
+            y += 32f;
             int across = Mathf.Max(1, Mathf.FloorToInt((area.width + gap) / (slot + gap)));
             int shown = 0;
             for (int i = 0; i < output.SlotCount; i++)
