@@ -227,6 +227,11 @@ namespace Clube.Game
                     (x, z) => layout.WalksFreely(x, z) && (wet == null || !wet(x, z)), generator.Height);
             }
             StartPosition = worldView.transform.TransformPoint(new Vector3(at.x, generator.Height(at.x, at.y), at.y));
+            // GL885: the family's parcel is this one, chosen before arrival, not the first the player walks into.
+            if (parcels != null)
+            {
+                parcels.StartOn(StartPosition);
+            }
             PlantStartParcel(at);
             PlacePlayer();
             BindLimit();

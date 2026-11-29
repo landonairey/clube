@@ -39,10 +39,24 @@ namespace Clube.Game
         // Parcels a save owned (GL205), granted as soon as the land is set up.
         private List<Vector2Int> restoring;
 
+        // GL885: the world point the family's parcel was chosen at, before the player arrives; null where the scene chooses none.
+        private Vector3? startAt;
+        private bool startRefused;
+
         /// <summary>Owns what a save owned (GL205), in place of the parcel the player lands in.</summary>
         public void Restore(IEnumerable<Vector2Int> owned)
         {
             restoring = new List<Vector2Int>(owned);
+        }
+
+        /// <summary>
+        /// GL885: the family's parcel is the one at this world point (chosen by <see cref="MapSession"/> before the cart
+        /// arrives), granted as soon as the land is set up, instead of whichever parcel the player first stands in.
+        /// </summary>
+        public void StartOn(Vector3 worldPoint)
+        {
+            startAt = worldPoint;
+            startRefused = false;
         }
 
         // Inside the bounded map's playable edge (GL639), or anywhere when the scene has no bounded map.
@@ -94,8 +108,17 @@ namespace Clube.Game
                 restoring = null;
             }
 
-            // The first parcel is the one the player lands in.
-            if (Parcels != null && Parcels.Owned.Count == 0 && (spawn == null || spawn.IsPlaced))
+            if (Parcels != null && Parcels.Owned.Count == 0 && startAt.HasValue && !startRefused)
+            {
+                // GL885: the family's parcel was chosen before arrival; never the first parcel the player happens to walk into.
+                if (!Parcels.Grant(Parcels.ParcelAt(Local(startAt.Value))))
+                {
+                    startRefused = true;
+                    UnityEngine.Debug.LogWarning($"The family's parcel at {startAt.Value} could not be granted (town land or past the edge).", this);
+                }
+            }
+            // Where no start was chosen (the labs), the first parcel is the one the player lands in.
+            else if (Parcels != null && Parcels.Owned.Count == 0 && !startAt.HasValue && (spawn == null || spawn.IsPlaced))
             {
                 Parcels.Grant(Parcels.ParcelAt(Local(transform.position)));
             }
