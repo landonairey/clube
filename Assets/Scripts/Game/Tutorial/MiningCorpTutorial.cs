@@ -71,6 +71,10 @@ namespace Clube.Game
         [SerializeField]
         private GameObject cratePrefab;
 
+        [Tooltip("The game's sleeping roll prefab (Sleeping Roll) the dorm hall's beds are (GL899).")]
+        [SerializeField]
+        private GameObject sleepingRollPrefab;
+
         [Tooltip("What the supply crates round the yard hold, one item each.")]
         [SerializeField]
         private ItemDefinition[] supplies = new ItemDefinition[0];
@@ -278,6 +282,7 @@ namespace Clube.Game
                 regroundAt = 0f;
                 CompanyWarehouse.ClearGround(worldView, origin);
                 TutorialTerrain.Apply(worldView, origin);
+                WriteBuildings();
             }
             KeepInYard();
             if (lead != null)
@@ -476,6 +481,14 @@ namespace Clube.Game
         // Metres past the quarry pit's floor the player may go before being brought back (its banks and a little more).
         private const float YardLeash = 8f;
 
+        // GL899: the warehouse and the tool shed in terrain voxels, after the ground clearing that would turn the floor to
+        // dirt; run again with it as more ground loads.
+        private void WriteBuildings()
+        {
+            CompanyWarehouse.WriteVoxels(worldView, origin);
+            ToolShed.WriteVoxels(worldView, CompanyWarehouse.ShedSpot, origin);
+        }
+
         // Waits for the world, builds the warehouse, sets the player down behind it and puts the crew lead and the cart out.
         private void Arrive()
         {
@@ -489,7 +502,7 @@ namespace Clube.Game
                 {
                     return;
                 }
-                warehouse = CompanyWarehouse.Build(yard, material, this, supplies, valuables, textMaterial, cratePrefab);
+                warehouse = CompanyWarehouse.Build(yard, material, this, supplies, valuables, textMaterial, cratePrefab, sleepingRollPrefab);
                 spawn.SetDownOver(OnMap(CompanyWarehouse.Spawn) + Vector3.up);
                 placing = true;
             }
@@ -500,6 +513,7 @@ namespace Clube.Game
             // The ground round the player is loaded now: no grass under the warehouse floor.
             CompanyWarehouse.ClearGround(worldView, origin);
             TutorialTerrain.Apply(worldView, origin);
+            WriteBuildings();
             regroundAt = Time.time + 4f;
             // GL577: the tutorial starts when work does (09:00), so the player can dig at once; the crew gets up from bed on the usual schedule.
             if (dayNight != null && dayNight.Day == 1 && dayNight.ClockHour < CompanyWork.WorkStartHour)
