@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 625512fdf18416b49b0ca56e52a7e2f4, type: 3}
+  m_Name: Maple bronze arrow
+  m_EditorClassIdentifier: Clube.Core::Clube.Core.ArrowDefinition
+  itemType: 4
+  id: maple-bronze-arrow
+  displayName: Maple bronze arrow
+  icon: {fileID: 2800000, guid: 8a75ab2d5c7ab34448fede6a3d857bfb, type: 3}
+  iconShape: 1
+  iconTint: {r: 1, g: 1, b: 1, a: 1}
+  iconTextureZoom: 1
+  iconVividness: 0
+  maxStack: 64
+  unitVolume: 1
+  burnSeconds: 0
+  fuelQuality: 1
+  purityAs: {fileID: 0}
+  hidesContents: 0
+  qualityAsGrade: 0
+  contentsAs: {fileID: 0}
+  namedByMaterial: 0
+  ingotForm: {fileID: 0}
+  upgrade:
+    Station: 4
+    StrikePower: 1
+  dropForm: 0
+  wornOn: 0
+  outfitPoints: 0
+  shaft: {fileID: 11400000, guid: d83225c3260140498d8f2afc737a48ec, type: 2}
+  tip: {fileID: 11400000, guid: 3dc182ae3b55616459fc3b586f8b73f8, type: 2}
+  damage: 18
