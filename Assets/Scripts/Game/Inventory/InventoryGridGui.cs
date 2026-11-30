@@ -373,6 +373,11 @@ namespace Clube.Game
                     text += $"\n{share} {part.Material.DisplayName} ({stack.Volume * part.Fraction:0.#})";
                 }
             }
+            // GL916: what a weapon does.
+            foreach (string line in WeaponFacts.Lines(stack.Item))
+            {
+                text += $"\n{line}";
+            }
             if (stack.Item.IsFuel)
             {
                 text += $"\nFuel: burns {stack.Item.BurnSeconds * stack.Quality:0.#} s each";
@@ -383,7 +388,7 @@ namespace Clube.Game
             {
                 int left = Mathf.Max(0, stack.MaxHits - stack.Wear);
                 int lost = Mathf.Max(0, tool.MaxHits - stack.MaxHits);
-                text += $"\nHealth {left} / {stack.MaxHits} hits";
+                text += WeaponFacts.IsWeapon(tool) ? $"\n{WeaponFacts.UsesLine(stack)}" : $"\nHealth {left} / {stack.MaxHits} hits";
                 text += $"\nPermanent damage {lost} hits ({lost * 100f / tool.MaxHits:0}%)";
             }
             // What the merchant pays (GL366).

@@ -106,6 +106,7 @@ namespace Clube.Core.Tests
                 Assert.AreSame(Item(StickIds[w]), bow.Wood);
                 Assert.AreEqual(wood.Range, bow.Range);
                 Assert.AreEqual(wood.ArrowSpeed, bow.ArrowSpeed);
+                Assert.AreEqual(wood.Shots, bow.MaxHits, bow.DisplayName + " wears out");
                 Assert.AreEqual(1, bow.MaxStack);
                 Assert.IsTrue(prices.TryGetPrice(bow, out int coins) && coins > 0, bow.DisplayName + " is priced");
             }

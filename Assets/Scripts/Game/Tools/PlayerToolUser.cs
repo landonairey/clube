@@ -949,9 +949,15 @@ namespace Clube.Game
             }
             if (hotbar.WearSelected(tool.MaxHits))
             {
-                brokenName = tool.DisplayName;
-                brokenUntil = Time.time + 3f;
+                ReportBroken(tool);
             }
+        }
+
+        /// <summary>Says for a few seconds that a tool broke (a bow worn out by its shots too, GL916).</summary>
+        public void ReportBroken(ToolDefinition tool)
+        {
+            brokenName = tool.DisplayName;
+            brokenUntil = Time.time + 3f;
         }
 
         // What a mined sample is made of: ore from the node it came from (GL32), else nothing.

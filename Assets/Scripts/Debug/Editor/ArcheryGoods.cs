@@ -193,9 +193,9 @@ namespace Clube.Debug.Editor
             serialized.FindProperty("wood").objectReferenceValue = stick;
             serialized.FindProperty("range").floatValue = wood.Range;
             serialized.FindProperty("arrowSpeed").floatValue = wood.ArrowSpeed;
-            // On the ground it hits as a bare hand does, and never wears out from it; shooting is GL905.
+            // On the ground it hits as a bare hand does, which doesn't wear it; only shots do (GL916).
             serialized.FindProperty("power").floatValue = 0.5f;
-            serialized.FindProperty("maxHits").intValue = 0;
+            serialized.FindProperty("maxHits").intValue = wood.Shots;
             serialized.FindProperty("hitsOnAnything").intValue = 0;
             serialized.FindProperty("tier").intValue = 0;
             serialized.FindProperty("aimedOnly").boolValue = true;

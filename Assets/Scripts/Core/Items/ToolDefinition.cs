@@ -299,6 +299,12 @@ namespace Clube.Core
         /// <summary>Hits it takes before it breaks, or 0 when it never wears out.</summary>
         public int MaxHits => maxHits;
 
+        /// <summary>The hits one made at <paramref name="quality"/> lasts (GL118): its share of them, at least 1; 0 when it never wears out.</summary>
+        public virtual int HitsAtQuality(float quality)
+        {
+            return maxHits > 0 ? Math.Max(1, (int)Math.Round(maxHits * quality)) : 0;
+        }
+
         /// <summary>Sets how many hits it lasts, for tools made in code (tests, tools).</summary>
         public ToolDefinition WithDurability(int hits)
         {

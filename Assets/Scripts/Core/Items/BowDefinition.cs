@@ -6,7 +6,8 @@ namespace Clube.Core
     /// A bow (GL904): held like a tool, made of three sticks of one tree species and a string. Its wood sets how far it
     /// shoots and how fast its arrows leave it (birch shortest, yew longest, <see cref="ArcheryTuning"/>); shooting it is
     /// GL905. A tool so it goes in the hand, on the hotbar and on the ground like one; its own hits on the ground are a
-    /// bare hand's.
+    /// bare hand's. Each shot wears it by one (GL916); it breaks after its wood's shots
+    /// (<see cref="ArcheryWood.Shots"/>, its <see cref="ToolDefinition.MaxHits"/>).
     /// </summary>
     [CreateAssetMenu(fileName = "Bow", menuName = "Clube/Bow")]
     public class BowDefinition : ToolDefinition
@@ -31,6 +32,15 @@ namespace Clube.Core
             bow.range = Mathf.Max(1f, range);
             bow.arrowSpeed = Mathf.Max(1f, arrowSpeed);
             return bow;
+        }
+
+        /// <summary>
+        /// A bow made poorly lasts its quality's share of its wood's shots, like any tool; one of finer sticks lasts no
+        /// longer than its wood's shots, which already rank the woods (GL916).
+        /// </summary>
+        public override int HitsAtQuality(float quality)
+        {
+            return base.HitsAtQuality(Mathf.Min(1f, quality));
         }
 
         /// <summary>The stick it's made of, or null.</summary>

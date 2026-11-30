@@ -11,7 +11,7 @@ namespace Clube.Game
     /// shrinks to a dot the longer it is held, and the shot's spread follows its size
     /// (<see cref="ArcheryShot.SpreadDegrees"/>). Letting go looses an arrow from that stack as a real
     /// <see cref="ArrowFlight"/>, at the bow's speed (less for a short draw) and under the bow's pull, so a better bow carries
-    /// further. The shot spends the arrow. Half a pair held gets a hint under the crosshair (<see cref="Hotbar.BowHint"/>).
+    /// further. The shot spends the arrow and wears the bow (GL916). Half a pair held gets a hint under the crosshair (<see cref="Hotbar.BowHint"/>).
     /// Sounds from <see cref="PlayerSounds"/>: the release, the arrow's flight from the arrow, and a hit marker when it
     /// strikes an animal.
     /// </summary>
@@ -136,13 +136,18 @@ namespace Clube.Game
         // Looses an arrow from the other hand's stack: spent from it, flying along the aim strayed by the draw's spread.
         private ArrowFlight Loose(BowDefinition bow, float held)
         {
-            if (!hotbar.TryGetBowPair(out _, out int slot))
+            if (!hotbar.TryGetBowPair(out int bowSlot, out int slot))
             {
                 return null;
             }
             Inventory carried = inventory.Inventory;
             var arrow = (ArrowDefinition)carried[slot].Item;
             carried.RemoveAt(slot, 1);
+            // GL916: each shot wears the bow; the last one breaks it, and that arrow still flies.
+            if (bow.MaxHits > 0 && carried.Wear(bowSlot, bow.MaxHits))
+            {
+                tools.ReportBroken(bow);
+            }
 
             Transform head = player.Head != null ? player.Head : transform;
             Vector3 direction = ArcheryShot.Scatter(head.forward, ArcheryShot.SpreadDegrees(held), Random.value, Random.value);
