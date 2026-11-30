@@ -7,7 +7,8 @@ namespace Clube.Game
     /// <summary>
     /// The hand or tool the player holds in the right hand, drawn in the lower right of the view (GL269), and its swing: a
     /// pick or hammer drops straight down onto the aim, stops there and recoils back; a hatchet or hand axe does the same at
-    /// an angle across the trunk; a shovel thrusts and scoops; a chisel taps; a bare hand swipes across. A swing plays on
+    /// an angle across the trunk; a shovel thrusts and scoops; a chisel taps; a bare hand swipes across; a spear thrusts
+    /// along the aim (<see cref="SpearThrust"/>, GL917). A swing plays on
     /// every use (<see cref="PlayerToolUser.Struck"/>, a hit that took nothing, a picked bush), shorter than the cooldown
     /// (GL270). Between swings it sways gently with breathing (quicker after running) and with the player's movement, which
     /// it trails a little. Hidden while a
@@ -124,6 +125,12 @@ namespace Clube.Game
         private WorldView worldView;
         private bool shownSet;
         private Key[] swing;
+        private bool thrusting;
+        // GL917: the spear is drawn apart from the arm holding it, so a thrust turns the one and not the other.
+        private GameObject spear;
+        private MeshFilter spearFilter;
+        private Mesh armMesh;
+        private readonly Dictionary<ItemDefinition, Mesh> spears = new Dictionary<ItemDefinition, Mesh>();
         private bool oreReloading;
         private float swingTime = 1f;
         private float bobPhase;
@@ -202,6 +209,14 @@ namespace Clube.Game
             {
                 Destroy(mesh);
             }
+            foreach (Mesh mesh in spears.Values)
+            {
+                Destroy(mesh);
+            }
+            if (armMesh != null)
+            {
+                Destroy(armMesh);
+            }
             if (instance != null)
             {
                 Destroy(instance);
@@ -214,18 +229,18 @@ namespace Clube.Game
 
         private void OnStruck(StrikeResult result)
         {
-            Swing(SwingFor(toolUser.Current));
+            Swing(toolUser.Current);
         }
 
         private void OnBlocked(string why)
         {
-            Swing(SwingFor(toolUser.Current));
+            Swing(toolUser.Current);
         }
 
         // A swing at nothing still swings (GL302).
         private void OnMissed(ToolDefinition tool)
         {
-            Swing(SwingFor(tool));
+            Swing(tool);
         }
 
         private void OnBushPicked(Bush bush)
@@ -274,6 +289,20 @@ namespace Clube.Game
         private void Swing(Key[] keys)
         {
             swing = keys;
+            thrusting = false;
+            swingTime = 0f;
+        }
+
+        // A tool's use: its keyframed swing, or the spear's thrust (GL917).
+        private void Swing(ToolDefinition tool)
+        {
+            if (HeldToolMeshes.ShapeOf(tool) != HeldShape.Spear)
+            {
+                Swing(SwingFor(tool));
+                return;
+            }
+            swing = null;
+            thrusting = true;
             swingTime = 0f;
         }
 
@@ -283,7 +312,6 @@ namespace Clube.Game
             {
                 case HeldShape.Pick:
                 case HeldShape.Hammer:
-                case HeldShape.Spear:
                     return Strike;
                 case HeldShape.Hatchet:
                 case HeldShape.HandAxe:
@@ -339,15 +367,19 @@ namespace Clube.Game
                 shown = item;
                 shownSet = true;
                 filter.sharedMesh = MeshFor(item, instance);
+                ShowSpear(item as ToolDefinition);
                 ShowFlame(item is TorchDefinition lit && lit.IsLit);
             }
 
             // The swing, eased between its keyframes.
             Vector3 offset = Vector3.zero, turn = Vector3.zero;
-            if (swing != null && swingTime < 1f)
+            if ((swing != null || thrusting) && swingTime < 1f)
             {
                 swingTime = Mathf.Min(1f, swingTime + Time.deltaTime / swingSeconds);
-                Sample(swing, swingTime, out offset, out turn);
+                if (swing != null)
+                {
+                    Sample(swing, swingTime, out offset, out turn);
+                }
             }
             if (item is BowDefinition)
             {
@@ -372,10 +404,51 @@ namespace Clube.Game
             Transform t = held.transform;
             t.localPosition = restPosition + offset + sway;
             t.localRotation = Quaternion.Euler(restTurn + turn + swayTurn);
+            if (spear != null && spear.activeSelf)
+            {
+                // The thrust moves the hand and turns the spear in it; the arm keeps its rest turn.
+                Quaternion shaft = t.localRotation;
+                if (thrusting && swingTime < 1f)
+                {
+                    SpearThrust.Pose(swingTime, t.localPosition, t.localRotation, out Vector3 position, out shaft);
+                    t.localPosition = position;
+                }
+                spear.transform.localRotation = Quaternion.Inverse(t.localRotation) * shaft;
+            }
             if (flame != null && flame.Shown && hotbar != null && hotbar.SelectedStack.Item is TorchDefinition burning)
             {
                 flame.Animate(Mathf.Lerp(0.55f, 1f, burning.Left(hotbar.SelectedStack) * 4f));
             }
+        }
+
+        // A spear in the right hand: the arm as the held model, the spear alone as its child.
+        private void ShowSpear(ToolDefinition tool)
+        {
+            bool holds = tool != null && HeldToolMeshes.ShapeOf(tool) == HeldShape.Spear;
+            if (spear != null)
+            {
+                spear.SetActive(holds);
+            }
+            if (!holds)
+            {
+                return;
+            }
+            if (spear == null)
+            {
+                spear = NewHeldObject("Held spear", instance, out spearFilter);
+                spear.transform.SetParent(held.transform, false);
+            }
+            if (armMesh == null)
+            {
+                armMesh = HeldToolMeshes.BuildArm();
+            }
+            if (!spears.TryGetValue(tool, out Mesh mesh))
+            {
+                mesh = HeldToolMeshes.Build(tool, false);
+                spears.Add(tool, mesh);
+            }
+            filter.sharedMesh = armMesh;
+            spearFilter.sharedMesh = mesh;
         }
 
         // GL905: drawing the bow brings it in to the middle of the view, upright and canted, as the string comes back.

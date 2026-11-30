@@ -116,9 +116,7 @@ namespace Clube.Core
         public float Volume => IsEmpty ? 0f : Amount * Item.UnitVolume;
 
         /// <summary>The hits a tool of this stack lasts (GL118): the tool's hits at its quality, at least 1; 0 when it never wears out.</summary>
-        public int MaxHits => Item is ToolDefinition tool && tool.MaxHits > 0
-            ? System.Math.Max(1, (int)System.Math.Round(tool.MaxHits * Quality))
-            : 0;
+        public int MaxHits => Item is ToolDefinition tool ? tool.HitsAtQuality(Quality) : 0;
 
         public ItemStack WithCount(int count)
         {
