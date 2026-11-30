@@ -4,7 +4,7 @@ namespace Clube.Core
 {
     /// <summary>
     /// How a bow shot goes (GL905), apart from any scene: how far the draw has come, how wide the shot may stray, how fast
-    /// the arrow leaves and how hard it falls, and whether a spent arrow comes back from a kill (which arrow is nocked is
+    /// the arrow leaves and how hard it falls, and whether a spent arrow comes back from a kill (each one that hit rolls, <see cref="ArrowHits"/>) (which arrow is nocked is
     /// <see cref="BowPairing"/>'s to say).
     /// <para>
     /// The draw: held for <see cref="FullDrawSeconds"/> the bow is fully drawn; the reticle (and the shot's spread) starts as a
@@ -34,7 +34,7 @@ namespace Clube.Core
         /// <summary>Metres a level, fully drawn shot has fallen at the bow's range.</summary>
         public const float RangeDrop = 1.5f;
 
-        /// <summary>The chance an arrow that kills an animal comes back in its carcass.</summary>
+        /// <summary>The chance each arrow that hit an animal comes back in its carcass when it dies (GL909, <see cref="ArrowHits"/>).</summary>
         public const float ReturnChance = 0.5f;
 
         /// <summary>How far the draw has come, 0 (just started) to 1 (fully drawn).</summary>
@@ -108,7 +108,7 @@ namespace Clube.Core
             return (Quaternion.AngleAxis(v * 360f, aim) * tilted).normalized;
         }
 
-        /// <summary>Whether a killing arrow comes back in the carcass, from a random number in [0, 1).</summary>
+        /// <summary>Whether one arrow that hit comes back in the carcass, from a random number in [0, 1).</summary>
         public static bool Returns(double roll)
         {
             return roll < ReturnChance;
