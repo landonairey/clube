@@ -397,6 +397,10 @@ namespace Clube.Game
             {
                 gameObject.AddComponent<PlayerBoarding>(); // climbs aboard boats from the water
             }
+            if (TryGetComponent(out PlayerToolUser _) && !TryGetComponent(out PlayerBow _))
+            {
+                gameObject.AddComponent<PlayerBow>(); // draws and looses a held bow (GL905)
+            }
         }
 
         private void OnEnable()

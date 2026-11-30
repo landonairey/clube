@@ -11,9 +11,11 @@ namespace Clube.Game
     /// <see cref="AnimalHerds.TryGround"/>), and poses its model: legs swinging with the
     /// distance walked, head down to graze, lying to rest. A tool's strike (<see cref="IToolTarget"/>) hurts it by the
     /// tool's power; it hops and bolts, or dies: then it lies on its side as a carcass, a container
-    /// (<see cref="StorageChest"/>, opened with E) of its species' rolled drops, gone a while after it is emptied.
+    /// (<see cref="StorageChest"/>, opened with E) of its species' rolled drops, gone a while after it is emptied. An arrow
+    /// (<see cref="IArrowTarget"/>, GL905) hurts it by the arrow's damage; the one that kills it comes back among the drops
+    /// half the time (<see cref="ArcheryShot.Returns"/>).
     /// </summary>
-    public class Animal : MonoBehaviour, IToolTarget
+    public class Animal : MonoBehaviour, IToolTarget, IArrowTarget
     {
         /// <summary>Seconds between looks at the ground ahead.</summary>
         private const float ProbeSeconds = 0.15f;
@@ -52,6 +54,8 @@ namespace Clube.Game
 
         public bool CanBeStruck => Brain != null && !Brain.IsDead;
 
+        public bool CanBeShot => CanBeStruck;
+
         internal void Setup(AnimalHerds owner, AnimalHerds.Herd herd, AnimalSpecies species, int seed, string key, Material material)
         {
             this.owner = owner;
@@ -81,18 +85,31 @@ namespace Clube.Game
             {
                 return;
             }
+            Hurt(tool.Power * AnimalSpeciesTable.DamagePerPower, from, null);
+        }
+
+        /// <summary>An arrow's hit (GL905): damage by the arrow; the killing arrow may come back in the carcass.</summary>
+        public bool TakeArrow(ArrowDefinition arrow, Vector3 from)
+        {
+            return CanBeShot && Hurt(arrow.Damage, from, arrow);
+        }
+
+        // A blow of some damage from a place: it hops and bolts, or dies, with the arrow that killed it (if any) for its drops.
+        private bool Hurt(float damage, Vector3 from, ArrowDefinition arrow)
+        {
             Vector3 local = transform.parent != null ? transform.parent.InverseTransformPoint(from) : from;
             hopTimer = HopSeconds;
-            bool killed = Brain.Hit(tool.Power * AnimalSpeciesTable.DamagePerPower, new Vector2(local.x, local.z));
+            bool killed = Brain.Hit(damage, new Vector2(local.x, local.z));
             AnimalVoices.PlayHit(transform.position + Vector3.up * (Species.ShoulderHeight * 0.5f), killed);
             if (killed)
             {
                 AnimalVoices.PlayGroan(Species, transform.position + Vector3.up * (Species.ShoulderHeight * 0.5f));
-                Die();
+                Die(arrow != null && ArcheryShot.Returns(Random.value) ? arrow : null);
             }
+            return killed;
         }
 
-        private void Die()
+        private void Die(ItemDefinition returned)
         {
             var loot = new List<AnimalLoot>();
             Species.RollDrops(new System.Random(seed ^ 0x5bd1e995), loot);
@@ -104,6 +121,10 @@ namespace Clube.Game
                 {
                     contents.Add(item, each.Count);
                 }
+            }
+            if (returned != null)
+            {
+                contents.Add(returned); // GL905: the arrow that killed it, half the time
             }
             Carcass = gameObject.AddComponent<StorageChest>();
             Carcass.Hold($"{Species.Name} carcass", contents);

@@ -116,6 +116,11 @@ namespace Clube.Game
         private FlameCluster leftFlame;
         private ItemDefinition leftShown;
         private BoulderBashing bashing;
+        private PlayerBow bow;
+
+        // GL905: the fully drawn bow's pose, against its rest.
+        private static readonly Vector3 DrawnBowOffset = new Vector3(-0.17f, 0.09f, 0.05f);
+        private static readonly Vector3 DrawnBowTurn = new Vector3(8f, 14f, -18f);
         private WorldView worldView;
         private bool shownSet;
         private Key[] swing;
@@ -342,6 +347,17 @@ namespace Clube.Game
             {
                 swingTime = Mathf.Min(1f, swingTime + Time.deltaTime / swingSeconds);
                 Sample(swing, swingTime, out offset, out turn);
+            }
+            if (item is BowDefinition)
+            {
+                // GL905: drawing the bow brings it in to the middle of the view, upright and canted, as the string comes back.
+                if (bow == null)
+                {
+                    TryGetComponent(out bow);
+                }
+                float drawn = bow != null ? Mathf.SmoothStep(0f, 1f, bow.DrawShare) : 0f;
+                offset += DrawnBowOffset * drawn;
+                turn += DrawnBowTurn * drawn;
             }
             if (bashing != null && bashing.IsCrushing && carried)
             {

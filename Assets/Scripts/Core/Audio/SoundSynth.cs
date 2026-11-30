@@ -159,6 +159,45 @@ namespace Clube.Core
             return Normalize(samples, 0.9f);
         }
 
+        /// <summary>
+        /// A bow loosing an arrow (GL905): the string's low twang, a plucked tone that drops a little as it settles, over the
+        /// dull thump of the limbs and a breath of the string's snap.
+        /// </summary>
+        public static float[] BowRelease(int seed)
+        {
+            var random = new Random(seed);
+            float[] samples = new float[Samples(0.5f)];
+            float f0 = Range(random, 105f, 135f);
+            AddTone(samples, 0f, f0 * 1.15f, f0, 0.002f, 0.07f, 0.55f);
+            AddTone(samples, 0f, f0 * 2.3f, f0 * 2f, 0.002f, 0.04f, 0.25f);
+            AddTone(samples, 0f, f0 * 3.1f, f0 * 3f, 0.001f, 0.025f, 0.12f);
+            AddNoise(samples, random, 0f, 0.001f, 0.012f, 0.45f, Band(Range(random, 1800f, 2400f), 1.1f));
+            AddNoise(samples, random, 0f, 0.002f, 0.03f, 0.35f, Low(220f));
+            return Normalize(samples, 0.75f);
+        }
+
+        /// <summary>An arrow flying past (GL905): a thin, quick hiss of air that swells and falls, higher than a swing's whoosh.</summary>
+        public static float[] ArrowFlight(int seed)
+        {
+            var random = new Random(seed);
+            float[] samples = new float[Samples(0.7f)];
+            AddSweptNoise(samples, random, 0f, 0.65f, Range(random, 1500f, 1900f), Range(random, 700f, 900f), 0.45f);
+            AddNoise(samples, random, 0.05f, 0.15f, 0.08f, 0.15f, Band(Range(random, 3500f, 4200f), 1.4f));
+            return Normalize(samples, 0.6f);
+        }
+
+        /// <summary>The hit marker (GL905): a short, crisp double tick that says an arrow struck an animal.</summary>
+        public static float[] HitMarker(int seed)
+        {
+            var random = new Random(seed);
+            float[] samples = new float[Samples(0.16f)];
+            float pitch = Range(random, 1900f, 2200f);
+            AddTone(samples, 0f, pitch, pitch * 0.95f, 0.0005f, 0.012f, 0.6f);
+            AddTone(samples, 0.045f, pitch * 1.25f, pitch * 1.2f, 0.0005f, 0.012f, 0.45f);
+            AddNoise(samples, random, 0f, 0.0003f, 0.003f, 0.35f, Band(5000f, 1.5f));
+            return Normalize(samples, 0.7f);
+        }
+
         /// <summary>A swing through the air (GL302): a soft rush of wind rising and falling.</summary>
         public static float[] Whoosh(int seed)
         {
