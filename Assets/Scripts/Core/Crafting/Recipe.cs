@@ -33,7 +33,10 @@ namespace Clube.Core
         Strikes,
     }
 
-    /// <summary>A number of one item: a recipe's input or output.</summary>
+    /// <summary>
+    /// A number of one item: a recipe's input or output. An input may name a <see cref="Group"/> instead (GL903: any stick),
+    /// which takes any mix of the group's members; <see cref="Item"/> then stands for the group (its icon).
+    /// </summary>
     [Serializable]
     public struct ItemAmount
     {
@@ -42,11 +45,35 @@ namespace Clube.Core
         [Min(1)]
         public int Count;
 
+        [Tooltip("GL903: an input that takes any of these items, mixed (any stick). None: exactly the Item.")]
+        public ItemGroup Group;
+
         public ItemAmount(ItemDefinition item, int count)
         {
             Item = item;
             Count = count;
+            Group = null;
         }
+
+        /// <summary>An input of any members of a group (GL903).</summary>
+        public ItemAmount(ItemGroup group, int count)
+        {
+            Item = group != null ? group.First : null;
+            Count = count;
+            Group = group;
+        }
+
+        /// <summary>True when the item counts towards this amount: one of the group's members, else the item itself.</summary>
+        public bool Accepts(ItemDefinition item)
+        {
+            return item != null && (Group != null ? Group.Contains(item) : item == Item);
+        }
+
+        /// <summary>True when it names an item or a group.</summary>
+        public bool IsSet => Item != null || Group != null;
+
+        /// <summary>What a recipe list calls it: the group's name ("Stick"), else the item's.</summary>
+        public string DisplayName => Group != null ? Group.DisplayName : Item != null ? Item.DisplayName : "";
     }
 
     /// <summary>
@@ -443,7 +470,7 @@ namespace Clube.Core
         {
             foreach (ItemAmount input in inputs)
             {
-                if (input.Item == item)
+                if (input.Accepts(item))
                 {
                     return true;
                 }
@@ -451,12 +478,12 @@ namespace Clube.Core
             return false;
         }
 
-        /// <summary>True when the inventory holds every input.</summary>
+        /// <summary>True when the inventory holds every input (a group input in any mix of its members, GL903).</summary>
         public bool HasInputs(Inventory inventory)
         {
             foreach (ItemAmount input in inputs)
             {
-                if (input.Item == null || inventory.Count(input.Item) < input.Count)
+                if (!input.IsSet || inventory.Count(input) < input.Count)
                 {
                     return false;
                 }

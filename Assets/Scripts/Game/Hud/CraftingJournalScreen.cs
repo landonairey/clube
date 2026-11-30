@@ -161,7 +161,7 @@ namespace Clube.Game
             var lines = new List<string>();
             foreach (Recipe recipe in group)
             {
-                string takes = string.Join(" + ", recipe.Inputs.Select(input => $"{input.Count} {input.Item.DisplayName}"));
+                string takes = string.Join(" + ", recipe.Inputs.Select(input => $"{input.Count} {input.DisplayName}"));
                 string work = recipe.Work == RecipeWork.Strikes ? $"{recipe.Amount:0} strikes" : $"{recipe.Amount:0.#} s of heat";
                 string makes = recipe.Output.Count > 1 ? $", makes {recipe.Output.Count}" : string.Empty;
                 lines.Add($"At the {StationName(recipe.Station)}: {takes}{makes}; {work}.");
@@ -235,7 +235,7 @@ namespace Clube.Game
             {
                 return LockedEntry(recipe, output.Item, title, skills);
             }
-            string takes = string.Join(" + ", recipe.Inputs.Select(input => $"{input.Count} {input.Item.DisplayName}"));
+            string takes = string.Join(" + ", recipe.Inputs.Select(input => $"{input.Count} {input.DisplayName}"));
             string work = recipe.Work == RecipeWork.Strikes ? $"{recipe.Amount:0} strikes" : $"{recipe.Amount:0.#} s of heat";
             var lines = new List<string>
             {
@@ -265,7 +265,7 @@ namespace Clube.Game
                 return LockedEntry(build, placeable, placeable.DisplayName, skills);
             }
             bool made = journal.Journal.HasMade(build);
-            string takes = string.Join(" + ", build.Inputs.Select(input => $"{input.Count} {input.Item.DisplayName}"));
+            string takes = string.Join(" + ", build.Inputs.Select(input => $"{input.Count} {input.DisplayName}"));
             string smelts = string.Join(", ", station.Recipes.Where(r => r != null && r.Output.Item != null).Select(r => r.Output.Item.DisplayName).Distinct());
             var lines = new List<string>
             {
