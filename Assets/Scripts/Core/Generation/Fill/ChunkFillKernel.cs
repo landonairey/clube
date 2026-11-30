@@ -204,18 +204,33 @@ namespace Clube.Core
             {
                 return false;
             }
-            int2 start = RockClusterStart(settings.Seed, column, settings.Layers.RockChance);
-            return VoxelHash.Uniform(settings.Seed, start.x, 0, start.y, RockSalt + 3) < share;
+            return TryRockClusterStart(settings.Seed, column, settings.Layers.RockChance, out int2 start) && RollsRiverRock(settings.Seed, start, share);
         }
 
-        /// <summary>The column the small rock cluster covering a column starts at (itself, or the one at -x or -z; GL22).</summary>
-        public static int2 RockClusterStart(int seed, int2 column, float chance)
+        /// <summary>Whether the small rock starting at a column is the river rock, by its own roll (GL906), wherever it lies.</summary>
+        public static bool RollsRiverRock(int seed, int2 clusterStart, float share)
         {
+            return VoxelHash.Uniform(seed, clusterStart.x, 0, clusterStart.y, RockSalt + 3) < share;
+        }
+
+        /// <summary>
+        /// The column the small rock cluster covering a column starts at (itself, or the one at -x or -z; GL22); false when no
+        /// small rock covers it (none, or only a boulder's edge).
+        /// </summary>
+        public static bool TryRockClusterStart(int seed, int2 column, float chance, out int2 start)
+        {
+            start = column;
             if (ClusterSize(seed, column, chance) >= 1)
             {
-                return column;
+                return true;
             }
-            return ClusterSize(seed, column - new int2(1, 0), chance) >= 2 ? column - new int2(1, 0) : column - new int2(0, 1);
+            start = column - new int2(1, 0);
+            if (ClusterSize(seed, start, chance) >= 2)
+            {
+                return true;
+            }
+            start = column - new int2(0, 1);
+            return ClusterSize(seed, start, chance) >= 3;
         }
 
         // Surface clay deposits (GL34): only the material changes, so a deposit is flush with
