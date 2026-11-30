@@ -159,6 +159,36 @@ namespace Clube.Core.Tests
         }
 
         [Test]
+        public void Stations_ListOneArrowheadsAndOneArrowsEntry_WithDropdowns()
+        {
+            // GL920: the workbench lists one Arrowheads entry (stone, bone, flint) and one Arrows entry (8 tips x 4 sticks);
+            // the anvil one Arrowheads entry of the metals.
+            var workbench = new CraftingStation(StationKind.Worktop, bench);
+            var forge = new CraftingStation(StationKind.Anvil, anvil);
+            var benchHeads = workbench.ListedRecipes().Where(r => r.Family != null && r.Family.DisplayName == "Arrowheads").ToList();
+            var benchArrows = workbench.ListedRecipes().Where(r => r.Family != null && r.Family.DisplayName == "Arrows").ToList();
+            var anvilHeads = forge.ListedRecipes().Where(r => r.Family != null && r.Family.DisplayName == "Arrowheads").ToList();
+            Assert.AreEqual(1, benchHeads.Count);
+            Assert.AreEqual(1, benchArrows.Count);
+            Assert.AreEqual(1, anvilHeads.Count);
+            Assert.IsFalse(workbench.ListedRecipes().Any(r => r.Family == null && (r.Output.Item is ArrowDefinition || r.Output.Item.Id.EndsWith("-arrowhead"))),
+                "no arrow or arrowhead recipe listed apart");
+
+            List<Recipe> heads = workbench.Choices(benchHeads[0]);
+            CollectionAssert.AreEqual(new[] { "Stone", "Bone", "Flint" }, RecipeFamily.Options(heads, 0));
+            CollectionAssert.AreEqual(new[] { "Copper", "Bronze", "Iron", "Steel" }, RecipeFamily.Options(forge.Choices(anvilHeads[0]), 0));
+            Assert.AreEqual(8, RecipeFamily.Pick(heads, null, 0, "Flint").Output.Count);
+
+            List<Recipe> arrows = workbench.Choices(benchArrows[0]);
+            Assert.AreEqual(32, arrows.Count);
+            CollectionAssert.AreEqual(new[] { "None", "Stone", "Bone", "Flint", "Copper", "Bronze", "Iron", "Steel" }, RecipeFamily.Options(arrows, 0));
+            CollectionAssert.AreEqual(new[] { "Birch", "Pine", "Maple", "Yew" }, RecipeFamily.Options(arrows, 1));
+            Recipe yewSteel = RecipeFamily.Pick(arrows, RecipeFamily.Pick(arrows, null, 1, "Yew"), 0, "Steel");
+            Assert.AreEqual("yew-steel-arrow", yewSteel.Output.Item.Id);
+            Assert.AreEqual(4, yewSteel.Output.Count);
+        }
+
+        [Test]
         public void ThirtyTwoArrows_EachFourFromAStickAndFourArrowheads()
         {
             var arrows = catalog.Items.OfType<ArrowDefinition>().ToList();

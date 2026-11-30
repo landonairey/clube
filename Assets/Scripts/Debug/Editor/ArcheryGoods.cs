@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Clube.Core;
 using Clube.Game;
 using UnityEditor;
@@ -147,6 +148,7 @@ namespace Clube.Debug.Editor
 
             Offer(BenchPrefab, bench);
             Offer(AnvilPrefab, anvil);
+            AssignFamilies();
             Price(prices, priced);
             AddToShop(BlacksmithPath, blacksmith);
             var all = new List<Recipe>(bench);
@@ -156,6 +158,104 @@ namespace Clube.Debug.Editor
             UnityEngine.Debug.Log($"Archery goods: {ArcheryTuning.Woods.Length} bows, {Arrowheads.Length} arrowheads, " +
                 $"{ArcheryTuning.Woods.Length * ArcheryTuning.Tips.Length} arrows, {all.Count} recipes.");
             return all;
+        }
+
+        private const string ArrowheadFamilyPath = RecipeFolder + "/Arrowheads (family).asset";
+        private const string ArrowFamilyPath = RecipeFolder + "/Arrows (family).asset";
+
+        /// <summary>
+        /// GL920: puts the arrowhead recipes in the Arrowheads family (a Material dropdown) and the arrow recipes in the Arrows
+        /// family (Arrowhead and Stick dropdowns), so each station lists one entry for each, and orders them in the station
+        /// lists as the dropdowns show them (flint after bone). The recipes, items and ids are unchanged. Safe to run again.
+        /// </summary>
+        [MenuItem("Clube/Items/Group arrow recipes")]
+        public static void AssignFamilies()
+        {
+            RecipeFamily arrowheads = LoadOrCreate(ArrowheadFamilyPath, () => RecipeFamily.Create("Arrowheads", "Material"));
+            RecipeFamily arrows = LoadOrCreate(ArrowFamilyPath, () => RecipeFamily.Create("Arrows", "Arrowhead", "Stick"));
+            var headRecipes = new List<Recipe>();
+            foreach (Arrowhead head in Arrowheads)
+            {
+                bool forged = head.Station == StationKind.Anvil;
+                string verb = forged ? "Forge" : head.Material == "Stone" || head.Material == "Flint" ? "Knap" : "Carve";
+                Recipe recipe = RecipeAt($"{verb} {head.Material.ToLowerInvariant()} arrowheads");
+                SetFamily(recipe, arrowheads, head.Material);
+                headRecipes.Add(recipe);
+            }
+            var arrowRecipes = new List<Recipe>();
+            foreach (ArcheryWood wood in ArcheryTuning.Woods)
+            {
+                foreach (ArcheryTip tip in ArcheryTuning.Tips)
+                {
+                    Recipe recipe = RecipeAt($"Make {ArcheryTuning.ArrowAssetName(wood, tip).ToLowerInvariant()}s");
+                    SetFamily(recipe, arrows, tip.IsPlain ? "None" : tip.Name, wood.Name);
+                    arrowRecipes.Add(recipe);
+                }
+            }
+            InOrder(BenchPrefab, headRecipes);
+            InOrder(BenchPrefab, arrowRecipes);
+            InOrder(AnvilPrefab, headRecipes);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Recipe RecipeAt(string name)
+        {
+            var recipe = AssetDatabase.LoadAssetAtPath<Recipe>($"{RecipeFolder}/{name}.asset");
+            if (recipe == null)
+            {
+                throw new InvalidOperationException($"Archery goods: no recipe \"{name}\" in {RecipeFolder}.");
+            }
+            return recipe;
+        }
+
+        private static void SetFamily(Recipe recipe, RecipeFamily family, params string[] choices)
+        {
+            var serialized = new SerializedObject(recipe);
+            serialized.FindProperty("family").objectReferenceValue = family;
+            SerializedProperty list = serialized.FindProperty("familyChoices");
+            list.arraySize = choices.Length;
+            for (int i = 0; i < choices.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).stringValue = choices[i];
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Moves the given recipes a station lists into the given order, where the first of them stands; others stay put.
+        private static void InOrder(string prefab, List<Recipe> order)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(prefab);
+            try
+            {
+                var serialized = new SerializedObject(root.GetComponent<StationObject>());
+                SerializedProperty list = serialized.FindProperty("recipes");
+                var current = new List<UnityEngine.Object>();
+                for (int i = 0; i < list.arraySize; i++)
+                {
+                    current.Add(list.GetArrayElementAtIndex(i).objectReferenceValue);
+                }
+                int at = current.FindIndex(r => order.Contains(r as Recipe));
+                if (at < 0)
+                {
+                    return;
+                }
+                var listed = order.FindAll(r => current.Contains(r));
+                var rest = current.FindAll(r => !order.Contains(r as Recipe));
+                int before = current.Take(at).Count(r => !order.Contains(r as Recipe));
+                var result = new List<UnityEngine.Object>(rest.Take(before));
+                result.AddRange(listed);
+                result.AddRange(rest.Skip(before));
+                for (int i = 0; i < result.Count; i++)
+                {
+                    list.GetArrayElementAtIndex(i).objectReferenceValue = result[i];
+                }
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, prefab);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         private static ItemDefinition Item(string name)

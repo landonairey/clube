@@ -91,15 +91,16 @@ namespace Clube.Core
         public IReadOnlyList<Recipe> Recipes => recipes;
 
         /// <summary>
-        /// What lists show (GL858): every recipe except the swap variants, so an item made from any of several woods
-        /// is one entry. <see cref="VariantFor"/> picks the wood to use.
+        /// What lists show (GL858, GL920): every recipe except the swap variants, so an item made from any of several woods
+        /// is one entry, and one recipe for each <see cref="RecipeFamily"/> (its first here), so all the arrows are one entry.
+        /// <see cref="VariantFor"/> picks the one to use.
         /// </summary>
         public List<Recipe> ListedRecipes()
         {
             var listed = new List<Recipe>();
             foreach (Recipe recipe in recipes)
             {
-                if (recipe.SwapParent == null)
+                if (Listed(recipe) == recipe)
                 {
                     listed.Add(recipe);
                 }
@@ -108,14 +109,73 @@ namespace Clube.Core
         }
 
         /// <summary>
-        /// A listed recipe and its swap variants (item 11): the plain stick recipe, then its maple and pine ones. Just the
-        /// recipe when it has none.
+        /// The listed recipe that stands for <paramref name="recipe"/> (GL858, GL920): its swap parent, else the first recipe
+        /// here of its family, else itself. Null for null.
+        /// </summary>
+        public Recipe Listed(Recipe recipe)
+        {
+            if (recipe == null)
+            {
+                return null;
+            }
+            if (recipe.SwapParent != null)
+            {
+                return recipe.SwapParent;
+            }
+            if (recipe.Family != null)
+            {
+                foreach (Recipe other in recipes)
+                {
+                    if (other.Family == recipe.Family && other.SwapParent == null)
+                    {
+                        return other;
+                    }
+                }
+            }
+            return recipe;
+        }
+
+        /// <summary>
+        /// True when <paramref name="items"/> and what is loaded hold every input of the recipe (GL920: a choice the player
+        /// can't make shows greyed).
+        /// </summary>
+        public bool CanFill(Recipe recipe, Inventory items)
+        {
+            if (recipe == null)
+            {
+                return false;
+            }
+            foreach (ItemAmount input in recipe.Inputs)
+            {
+                if (input.IsSet && (items != null ? items.Count(input) : 0) + Input.Count(input) < input.Count)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// A listed recipe and the others its entry offers: its swap variants (item 11: the plain stick recipe, then its maple
+        /// and pine ones), or every recipe here of its family (GL920: each arrowhead this station can work). Just the recipe
+        /// when it has none.
         /// </summary>
         public List<Recipe> Choices(Recipe listed)
         {
             var choices = new List<Recipe>();
             if (listed == null)
             {
+                return choices;
+            }
+            if (listed.Family != null && listed.SwapParent == null)
+            {
+                foreach (Recipe recipe in recipes)
+                {
+                    if (recipe.Family == listed.Family && recipe.SwapParent == null)
+                    {
+                        choices.Add(recipe);
+                    }
+                }
                 return choices;
             }
             choices.Add(listed);
@@ -139,8 +199,8 @@ namespace Clube.Core
         }
 
         /// <summary>
-        /// The one of <paramref name="listed"/> and its swap variants that <paramref name="items"/> (plus what is
-        /// already loaded) fill best (GL858): a complete set wins, else the most inputs held, ties to the plain recipe.
+        /// The one of <paramref name="listed"/>'s <see cref="Choices"/> that <paramref name="items"/> (plus what is
+        /// already loaded) fill best (GL858, GL920): a complete set wins, else the most inputs held, ties to the first.
         /// </summary>
         public Recipe VariantFor(Recipe listed, Inventory items)
         {
@@ -150,13 +210,10 @@ namespace Clube.Core
             }
             Recipe best = listed;
             int bestScore = -1;
-            foreach (Recipe recipe in recipes)
+            foreach (Recipe recipe in Choices(listed))
             {
-                if (recipe != listed && recipe.SwapParent != listed)
-                {
-                    continue;
-                }
-                int score = 0;
+                // A complete set beats any partial one (GL920: sticks and two stone arrowheads make plain arrows).
+                int score = CanFill(recipe, items) ? 1 << 20 : 0;
                 foreach (ItemAmount input in recipe.Inputs)
                 {
                     if (input.IsSet)
