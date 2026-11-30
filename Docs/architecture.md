@@ -920,8 +920,10 @@ Data and decisions are Core (`Core/Fauna/`), bodies are Game (`Game/Fauna/`):
 - Arrows reach animals through `IArrowTarget` (GL905): `PlayerBow` (Game/Tools) draws a held bow on Attack (and
   `PlayerToolUser` leaves a bow alone), then launches an `ArrowFlight` that steps itself with `ArcheryShot.Step` and
   raycasts each frame's segment; an `IArrowTarget` it hits takes the arrow's damage, anything else just stops it. The
-  rules with no scene (draw share, spread, launch speed, the bow's pull from its range, best arrow, the 50% return)
-  are `ArcheryShot` in Core/Items, tested on their own.
+  rules with no scene (draw share, spread, launch speed, the bow's pull from its range, the 50% return)
+  are `ArcheryShot` in Core/Items, tested on their own. The bow is drawn only when the two hands hold a pair (GL907):
+  `BowPairing` (Core/Items) says what pairs, which slot the other hand switches to when one lands on half a pair
+  (`Hotbar.PairHands`, on selection changes only), and which hint to show.
 
 ### Tool models and dropped items (GL609-GL611)
 

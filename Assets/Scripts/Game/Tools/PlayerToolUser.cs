@@ -125,10 +125,12 @@ namespace Clube.Game
 
         /// <summary>
         /// The tool in hand: the selected hotbar slot's, or the hand. Null with neither, and while
-        /// a placeable item or a bucket is selected (the hands are carrying it, GL23, GL319).
+        /// a placeable item or a bucket is selected (the hands are carrying it, GL23, GL319), or the
+        /// arrows of a bow held in the left hand (GL907).
         /// </summary>
         public ToolDefinition Current => hotbar == null ? hand
             : hotbar.SelectedStack.Item is PlaceableDefinition || hotbar.SelectedStack.Item is BucketDefinition ? null
+            : hotbar.SelectedStack.Item is ArrowDefinition && hotbar.LeftStack.Item is BowDefinition ? null
             : hotbar.ToolStack.Item is ToolDefinition tool ? tool
             : hand;
 

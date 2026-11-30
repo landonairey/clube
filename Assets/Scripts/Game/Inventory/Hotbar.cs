@@ -68,6 +68,44 @@ namespace Clube.Game
         public bool LastStepLeft { get; private set; }
 
         /// <summary>
+        /// List inventory: the bow the hands hold and the arrows it fires, as inventory slots, one in each hand's active slot
+        /// (GL907, <see cref="BowPairing"/>); false otherwise.
+        /// </summary>
+        public bool TryGetBowPair(out int bowSlot, out int arrowSlot)
+        {
+            bowSlot = arrowSlot = -1;
+            return inventory != null && inventory.UsesList && inventory.Inventory != null
+                && BowPairing.TryGetPair(inventory.Inventory, LeftSlot, SelectedSlot, out bowSlot, out arrowSlot);
+        }
+
+        /// <summary>List inventory: what to equip for a bow or arrows held without a partner (GL907), or null.</summary>
+        public string BowHint => inventory != null && inventory.UsesList && inventory.Inventory != null
+            ? BowPairing.Hint(inventory.Inventory, LeftSlot, SelectedSlot, inventory.LeftHandSlot(0), inventory.RightHandSlot(0),
+                PlayerInventory.HandSlots)
+            : null;
+
+        // A hand that lands on a bow or arrows brings up the partner in the other hand (GL907).
+        private void PairHands(bool leftLanded)
+        {
+            if (!inventory.UsesList || inventory.Inventory == null)
+            {
+                return;
+            }
+            int landed = leftLanded ? LeftSlot : SelectedSlot;
+            int other = leftLanded ? SelectedSlot : LeftSlot;
+            int first = leftLanded ? inventory.RightHandSlot(0) : inventory.LeftHandSlot(0);
+            int index = BowPairing.PartnerSlot(inventory.Inventory, landed, other, first, PlayerInventory.HandSlots) - first;
+            if (leftLanded)
+            {
+                Selected = index;
+            }
+            else
+            {
+                LeftSelected = index;
+            }
+        }
+
+        /// <summary>
         /// List inventory: puts a slot's stack in a right hand slot (a right click in the list): the first empty one, or
         /// when all five are full, the selected one, swapping out what was there.
         /// </summary>
@@ -101,6 +139,7 @@ namespace Clube.Game
             if (index >= 0 && index < PlayerInventory.HandSlots)
             {
                 LeftSelected = index;
+                PairHands(true);
             }
         }
 
@@ -138,6 +177,7 @@ namespace Clube.Game
                 inventory.Inventory.Move(slot, PlayerInventory.ToolSlot);
                 Selected = PlayerInventory.ToolSlot;
             }
+            PairHands(false);
         }
 
         private ItemStack StackIn(int slot)
@@ -215,6 +255,7 @@ namespace Clube.Game
         private void Step(int by, int count)
         {
             Selected = ((Selected + by) % count + count) % count;
+            PairHands(false);
         }
 
         // List inventory (prototype): the number keys and the wheel pick the right hand's slot, Ctrl and the wheel the left's.
@@ -234,6 +275,7 @@ namespace Clube.Game
                 if (left)
                 {
                     LeftSelected = ((LeftSelected + by) % count + count) % count;
+                    PairHands(true);
                 }
                 else
                 {
