@@ -75,11 +75,11 @@ namespace Clube.Core.Tests
                     Assert.Greater(better, worse, $"{tips[t].Name}: {woods[w].Name}");
                 }
             }
-            // Mostly the tip: the best shaft adds less than one step of tip.
+            // Mostly the tip: the best shaft adds less than two steps of tip (flint, GL906, sits close between bone and copper).
             float shaftSpan = woods[woods.Length - 1].ShaftBonus - woods[0].ShaftBonus;
-            for (int t = 1; t < tips.Length; t++)
+            for (int t = 2; t < tips.Length; t++)
             {
-                Assert.Less(shaftSpan, tips[t].Damage - tips[t - 1].Damage, "the shaft's bonus is small against the tip's");
+                Assert.Less(shaftSpan, tips[t].Damage - tips[t - 2].Damage, "the shaft's bonus is small against the tip's");
             }
         }
 
