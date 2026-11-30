@@ -131,5 +131,53 @@ namespace Clube.Core.Tests
             }
             Assert.AreEqual(0.5, back / (double)Kills, 0.02);
         }
+
+        [Test]
+        public void EveryArrowThatHitAnAnimalRollsToComeBackWhenItDies()
+        {
+            // GL909: the playtest's case, animals each killed by 4 birch stone arrows; about half of all of them come back.
+            ArrowDefinition birchStone = Arrow(ArcheryTuning.Woods[0], ArcheryTuning.Tips[1]);
+            ArrowDefinition birchPlain = Arrow(ArcheryTuning.Woods[0], ArcheryTuning.Tips[0]);
+            var random = new System.Random(909);
+            var returned = new System.Collections.Generic.List<ItemStack>();
+            int shot = 0, back = 0, none = 0;
+            const int Animals = 4000;
+            for (int a = 0; a < Animals; a++)
+            {
+                var hits = new ArrowHits();
+                for (int n = 0; n < 4; n++)
+                {
+                    hits.Add(birchStone);
+                }
+                shot += hits.Total;
+                returned.Clear();
+                int got = hits.RollReturns(random, returned);
+                back += got;
+                none += got == 0 ? 1 : 0;
+                int counted = 0;
+                foreach (ItemStack each in returned)
+                {
+                    Assert.AreSame(birchStone, each.Item);
+                    counted += each.Count;
+                }
+                Assert.AreEqual(got, counted);
+                Assert.LessOrEqual(got, 4);
+            }
+            Assert.AreEqual(4 * Animals, shot);
+            Assert.AreEqual(0.5, back / (double)shot, 0.02);
+            // Only one animal in 16 gives none back, where X65's one roll per kill gave none half the time.
+            Assert.AreEqual(1.0 / 16.0, none / (double)Animals, 0.015);
+
+            // Kinds stay apart, each in its own entry.
+            var mixed = new ArrowHits();
+            for (int n = 0; n < 40; n++)
+            {
+                mixed.Add(n % 2 == 0 ? birchStone : birchPlain);
+            }
+            returned.Clear();
+            mixed.RollReturns(new System.Random(5), returned);
+            Assert.AreEqual(2, returned.Count);
+            Assert.AreNotSame(returned[0].Item, returned[1].Item);
+        }
     }
 }

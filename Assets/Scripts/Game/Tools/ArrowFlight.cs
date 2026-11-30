@@ -8,7 +8,7 @@ namespace Clube.Game
     /// One arrow in the air (GL905): it flies from the bow under its own pull (<see cref="ArcheryShot.Step"/>), turned along
     /// its path, and stops at the first collider it meets between frames. An <see cref="IArrowTarget"/> (an animal) takes
     /// the arrow's damage; anything else (ground, a villager, a wall) just stops it, unhurt. Either way it stays stuck where
-    /// it hit for a while, then goes; the arrow is spent (a kill may give it back, <see cref="Animal.TakeArrow"/>).
+    /// it hit for a while, then goes; the arrow is spent (one in an animal may come back when it dies, <see cref="Animal.TakeArrow"/>).
     /// </summary>
     public class ArrowFlight : MonoBehaviour
     {

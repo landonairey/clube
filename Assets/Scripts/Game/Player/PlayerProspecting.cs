@@ -111,6 +111,11 @@ namespace Clube.Game
                 }
                 return;
             }
+            // An empty right hand with a material in the left: the boulder refines it instead (GL908).
+            if (bashing != null && bashing.CanBash)
+            {
+                return;
+            }
             if (TryGetAimedSample(out Vector3Int sample, out VoxelMaterial material))
             {
                 Prospect(sample, material);

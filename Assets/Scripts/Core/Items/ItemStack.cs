@@ -27,6 +27,11 @@ namespace Clube.Core
 
         public ItemStack(ItemDefinition item, int count, Composition contents = null, int wear = 0, float quality = 1f, float part = 0f)
         {
+            // GL910: an item counted whole (pearls) holds no part; a part of one in an old save rounds down.
+            if (item != null && item.WholeItems)
+            {
+                part = 0f;
+            }
             Item = count > 0 || part >= MinLoosePart ? item : null;
             Count = Item != null && count > 0 ? count : 0;
             Part = Item != null && part > PartEpsilon ? System.Math.Min(part, 1f - PartEpsilon) : 0f;

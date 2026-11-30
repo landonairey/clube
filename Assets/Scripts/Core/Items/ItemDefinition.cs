@@ -65,6 +65,10 @@ namespace Clube.Core
         [SerializeField]
         private bool hidesContents;
 
+        [Tooltip("Counted in whole items only (GL910: pearls): trade and split sliders step by one, and a part of one (in an old save) is dropped.")]
+        [SerializeField]
+        private bool wholeItems;
+
         [Tooltip("Its quality reads as a grade word, Poor, Medium, Good, High Grade or PURE, not a % (GL795: sticks).")]
         [SerializeField]
         private bool qualityAsGrade;
@@ -271,6 +275,16 @@ namespace Clube.Core
 
         /// <summary>True when the player can't see what it's made of (GL76).</summary>
         public bool HidesContents => hidesContents;
+
+        /// <summary>True when it only comes in whole items (GL910: pearls): a stack of it never holds a part item.</summary>
+        public bool WholeItems => wholeItems;
+
+        /// <summary>Sets <see cref="WholeItems"/>, for items made in code (tests).</summary>
+        public ItemDefinition WithWholeItems(bool value = true)
+        {
+            wholeItems = value;
+            return this;
+        }
 
         /// <summary>True when its quality reads as a grade word, not a % (GL795: sticks).</summary>
         public bool QualityAsGrade => qualityAsGrade;

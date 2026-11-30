@@ -12,8 +12,8 @@ namespace Clube.Game
     /// distance walked, head down to graze, lying to rest. A tool's strike (<see cref="IToolTarget"/>) hurts it by the
     /// tool's power; it hops and bolts, or dies: then it lies on its side as a carcass, a container
     /// (<see cref="StorageChest"/>, opened with E) of its species' rolled drops, gone a while after it is emptied. An arrow
-    /// (<see cref="IArrowTarget"/>, GL905) hurts it by the arrow's damage; the one that kills it comes back among the drops
-    /// half the time (<see cref="ArcheryShot.Returns"/>).
+    /// (<see cref="IArrowTarget"/>, GL905) hurts it by the arrow's damage and stays in it (<see cref="ArrowHits"/>, GL909); when it dies each arrow that hit
+    /// it comes back among the drops half the time (<see cref="ArcheryShot.Returns"/>), with room made for them.
     /// </summary>
     public class Animal : MonoBehaviour, IToolTarget, IArrowTarget
     {
@@ -21,6 +21,9 @@ namespace Clube.Game
         private const float ProbeSeconds = 0.15f;
 
         private const float HopSeconds = 0.3f;
+
+        // Slots a carcass has for its drops; returned arrows get more on top (GL909).
+        private const int CarcassSlots = 9;
 
         // GL800: metres between the looks at the ground ahead, and room for them (shared: animals move one at a time).
         private const float LookStep = 0.5f;
@@ -41,6 +44,7 @@ namespace Clube.Game
         private float hopTimer;
         private float phase;
         private float deadSeconds, emptySeconds;
+        private readonly ArrowHits arrowHits = new ArrowHits();
 
         public AnimalSpecies Species { get; private set; }
 
@@ -85,17 +89,22 @@ namespace Clube.Game
             {
                 return;
             }
-            Hurt(tool.Power * AnimalSpeciesTable.DamagePerPower, from, null);
+            Hurt(tool.Power * AnimalSpeciesTable.DamagePerPower, from);
         }
 
-        /// <summary>An arrow's hit (GL905): damage by the arrow; the killing arrow may come back in the carcass.</summary>
+        /// <summary>An arrow's hit (GL905): damage by the arrow, which stays in it and may come back in the carcass (GL909).</summary>
         public bool TakeArrow(ArrowDefinition arrow, Vector3 from)
         {
-            return CanBeShot && Hurt(arrow.Damage, from, arrow);
+            if (!CanBeShot)
+            {
+                return false;
+            }
+            arrowHits.Add(arrow);
+            return Hurt(arrow.Damage, from);
         }
 
-        // A blow of some damage from a place: it hops and bolts, or dies, with the arrow that killed it (if any) for its drops.
-        private bool Hurt(float damage, Vector3 from, ArrowDefinition arrow)
+        // A blow of some damage from a place: it hops and bolts, or dies.
+        private bool Hurt(float damage, Vector3 from)
         {
             Vector3 local = transform.parent != null ? transform.parent.InverseTransformPoint(from) : from;
             hopTimer = HopSeconds;
@@ -104,16 +113,24 @@ namespace Clube.Game
             if (killed)
             {
                 AnimalVoices.PlayGroan(Species, transform.position + Vector3.up * (Species.ShoulderHeight * 0.5f));
-                Die(arrow != null && ArcheryShot.Returns(Random.value) ? arrow : null);
+                Die();
             }
             return killed;
         }
 
-        private void Die(ItemDefinition returned)
+        private void Die()
         {
             var loot = new List<AnimalLoot>();
             Species.RollDrops(new System.Random(seed ^ 0x5bd1e995), loot);
-            var contents = new Inventory(9);
+            // GL909: every arrow that hit rolls to come back; the carcass grows past its 9 slots to hold them.
+            var returned = new List<ItemStack>();
+            arrowHits.RollReturns(new System.Random(Random.Range(0, int.MaxValue)), returned);
+            int slots = CarcassSlots;
+            foreach (ItemStack each in returned)
+            {
+                slots += (each.Count + each.Item.MaxStack - 1) / Mathf.Max(1, each.Item.MaxStack);
+            }
+            var contents = new Inventory(slots);
             foreach (AnimalLoot each in loot)
             {
                 ItemDefinition item = owner.Catalog != null ? owner.Catalog.Find(each.ItemId) : null;
@@ -122,9 +139,9 @@ namespace Clube.Game
                     contents.Add(item, each.Count);
                 }
             }
-            if (returned != null)
+            foreach (ItemStack each in returned)
             {
-                contents.Add(returned); // GL905: the arrow that killed it, half the time
+                contents.Add(each.Item, each.Count);
             }
             Carcass = gameObject.AddComponent<StorageChest>();
             Carcass.Hold($"{Species.Name} carcass", contents);

@@ -318,21 +318,23 @@ namespace Clube.Game
             // Part of the stack (GL57): a slider for how much, e.g. 100 of 109 stone for exactly 100 coins. Part items
             // sell too (GL246): under 10 the slider moves in hundredths, so 0.99 clay can go.
             float most = buys ? chosen.Amount : 1f;
-            float least = Mathf.Min(most, most < 10f ? 0.01f : 1f);
+            // Pearls go in whole ones only (GL910).
+            bool whole = !chosen.IsEmpty && chosen.Item.WholeItems;
+            float least = Mathf.Min(most, most < 10f && !whole ? 0.01f : 1f);
             splitAmount = Mathf.Clamp(splitAmount, least, most);
             GUI.Label(new Rect(x, y + 12f, 60f, 28f), "Sell part");
-            splitAmount = SnapAmount(GUI.HorizontalSlider(new Rect(x + 64f, y + 18f, 196f, 16f), splitAmount, least, most), most);
+            splitAmount = SnapAmount(GUI.HorizontalSlider(new Rect(x + 64f, y + 18f, 196f, 16f), splitAmount, least, most), most, whole);
             if (buys)
             {
                 // Arrow buttons for the last few, which a slider over a big stack can't hit.
-                float step = most < 10f ? 0.01f : 1f;
+                float step = most < 10f && !whole ? 0.01f : 1f;
                 if (GameUi.Button(new Rect(x + 270f, y + 8f, 24f, 28f), "-"))
                 {
-                    splitAmount = Mathf.Max(least, SnapAmount(splitAmount - step, most));
+                    splitAmount = Mathf.Max(least, SnapAmount(splitAmount - step, most, whole));
                 }
                 if (GameUi.Button(new Rect(x + 346f, y + 8f, 24f, 28f), "+"))
                 {
-                    splitAmount = Mathf.Min(most, SnapAmount(splitAmount + step, most));
+                    splitAmount = Mathf.Min(most, SnapAmount(splitAmount + step, most, whole));
                 }
                 GUI.Label(new Rect(x + 296f, y + 12f, 48f, 28f), FormatAmount(splitAmount), countStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter });
             }
@@ -617,14 +619,15 @@ namespace Clube.Game
             GUI.enabled = true;
         }
 
-        // Whole items from a big stack; to the hundredth under 10, and the whole amount at the top of the slider.
-        private static float SnapAmount(float amount, float most)
+        // Whole items from a big stack or of a whole-only item (GL910); to the hundredth under 10, and the whole amount at
+        // the top of the slider.
+        private static float SnapAmount(float amount, float most, bool whole = false)
         {
             if (amount >= most - 0.005f)
             {
                 return most;
             }
-            return most < 10f ? Mathf.Round(amount * 100f) / 100f : Mathf.Round(amount);
+            return most < 10f && !whole ? Mathf.Round(amount * 100f) / 100f : Mathf.Max(Mathf.Min(1f, most), Mathf.Round(amount));
         }
 
         private static string FormatAmount(float amount)
