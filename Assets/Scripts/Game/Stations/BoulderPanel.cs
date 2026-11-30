@@ -292,7 +292,7 @@ namespace Clube.Game
                     return;
                 }
             }
-            lastResult = Refines ? "Nothing in your items to refine" : "You have no stone or bone to knap";
+            lastResult = Refines ? "Nothing in your items to refine" : "You have no stone, bone or flint to knap";
         }
 
         // The recipe's name and what it does, then the input slot, the button that does the work, and the output slots
@@ -308,7 +308,7 @@ namespace Clube.Game
             y += 34f;
             JournalBook.FitLabel(new Rect(x, y, area.width, 32f), Refines
                 ? "Pick the impurities out of a mixed stack, a pass at a time. Hold Refine to keep going."
-                : "Knock one stone or bone into a hand axe.", detailStyle);
+                : "Knock one stone, bone or flint into a hand axe.", detailStyle);
             y += 34f;
 
             GUI.Label(new Rect(x, y, 120f, 28f), "Input");

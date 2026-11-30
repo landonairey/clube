@@ -151,6 +151,9 @@ namespace Clube.Debug.Editor
                 { "yew wood", (new Color(0.4f, 0.37f, 0.18f), new Color(0.53f, 0.5f, 0.27f), null, Wear.Bark) },
                 { "yew needles", (new Color(0.05f, 0.16f, 0.07f), new Color(0.11f, 0.24f, 0.11f), null, Wear.Leaves) },
                 { "yew boards", (new Color(0.58f, 0.54f, 0.28f), new Color(0.66f, 0.62f, 0.35f), null, Wear.Planks) },
+                // Flint (GL906): "a bluish gray color with waxy luster", dark blue-grey with smooth paler patches; its sheen is the
+                // material's shine. Added last, so no seed moves.
+                { "flint", (new Color(0.3f, 0.34f, 0.4f), new Color(0.44f, 0.48f, 0.55f), null, Wear.Whole) },
             };
 
         [MenuItem("Clube/Materials/Build texture array")]

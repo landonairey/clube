@@ -44,6 +44,12 @@ namespace Clube.Core
         /// <summary>Chance that a surface column starts a rock cluster; 0 for no rocks.</summary>
         public float RockChance;
 
+        /// <summary>Material id of the small rocks in rivers that are not <see cref="Rock"/> (GL906: flint).</summary>
+        public byte RiverRock;
+
+        /// <summary>Share of the small rocks in rivers that are <see cref="RiverRock"/>; 0 for none.</summary>
+        public float RiverRockShare;
+
         /// <summary>Chance that a sample of the band (dirt) starts a buried stone of 1-3 samples (GL149); 0 for none.</summary>
         public float BuriedStoneChance;
 
@@ -121,6 +127,8 @@ namespace Clube.Core
                 RidgeFullGradient = math.tan(math.radians(math.max(layers.RidgeFullAngle, layers.RidgeFromAngle + 1f))),
                 Rock = layers.Rock != null ? layers.Rock.Id : (byte)0,
                 RockChance = layers.Rock != null ? layers.RockChance : 0f,
+                RiverRock = layers.RiverRock != null ? layers.RiverRock.Id : (byte)0,
+                RiverRockShare = layers.Rock != null && layers.RiverRock != null ? layers.RiverRockShare : 0f,
                 BuriedStoneChance = layers.Rock != null ? layers.BuriedStoneChance : 0f,
                 Clay = layers.Clay != null ? layers.Clay.Id : (byte)0,
                 ClayChance = layers.Clay != null && layers.ClayDepth > 0f ? layers.ClayChance : 0f,

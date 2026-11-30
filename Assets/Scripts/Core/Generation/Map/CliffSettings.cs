@@ -203,7 +203,9 @@ namespace Clube.Core
             {
                 if (stratum?.Material != null)
                 {
-                    bands.Add(stratum.Material.Id, stratum.Thickness);
+                    // A rock with nodules (GL906: limestone's flint) carries them into its bands.
+                    VoxelMaterial nodules = stratum.Material.Nodules;
+                    bands.Add(stratum.Material.Id, stratum.Thickness, nodules != null ? nodules.Id : stratum.Material.Id, stratum.Material.NoduleShare);
                 }
             }
             return bands;

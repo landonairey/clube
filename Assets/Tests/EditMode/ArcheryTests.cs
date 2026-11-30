@@ -138,6 +138,7 @@ namespace Clube.Core.Tests
 
         [TestCase("stone-arrowhead", "stone", 4, StationKind.Worktop)]
         [TestCase("bone-arrowhead", "bone", 6, StationKind.Worktop)]
+        [TestCase("flint-arrowhead", "flint", 8, StationKind.Worktop)]
         [TestCase("copper-arrowhead", "copper-ingot", 24, StationKind.Anvil)]
         [TestCase("bronze-arrowhead", "bronze-ingot", 24, StationKind.Anvil)]
         [TestCase("iron-arrowhead", "iron-ingot", 24, StationKind.Anvil)]
@@ -157,11 +158,11 @@ namespace Clube.Core.Tests
         }
 
         [Test]
-        public void TwentyEightArrows_EachFourFromAStickAndFourArrowheads()
+        public void ThirtyTwoArrows_EachFourFromAStickAndFourArrowheads()
         {
             var arrows = catalog.Items.OfType<ArrowDefinition>().ToList();
-            Assert.AreEqual(28, arrows.Count);
-            Assert.AreEqual(28, arrows.Select(arrow => arrow.Id).Distinct().Count());
+            Assert.AreEqual(32, arrows.Count);
+            Assert.AreEqual(32, arrows.Select(arrow => arrow.Id).Distinct().Count());
             for (int w = 0; w < ArcheryTuning.Woods.Length; w++)
             {
                 ArcheryWood wood = ArcheryTuning.Woods[w];

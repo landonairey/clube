@@ -158,6 +158,14 @@ namespace Clube.Core
         [SerializeField, Range(0f, 1f)]
         private float shine;
 
+        [Tooltip("A rarer rock found in small clusters inside this one where it lies in the strata (GL906: flint in limestone). Empty: none.")]
+        [SerializeField]
+        private VoxelMaterial nodules;
+
+        [Tooltip("Share of the 2 m cells of it in the strata that hold a cluster of its nodules (GL906).")]
+        [SerializeField, Range(0f, 1f)]
+        private float noduleShare = 0.4f;
+
         [Tooltip("How the journal draws it (GL627, GL628): specks of its colour in grey rock, angular crystals with a bright facet (magnetite), or filled in solid with its colour (coal).")]
         [SerializeField]
         private OreSketchStyle sketchStyle;
@@ -369,6 +377,20 @@ namespace Clube.Core
 
         /// <summary>How much it shines, 0-1 (GL251): gold does, the rest of the ground is matt.</summary>
         public float Shine => shine;
+
+        /// <summary>The rarer rock found in small clusters inside it in the strata (GL906: flint in limestone), or null.</summary>
+        public VoxelMaterial Nodules => nodules;
+
+        /// <summary>Share of its 2 m cells in the strata holding a cluster of <see cref="Nodules"/> (GL906).</summary>
+        public float NoduleShare => nodules != null ? Mathf.Clamp01(noduleShare) : 0f;
+
+        /// <summary>Sets <see cref="Nodules"/> (tests).</summary>
+        public VoxelMaterial WithNodules(VoxelMaterial material, float share)
+        {
+            nodules = material;
+            noduleShare = Mathf.Clamp01(share);
+            return this;
+        }
 
         /// <summary>How the journal's sketch of it is filled in (GL627, GL628).</summary>
         public OreSketchStyle SketchStyle => sketchStyle;

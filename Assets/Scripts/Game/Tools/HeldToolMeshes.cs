@@ -31,6 +31,7 @@ namespace Clube.Game
         private static readonly Color Stone = new Color(0.5f, 0.5f, 0.52f);
         private static readonly Color Bone = new Color(0.86f, 0.82f, 0.7f);
         private static readonly Color Flint = new Color(0.36f, 0.35f, 0.38f);
+        private static readonly Color FlintBlue = new Color(0.4f, 0.44f, 0.5f); // GL906: the flint tools, bluish grey
         private static readonly Color Bronze = new Color(0.72f, 0.46f, 0.2f);
         private static readonly Color Iron = new Color(0.55f, 0.57f, 0.6f);
         private static readonly Color Steel = new Color(0.7f, 0.74f, 0.8f);
@@ -40,11 +41,11 @@ namespace Clube.Game
         private static readonly Color Charcoal = new Color(0.12f, 0.11f, 0.1f);
         // Alpha 0: Clube/Held Item draws it glowing, unlit (GL294).
 
-        // A tool made of stone or bone (a stone pick, hatchet or hammer, a bone pick; GL877), as against bronze or iron.
+        // A tool made of stone, bone or flint (a stone pick, hatchet or hammer, a bone pick; GL877, GL906), as against bronze or iron.
         private static bool IsStone(ToolDefinition tool)
         {
             string name = tool != null ? tool.DisplayName.ToLowerInvariant() : string.Empty;
-            return name.Contains("stone") || name.Contains("bone");
+            return name.Contains("stone") || name.Contains("bone") || name.Contains("flint");
         }
 
         /// <summary>The shape a tool is drawn as, by its name; the hand when there's none.</summary>
@@ -116,6 +117,7 @@ namespace Clube.Game
             new HeadMaterial("steel", Steel, 1f, 1), // GL624: paler and bluer than iron
             new HeadMaterial("copper", Copper, 0.45f, 2), // GL523: the copper pick's head is copper (with its patina)
             IronHead,
+            new HeadMaterial("flint", FlintBlue, 0.18f, 3), // GL906: bluish grey with a waxy sheen (under 0.2, so not drawn as metal)
             new HeadMaterial("bone", Bone, 0f, 2), // GL877: pale ivory, before "hand axe" so the bone hand axe is bone, not flint
             new HeadMaterial("hand axe", Flint, 0.12f, 3),
             new HeadMaterial("stone", Stone, 0f, 3),

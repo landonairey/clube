@@ -83,6 +83,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4b6b35cb8a9260e42b8d0c25a6bc295b, type: 2}
   - {fileID: 11400000, guid: a3738c3ced64737449f5ad3ad8cdf4cd, type: 2}
   - {fileID: 11400000, guid: bc48fc480a2c4aeca81d2ddba5f6f015, type: 2}
+  - {fileID: 11400000, guid: 7081350fd8594a5449fe0cec15b9479d, type: 2}
   - {fileID: 11400000, guid: 3daad1d4d3fb0234bb8376f566d80a0d, type: 2}
   - {fileID: 11400000, guid: a94c556ab8f140768f00da9a1b108fe3, type: 2}
   - {fileID: 11400000, guid: 7a96a8cb02a57304a8d2a5b1c1339e05, type: 2}
@@ -142,6 +143,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6f0c09732b162e94f829a28c6a13a83d, type: 2}
   - {fileID: 11400000, guid: 858243e25aa5d394eb4743d2beed26b5, type: 2}
   - {fileID: 11400000, guid: 91e97d390cb90b64d9725dc8456d1759, type: 2}
+  - {fileID: 11400000, guid: 19ba28cb2c6851f49a92e00b93e7d17f, type: 2}
+  - {fileID: 11400000, guid: 961463071cb6ff44eb84f11c8329e1a6, type: 2}
+  - {fileID: 11400000, guid: 9938372b0964f9e44898ac764c485122, type: 2}
+  - {fileID: 11400000, guid: 995963b5058e22c4db64267122ad583c, type: 2}
+  - {fileID: 11400000, guid: afa73faa0f39616498a3df3ac066106b, type: 2}
   burnsFuel: 0
   heat: 1
   recovery: 0.75
