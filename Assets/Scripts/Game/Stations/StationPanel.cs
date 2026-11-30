@@ -498,16 +498,16 @@ namespace Clube.Game
             int nextEmpty = 0;
             foreach (ItemAmount need in recipe.Inputs)
             {
-                if (need.Item == null)
+                if (!need.IsSet)
                 {
                     continue;
                 }
-                int have = station.Input.Count(need.Item);
+                int have = station.Input.Count(need);
                 bool isShort = have < need.Count;
                 int at = -1;
                 for (int i = 0; i < station.Input.SlotCount && at < 0; i++)
                 {
-                    if (station.Input[i].Item == need.Item)
+                    if (need.Accepts(station.Input[i].Item))
                     {
                         at = i;
                     }
@@ -537,7 +537,7 @@ namespace Clube.Game
                         GUI.color = previous;
                     }
                     ItemSlotGui.Fill(new Rect(cell.x + 1f, cell.y + slot - 21f, slot - 2f, 20f), new Color(0.08f, 0.08f, 0.1f, 0.9f));
-                    GameUi.OutlinedLabel(new Rect(cell.x, cell.y + slot - 20f, slot, 18f), $"{station.Input.AmountOf(need.Item):0.##}/{need.Count}", countStyle);
+                    GameUi.OutlinedLabel(new Rect(cell.x, cell.y + slot - 20f, slot, 18f), $"{(need.Group != null ? have : station.Input.AmountOf(need.Item)):0.##}/{need.Count}", countStyle);
                     if (isShort)
                     {
                         GameUi.OutlinedLabel(new Rect(cell.x + 3f, cell.y + 3f, slot - 9f, slot - 6f), "X", xStyle);
@@ -551,7 +551,7 @@ namespace Clube.Game
                 {
                     lines.Append('\n');
                 }
-                lines.Append($"Need {need.Count - have} more {need.Item.DisplayName}");
+                lines.Append($"Need {need.Count - have} more {need.DisplayName}");
             }
             return lines.Length > 0 ? lines.ToString() : null;
         }
@@ -577,8 +577,8 @@ namespace Clube.Game
             {
                 if (other != recipe && other.Output.Item == recipe.Output.Item && other.IsInSightFor(station.Learner))
                 {
-                    ItemDefinition from = recipe.Inputs.Count > 0 ? recipe.Inputs[0].Item : null;
-                    return from != null ? $"{name} ({from.DisplayName})" : name;
+                    string from = recipe.Inputs.Count > 0 ? recipe.Inputs[0].DisplayName : "";
+                    return from.Length > 0 ? $"{name} ({from})" : name;
                 }
             }
             return name;
@@ -885,7 +885,7 @@ namespace Clube.Game
             var text = new StringBuilder();
             foreach (ItemAmount input in recipe.Inputs)
             {
-                if (input.Item == null)
+                if (!input.IsSet)
                 {
                     continue;
                 }
@@ -893,7 +893,7 @@ namespace Clube.Game
                 {
                     text.Append(" + ");
                 }
-                text.Append($"{input.Count} {input.Item.DisplayName}");
+                text.Append($"{input.Count} {input.DisplayName}");
             }
             string work = recipe.Work == RecipeWork.Time ? $"{recipe.Amount:0.#} s each" : $"{recipe.Amount:0} strikes each";
             return $"{text} → {recipe.Output.Count} {recipe.Output.Item?.DisplayName} · {work}";

@@ -18,6 +18,7 @@ MonoBehaviour:
     Count: 2
   - Item: {fileID: 11400000, guid: 4f717f7cc0f3ec743b5f84c88baea32c, type: 2}
     Count: 1
+    Group: {fileID: 11400000, guid: 0e3f100a2a624556b9107f2b7b0d30a9, type: 2}
   output:
     Item: {fileID: 11400000, guid: e03060fe9ac797745b8b656d593b7671, type: 2}
     Count: 1

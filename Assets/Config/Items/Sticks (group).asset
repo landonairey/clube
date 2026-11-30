@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83b3c3640b3f4b4e935af9bd6b068103, type: 3}
+  m_Name: Sticks (group)
+  m_EditorClassIdentifier: Clube.Core::Clube.Core.ItemGroup
+  displayName: Stick
+  members:
+  - {fileID: 11400000, guid: 4f717f7cc0f3ec743b5f84c88baea32c, type: 2}
+  - {fileID: 11400000, guid: 55e379a642364854a276a27b08f3d14e, type: 2}
+  - {fileID: 11400000, guid: d83225c3260140498d8f2afc737a48ec, type: 2}
+  - {fileID: 11400000, guid: 1c6b029c278c41c48158035047213c9a, type: 2}

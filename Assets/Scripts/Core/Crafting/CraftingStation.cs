@@ -159,9 +159,9 @@ namespace Clube.Core
                 int score = 0;
                 foreach (ItemAmount input in recipe.Inputs)
                 {
-                    if (input.Item != null)
+                    if (input.IsSet)
                     {
-                        score += Math.Min(input.Count, items.Count(input.Item) + Input.Count(input.Item));
+                        score += Math.Min(input.Count, items.Count(input) + Input.Count(input));
                     }
                 }
                 if (score > bestScore)
@@ -354,7 +354,7 @@ namespace Clube.Core
             {
                 foreach (ItemAmount input in recipe.Inputs)
                 {
-                    if (input.Item == item)
+                    if (input.Accepts(item))
                     {
                         return true;
                     }
@@ -386,21 +386,21 @@ namespace Clube.Core
             int moved = 0;
             foreach (ItemAmount input in recipe.Inputs)
             {
-                int missing = input.Count - Input.Count(input.Item);
-                if (input.Item != null && missing > 0)
+                int missing = input.Count - Input.Count(input);
+                if (input.IsSet && missing > 0)
                 {
-                    moved += from.MoveItemTo(input.Item, missing, Input);
+                    moved += from.MoveItemTo(input, missing, Input);
                 }
             }
             // A full stack of each (GL140), onto what each input already holds so every input keeps its slot; only stacks
             // of the same quality, so a worse stack never tops up a refined one (GL256).
             foreach (ItemAmount input in recipe.Inputs)
             {
-                if (input.Item == null)
+                if (!input.IsSet)
                 {
                     continue;
                 }
-                foreach (int slot in from.SlotsByQuality(input.Item))
+                foreach (int slot in from.SlotsByQuality(input))
                 {
                     ItemStack stack = from[slot];
                     if (stack.Count == 0)
@@ -415,7 +415,7 @@ namespace Clube.Core
                 for (int slot = 0; slot < from.SlotCount; slot++)
                 {
                     ItemStack rest = from[slot];
-                    if (rest.Item == input.Item && rest.Count == 0 && rest.Part > 0f)
+                    if (input.Accepts(rest.Item) && rest.Count == 0 && rest.Part > 0f)
                     {
                         from.MoveTo(slot, Input, keepApart: true);
                     }
@@ -683,7 +683,7 @@ namespace Clube.Core
             int count = 0;
             foreach (ItemAmount input in recipe.Inputs)
             {
-                Composition contents = Input.ContentsOf(input.Item);
+                Composition contents = Input.ContentsOf(input);
                 float share = contents != null ? contents.FractionOf(recipe.Extracts) : recipe.TypicalGrade;
                 total += share * input.Count;
                 count += input.Count;
@@ -763,7 +763,7 @@ namespace Clube.Core
                 int wear = finished.KeepsWear ? InputWear(finished) : 0;
                 foreach (ItemAmount input in finished.Inputs)
                 {
-                    Input.Remove(input.Item, input.Count);
+                    Input.Remove(input);
                 }
                 int whole = (int)Math.Floor(made + 1e-4f);
                 Output.Add(finished.Output.Item, whole, madeOf, wear, quality, made - whole, anyQuality: BlendsInOutput(finished.Output.Item));
@@ -795,10 +795,14 @@ namespace Clube.Core
         // The wear of the first loaded stack of the recipe's first input (item 14: the water in a bucket of salt water).
         private int InputWear(Recipe recipe)
         {
-            ItemDefinition first = recipe.Inputs.Count > 0 ? recipe.Inputs[0].Item : null;
+            if (recipe.Inputs.Count == 0)
+            {
+                return 0;
+            }
+            ItemAmount first = recipe.Inputs[0];
             for (int i = 0; i < Input.SlotCount; i++)
             {
-                if (Input[i].Item == first)
+                if (first.Accepts(Input[i].Item))
                 {
                     return Input[i].Wear;
                 }
@@ -814,7 +818,7 @@ namespace Clube.Core
             int count = 0;
             foreach (ItemAmount input in recipe.Inputs)
             {
-                total += Input.QualityOf(input.Item) * input.Count;
+                total += Input.QualityOf(input) * input.Count;
                 count += input.Count;
             }
             return count > 0 ? total / count : 1f;
@@ -827,7 +831,7 @@ namespace Clube.Core
             float volume = 0f;
             foreach (ItemAmount input in recipe.Inputs)
             {
-                Composition contents = Input.ContentsOf(input.Item);
+                Composition contents = Input.ContentsOf(input);
                 if (contents != null)
                 {
                     blended = Composition.Blend(blended, volume, contents, input.Count);
@@ -865,7 +869,7 @@ namespace Clube.Core
         {
             foreach (ItemAmount input in recipe.Inputs)
             {
-                if (input.Item != null && Input.Count(input.Item) > 0)
+                if (input.IsSet && Input.Count(input) > 0)
                 {
                     return true;
                 }

@@ -196,10 +196,16 @@ namespace Clube.Core
         /// <summary>How many whole items of an item the inventory holds across all slots.</summary>
         public int Count(ItemDefinition item)
         {
+            return item == null ? 0 : Count(new ItemAmount(item, 1));
+        }
+
+        /// <summary>How many whole items a recipe input takes the inventory holds: any mix of a group's members (GL903).</summary>
+        public int Count(ItemAmount input)
+        {
             int total = 0;
             foreach (ItemStack stack in slots)
             {
-                if (stack.Item == item)
+                if (input.Accepts(stack.Item))
                 {
                     total += stack.Count;
                 }
@@ -318,11 +324,17 @@ namespace Clube.Core
         /// </summary>
         public Composition ContentsOf(ItemDefinition item)
         {
+            return item == null ? null : ContentsOf(new ItemAmount(item, 1));
+        }
+
+        /// <summary>What the items a recipe input takes are made of here, blended across a group's members (GL903).</summary>
+        public Composition ContentsOf(ItemAmount input)
+        {
             Composition contents = null;
             int count = 0;
             foreach (ItemStack stack in slots)
             {
-                if (stack.Item == item)
+                if (input.Accepts(stack.Item))
                 {
                     contents = Composition.Blend(contents, count, stack.Contents, stack.Count);
                     count += stack.Count;
@@ -334,11 +346,17 @@ namespace Clube.Core
         /// <summary>How well an item held here is made (GL118), blended by count across its stacks; 1 when it isn't here.</summary>
         public float QualityOf(ItemDefinition item)
         {
+            return item == null ? 1f : QualityOf(new ItemAmount(item, 1));
+        }
+
+        /// <summary>How well the items a recipe input takes are made here, blended across a group's members (GL903).</summary>
+        public float QualityOf(ItemAmount input)
+        {
             float total = 0f;
             int count = 0;
             foreach (ItemStack stack in slots)
             {
-                if (stack.Item == item)
+                if (input.Accepts(stack.Item))
                 {
                     total += stack.Quality * stack.Count;
                     count += stack.Count;
@@ -445,7 +463,21 @@ namespace Clube.Core
             {
                 return count <= 0;
             }
-            if (Count(item) < count)
+            return Remove(new ItemAmount(item, count));
+        }
+
+        /// <summary>
+        /// Removes a recipe input's count of whole items, any mix of a group's members (GL903), from the last stacks first.
+        /// All or nothing, like <see cref="Remove(ItemDefinition, int)"/>.
+        /// </summary>
+        public bool Remove(ItemAmount input)
+        {
+            int count = input.Count;
+            if (!input.IsSet || count <= 0)
+            {
+                return count <= 0;
+            }
+            if (Count(input) < count)
             {
                 return false;
             }
@@ -453,7 +485,7 @@ namespace Clube.Core
             int left = count;
             for (int i = slots.Length - 1; i >= 0 && left > 0; i--)
             {
-                if (slots[i].Item == item)
+                if (input.Accepts(slots[i].Item))
                 {
                     int taken = Math.Min(left, slots[i].Count);
                     slots[i] = slots[i].WithCount(slots[i].Count - taken);
@@ -577,10 +609,16 @@ namespace Clube.Core
         /// <summary>The slots holding an item, best quality first (ties in slot order).</summary>
         public List<int> SlotsByQuality(ItemDefinition item)
         {
+            return SlotsByQuality(new ItemAmount(item, 1));
+        }
+
+        /// <summary>The slots holding items a recipe input takes (any of a group's members, GL903), best quality first.</summary>
+        public List<int> SlotsByQuality(ItemAmount input)
+        {
             var found = new List<int>();
             for (int slot = 0; slot < slots.Length; slot++)
             {
-                if (item != null && slots[slot].Item == item)
+                if (input.Accepts(slots[slot].Item))
                 {
                     found.Add(slot);
                 }
@@ -591,13 +629,22 @@ namespace Clube.Core
 
         public int MoveItemTo(ItemDefinition item, int count, Inventory target)
         {
-            if (item == null || target == null || target == this)
+            return item == null ? 0 : MoveItemTo(new ItemAmount(item, count), count, target);
+        }
+
+        /// <summary>
+        /// Moves up to <paramref name="count"/> whole items a recipe input takes (any mix of a group's members, GL903), best
+        /// stacks first, into another inventory, keeping each stack's contents and wear. Returns how many moved.
+        /// </summary>
+        public int MoveItemTo(ItemAmount input, int count, Inventory target)
+        {
+            if (!input.IsSet || target == null || target == this)
             {
                 return 0;
             }
             int moved = 0;
             // The best stacks go first (GL245): a station loads the refined clay, not the dirty stack beside it.
-            foreach (int slot in SlotsByQuality(item))
+            foreach (int slot in SlotsByQuality(input))
             {
                 if (moved >= count)
                 {
@@ -605,7 +652,7 @@ namespace Clube.Core
                 }
                 ItemStack stack = slots[slot];
                 int take = Math.Min(count - moved, stack.Count);
-                int placed = take - target.Add(item, take, stack.Contents, stack.Wear, stack.Quality);
+                int placed = take - target.Add(stack.Item, take, stack.Contents, stack.Wear, stack.Quality);
                 if (placed > 0)
                 {
                     RemoveAt(slot, placed);
