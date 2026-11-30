@@ -120,6 +120,10 @@ namespace Clube.Core
         public int Add(ItemDefinition item, int count = 1, Composition contents = null, int wear = 0, float quality = 1f, float part = 0f, bool keepApart = false, bool anyQuality = false)
         {
             count = Math.Max(0, count);
+            if (item != null && item.WholeItems)
+            {
+                part = 0f; // GL910: no part of a pearl
+            }
             if (item == null || (count == 0 && part <= ItemStack.PartEpsilon))
             {
                 return count;

@@ -326,10 +326,10 @@ namespace Clube.Game
             }
         }
 
-        // Things that don't stack (a tool) trade as whole items only.
+        // Things that don't stack (a tool) and things counted whole (pearls, GL910) trade as whole items only.
         private static bool Whole(ItemStack stack)
         {
-            return stack.Item.MaxStack <= 1;
+            return stack.Item.MaxStack <= 1 || stack.Item.WholeItems;
         }
 
         private static float Least(ItemStack stack, float most)
