@@ -10,7 +10,7 @@ namespace Clube.Core
     [CreateAssetMenu(fileName = "Item", menuName = "Clube/Item")]
     public class ItemDefinition : ScriptableObject
     {
-        [Tooltip("What kind of thing it is, as its description says (list inventory prototype): Earth, Liquid, Organism, Tool, Weapon, Armor, Clothing, Jewelry or Smelt.")]
+        [Tooltip("What kind of thing it is, as its description says (list inventory prototype): Earth, Liquid, Organic, Tool, Weapon, Armor, Clothing, Jewelry or Smelt.")]
         [SerializeField]
         private ItemType itemType;
 
@@ -68,6 +68,14 @@ namespace Clube.Core
         [Tooltip("Counted in whole items only (GL910: pearls): trade and split sliders step by one, and a part of one (in an old save) is dropped.")]
         [SerializeField]
         private bool wholeItems;
+
+        [Tooltip("The quality it is gathered at (GL914: a bush's common stick, 0.8); 1 is ordinary.")]
+        [SerializeField, Range(0.1f, 1f)]
+        private float gatheredQuality = 1f;
+
+        [Tooltip("A waxy or glassy lump (GL913: flint): its texture is drawn brighter, with a sheen, in the icon and in the hand.")]
+        [SerializeField, Range(0f, 1f)]
+        private float iconGloss;
 
         [Tooltip("Its quality reads as a grade word, Poor, Medium, Good, High Grade or PURE, not a % (GL795: sticks).")]
         [SerializeField]
@@ -158,7 +166,7 @@ namespace Clube.Core
 
         public string DisplayName => displayName;
 
-        /// <summary>What kind of thing it is (Earth, Organism, Tool...).</summary>
+        /// <summary>What kind of thing it is (Earth, Organic, Tool...).</summary>
         public ItemType Type => itemType;
 
         /// <summary>The type of this stack: the item's own, except where what it holds changes it (a bucket with water is a Liquid).</summary>
@@ -285,6 +293,12 @@ namespace Clube.Core
             wholeItems = value;
             return this;
         }
+
+        /// <summary>The quality it is gathered from the world at (GL914).</summary>
+        public float GatheredQuality => gatheredQuality;
+
+        /// <summary>How brightly its textured model shines, 0-1 (GL913).</summary>
+        public float IconGloss => iconGloss;
 
         /// <summary>True when its quality reads as a grade word, not a % (GL795: sticks).</summary>
         public bool QualityAsGrade => qualityAsGrade;

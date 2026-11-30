@@ -90,6 +90,7 @@ namespace Clube.Debug.Editor
                         material.SetTexture("_MainTex", model.Albedo);
                         material.SetFloat("_Tiling", 1f / Mathf.Max(0.01f, model.TextureZoom));
                         material.SetFloat("_Vivid", model.Vividness);
+                        material.SetFloat("_Gloss", model.Gloss);
                     }
                 }
                 int pixels = size * Oversample;

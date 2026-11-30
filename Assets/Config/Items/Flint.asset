@@ -26,6 +26,9 @@ MonoBehaviour:
   fuelQuality: 1
   purityAs: {fileID: 0}
   hidesContents: 0
+  wholeItems: 0
+  gatheredQuality: 1
+  iconGloss: 1
   qualityAsGrade: 0
   contentsAs: {fileID: 0}
   namedByMaterial: 0

@@ -109,7 +109,7 @@ namespace Clube.Game
             }
             if (stick != null && stickCount > 0)
             {
-                tools.Deliver(new ItemStack(stick, stickCount));
+                tools.Deliver(new ItemStack(stick, stickCount, quality: stick.GatheredQuality));
             }
         }
 

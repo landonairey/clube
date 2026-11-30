@@ -11,7 +11,7 @@ namespace Clube.Core
         /// <summary>Water and other liquids.</summary>
         Liquid,
         /// <summary>From plants and animals: wood, boards, leaves, fibre, hides, wool.</summary>
-        Organism,
+        Organic,
         /// <summary>Tools, torches, buckets and stations.</summary>
         Tool,
         /// <summary>Weapons (a spear).</summary>

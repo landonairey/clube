@@ -129,6 +129,11 @@ namespace Clube.Debug.Editor
         {
             var parts = new List<string> { Look, Size.ToString(), Round(model.Turn.eulerAngles), Round(model.View.eulerAngles), ColorUtility.ToHtmlStringRGBA(model.Tint),
                 $"{model.TextureZoom:0.00},{model.Vividness:0.00},{model.Keep:0.00}" };
+            if (model.Gloss > 0f)
+            {
+                // Only when set, so the other icons keep their keys.
+                parts.Add($"gloss {model.Gloss:0.00}");
+            }
             if (model.Prefab != null)
             {
                 parts.Add(AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(model.Prefab)).ToString());

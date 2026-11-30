@@ -10,8 +10,9 @@ namespace Clube.Game
     public readonly struct ItemIconModel
     {
         public ItemIconModel(Mesh mesh, GameObject prefab, Texture albedo, Color tint, Quaternion turn, Quaternion view,
-            float textureZoom = 1f, float vividness = 0f, float keep = 1f)
+            float textureZoom = 1f, float vividness = 0f, float keep = 1f, float gloss = 0f)
         {
+            Gloss = gloss;
             Mesh = mesh;
             Prefab = prefab;
             Albedo = albedo;
@@ -46,6 +47,9 @@ namespace Clube.Game
 
         /// <summary>How much the texture is pushed in colour and contrast, 0-1.</summary>
         public float Vividness { get; }
+
+        /// <summary>How brightly <see cref="Albedo"/> shines, 0-1 (GL913): brighter, with a sheen.</summary>
+        public float Gloss { get; }
 
         /// <summary>How much of the model's height, from its top, the picture is framed on: under 1 for a long tool, whose
         /// handle runs out of the frame so its head is big enough to read.</summary>
@@ -96,7 +100,7 @@ namespace Clube.Game
                 // Built white: the texture gives the colour (or the material's flat colour, when it has no texture).
                 Color tint = material.Albedo != null ? item.IconTint : item.IconTint * material.DebugColor;
                 return new ItemIconModel(ItemChunkMeshes.Build(shape, Color.white), null, material.Albedo, tint, TurnOf(shape), ViewOf(shape),
-                    item.IconTextureZoom, item.IconVividness);
+                    item.IconTextureZoom, item.IconVividness, gloss: item.IconGloss);
             }
             return new ItemIconModel(ItemChunkMeshes.Build(shape, white ? Color.white : item.IconTint), null, null, Color.white, TurnOf(shape), ViewOf(shape));
         }

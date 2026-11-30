@@ -45,7 +45,7 @@ namespace Clube.Debug.Editor
 
         private static Good Material(string id, string name, ItemIconShape shape, Color tint, int coins)
         {
-            return new Good { Id = id, Name = name, Type = ItemType.Organism, Shape = shape, Tint = tint, MaxStack = 64, Coins = coins };
+            return new Good { Id = id, Name = name, Type = ItemType.Organic, Shape = shape, Tint = tint, MaxStack = 64, Coins = coins };
         }
 
         private static Good Garment(string id, string name, ItemType type, WearSlot worn, int points, Cut cut, Color tint, int coins)

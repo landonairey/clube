@@ -177,7 +177,7 @@ namespace Clube.Core
                 {
                     Id = "tool-componentry", Trains = new[] { SkillType.Crafting, SkillType.Woodcutting },
                     Name = "Tool Componentry", Chain = SupplyChains.Lumber, Kind = ShopKind.Lumber, CraftLevel = 1,
-                    Needs = new[] { "wood" }, Buys = Goods(Woods, new[] { "stick", "pine-stick", "maple-stick", "yew-stick" }),
+                    Needs = new[] { "wood" }, Buys = Goods(Woods, new[] { "stick", "pine-stick", "maple-stick", "yew-stick", "common-stick" }),
                     Sells = Goods(new[] { "stick", "hand-axe" }, Chisels, Hatchets, Shovels),
                 },
 
