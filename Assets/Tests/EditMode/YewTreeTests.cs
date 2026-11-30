@@ -116,6 +116,34 @@ namespace Clube.Core.Tests
         }
 
         [Test]
+        public void Seed1_YewsGrowOnTheMapGenMap_AboutThreePercentOfItsTrees()
+        {
+            WorldConfig config = Object.Instantiate(AssetDatabase.LoadAssetAtPath<WorldConfig>(Config + "MapGenWorldConfig.asset"));
+            try
+            {
+                TerrainSettings terrain = config.Terrain;
+                terrain.Generator = TerrainGeneratorType.BoundedMap;
+                terrain.Seed = 1;
+                ITerrainGenerator map = TerrainGenerators.Create(terrain);
+                TreeField field = TreeField.Create(terrain, map);
+                int yew = 2 + field.Settings.MoreSpecies.FindIndex(s => s != null && s.Name == "Yew");
+                var area = new Rect(-600f, -600f, 1200f, 1200f);
+                int all = 0;
+                for (int kind = 0; kind < field.Settings.KindCount; kind++)
+                {
+                    all += field.CountKind(area, kind);
+                }
+                int yews = field.CountKind(area, yew);
+                Assert.That(all, Is.GreaterThan(1000), "A forested square kilometre");
+                Assert.That(yews / (float)all, Is.InRange(0.015f, 0.05f), $"{yews} yews of {all} trees");
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
         public void AYew_IsBuiltOfYewWoodAndNeedles_OnItsOwnStump_EightToEighteenMetresTall()
         {
             TreeGeneration settings = Trees("MapGenWorldConfig");
