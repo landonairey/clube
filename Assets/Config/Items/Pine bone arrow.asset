@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Clube.Core::Clube.Core.ArrowDefinition
   itemType: 4
   id: pine-bone-arrow
-  displayName: Pine bone arrow
+  displayName: Bone Pine Arrow
   icon: {fileID: 2800000, guid: 75c6db9bdd7bef5468b5185f5f32cf2f, type: 3}
   iconShape: 1
   iconTint: {r: 1, g: 1, b: 1, a: 1}
@@ -26,6 +26,9 @@ MonoBehaviour:
   fuelQuality: 1
   purityAs: {fileID: 0}
   hidesContents: 0
+  wholeItems: 0
+  gatheredQuality: 1
+  iconGloss: 0
   qualityAsGrade: 0
   contentsAs: {fileID: 0}
   namedByMaterial: 0

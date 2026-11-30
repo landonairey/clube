@@ -91,8 +91,14 @@ namespace Clube.Core
             return tip.Damage + shaft.ShaftBonus;
         }
 
-        /// <summary>An arrow's display and asset name: "Birch arrow" for plain wood, "Yew steel arrow".</summary>
+        /// <summary>An arrow's display name, point first (GL915): "Steel Yew Arrow", or "Birch Arrow" for plain wood.</summary>
         public static string ArrowName(ArcheryWood shaft, ArcheryTip tip)
+        {
+            return tip.IsPlain ? $"{shaft.Name} Arrow" : $"{tip.Name} {shaft.Name} Arrow";
+        }
+
+        /// <summary>An arrow's asset name, shaft first: "Birch arrow", "Yew steel arrow". Ids and recipes are named from it.</summary>
+        public static string ArrowAssetName(ArcheryWood shaft, ArcheryTip tip)
         {
             return tip.IsPlain ? $"{shaft.Name} arrow" : $"{shaft.Name} {tip.Name.ToLowerInvariant()} arrow";
         }
@@ -100,7 +106,7 @@ namespace Clube.Core
         /// <summary>An arrow's stable id: "birch-arrow", "yew-steel-arrow".</summary>
         public static string ArrowId(ArcheryWood shaft, ArcheryTip tip)
         {
-            return ArrowName(shaft, tip).ToLowerInvariant().Replace(' ', '-');
+            return ArrowAssetName(shaft, tip).ToLowerInvariant().Replace(' ', '-');
         }
 
         /// <summary>A bow's display and asset name: "Birch bow".</summary>
