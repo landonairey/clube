@@ -405,6 +405,14 @@ namespace Clube.Game
             model.Placement = before;
         }
 
+        /// <summary>The forearm and fist alone, for a tool that turns in the grip on its own (the spear's thrust, GL917).</summary>
+        public static Mesh BuildArm()
+        {
+            var model = new LowPolyMeshBuilder();
+            Arm(model);
+            return model.Make("Held arm");
+        }
+
         // The player's forearm and fist (GL608), in the figures' look: a tapered six-sided sleeve from the bottom right of
         // the view, a cuff, a bare wrist and a faceted fist round the grip at the origin.
         private static void Arm(LowPolyMeshBuilder model)
