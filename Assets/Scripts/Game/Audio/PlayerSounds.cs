@@ -138,6 +138,19 @@ namespace Clube.Game
         [SerializeField]
         private SoundSet bubbles = new SoundSet();
 
+        [Header("Archery (GL905)")]
+        [Tooltip("A bow loosing an arrow: the string's twang.")]
+        [SerializeField]
+        private SoundSet bowReleases = new SoundSet();
+
+        [Tooltip("An arrow flying through the air, played from the arrow.")]
+        [SerializeField]
+        private SoundSet arrowFlights = new SoundSet();
+
+        [Tooltip("The hit marker: an arrow struck an animal.")]
+        [SerializeField]
+        private SoundSet hitMarkers = new SoundSet();
+
         /// <summary>Whether any sound effect plays (the lab panel's Sound section).</summary>
         public bool EffectsOn
         {
@@ -215,6 +228,15 @@ namespace Clube.Game
         public SoundSet Emerge => emerge;
 
         public SoundSet Bubbles => bubbles;
+
+        /// <summary>A bow loosing an arrow (GL905).</summary>
+        public SoundSet BowRelease => bowReleases;
+
+        /// <summary>An arrow in flight (GL905).</summary>
+        public SoundSet ArrowFlight => arrowFlights;
+
+        /// <summary>An arrow striking an animal (GL905).</summary>
+        public SoundSet HitMarker => hitMarkers;
 
         public SoundSet ParcelBought => parcelBought;
 

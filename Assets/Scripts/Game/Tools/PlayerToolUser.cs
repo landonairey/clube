@@ -178,6 +178,9 @@ namespace Clube.Game
         /// <summary>The world being worked on, or null before it exists.</summary>
         public WorldView WorldView => worldView;
 
+        /// <summary>The Attack input (left mouse), or null when none is set: the bow draws on it too (GL905).</summary>
+        public UnityEngine.InputSystem.InputAction UseInput => useAction != null ? useAction.action : null;
+
         private void Awake()
         {
             player = GetComponent<PlayerController>();
@@ -228,7 +231,8 @@ namespace Clube.Game
             }
 
             ToolDefinition tool = Current;
-            if (tool == null)
+            // A bow in hand: Attack draws and looses it (PlayerBow, GL905) and never works the ground or grabs.
+            if (tool == null || tool is BowDefinition)
             {
                 return;
             }

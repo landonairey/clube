@@ -22,6 +22,12 @@ namespace Clube.Game
 
         private PlayerToolUser tools;
 
+        /// <summary>The player's sounds, or null; the bow plays its own from them (GL905).</summary>
+        public PlayerSounds Sounds => sounds;
+
+        /// <summary>The source the player's tool sounds play on.</summary>
+        public AudioSource Source => source;
+
         private void Awake()
         {
             tools = GetComponent<PlayerToolUser>();

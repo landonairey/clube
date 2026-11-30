@@ -72,6 +72,7 @@ namespace Clube.Game
             return claimer != null && (claimer.CanClaim || claimer.ClaimedThisFrame);
         }
         private ToolCursor cursor;
+        private PlayerBow bow;
         private Texture2D dot;
         private PlayerParcels parcels;
         private PlayerToolUser tools;
@@ -243,13 +244,19 @@ namespace Clube.Game
                 return;
             }
             var centre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-            if (cursor != null && cursor.WantsDot)
+            // A bow in hand draws its own reticle instead (GL905).
+            if (bow == null)
+            {
+                TryGetComponent(out bow);
+            }
+            bool bowReticle = bow != null && bow.ShowsReticle;
+            if (!bowReticle && cursor != null && cursor.WantsDot)
             {
                 // The collecting test's dot cursor (GL95): a small round dot with a dark rim.
                 dot ??= MakeDot();
                 GUI.DrawTexture(new Rect(centre.x - 4f, centre.y - 4f, 8f, 8f), dot);
             }
-            else
+            else if (!bowReticle)
             {
                 GUI.DrawTexture(new Rect(centre.x - CrosshairSize, centre.y - 1f, CrosshairSize * 2f, 2f), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(centre.x - 1f, centre.y - CrosshairSize, 2f, CrosshairSize * 2f), Texture2D.whiteTexture);

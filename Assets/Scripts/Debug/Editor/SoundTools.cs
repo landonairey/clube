@@ -72,6 +72,10 @@ namespace Clube.Debug.Editor
             {
                 Write("Whoosh", v, SoundSynth.Whoosh(340 + v));
                 Write("Err", v, SoundSynth.Err(350 + v));
+                // GL905: the bow's sounds.
+                Write("Bow release", v, SoundSynth.BowRelease(905 + v));
+                Write("Arrow flight", v, SoundSynth.ArrowFlight(915 + v));
+                Write("Hit marker", v, SoundSynth.HitMarker(925 + v));
             }
             for (int v = 0; v < 8; v++)
             {
@@ -122,6 +126,9 @@ namespace Clube.Debug.Editor
                 SetClips(so, "wade", Clips("Wade"));
                 SetClips(so, "emerge", Clips("Emerge"));
                 SetClips(so, "bubbles", Clips("Bubbles"));
+                SetClips(so, "bowReleases", Clips("Bow release"));
+                SetClips(so, "arrowFlights", Clips("Arrow flight"));
+                SetClips(so, "hitMarkers", Clips("Hit marker"));
 
                 // A hit sound for every tool, by its kind.
                 var tools = new List<ToolDefinition>();
