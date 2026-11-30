@@ -197,6 +197,23 @@ namespace Clube.Core.Tests
         }
 
         [Test]
+        public void Arrows_AreNamedPointFirst()
+        {
+            ArcheryWood birch = ArcheryTuning.Woods[0], yew = ArcheryTuning.Woods[3];
+            ArcheryTip plain = ArcheryTuning.Tips[0], steel = ArcheryTuning.Tips[7];
+            Assert.AreEqual("Birch Arrow", Item(ArcheryTuning.ArrowId(birch, plain)).DisplayName);
+            Assert.AreEqual("Stone Birch Arrow", Item("birch-stone-arrow").DisplayName);
+            Assert.AreEqual("Steel Yew Arrow", Item(ArcheryTuning.ArrowId(yew, steel)).DisplayName);
+            foreach (ArcheryWood wood in ArcheryTuning.Woods)
+            {
+                foreach (ArcheryTip tip in ArcheryTuning.Tips)
+                {
+                    Assert.AreEqual(ArcheryTuning.ArrowName(wood, tip), Item(ArcheryTuning.ArrowId(wood, tip)).DisplayName);
+                }
+            }
+        }
+
+        [Test]
         public void Arrows_StackByKind()
         {
             ArrowDefinition birchStone = ArrowDefinition.Create("birch-stone-arrow", "Birch stone arrow", null, null, 7f);

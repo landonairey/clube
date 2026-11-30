@@ -463,7 +463,10 @@ namespace Clube.Game
             string blocked = missing ?? Blocked(station);
             if (blocked != null)
             {
-                GUI.Label(new Rect(x, y, area.width, 58f), blocked, missingStyle);
+                // As tall as its lines need (GL912): three ingredients short is three lines.
+                float height = Mathf.Max(58f, missingStyle.CalcHeight(new GUIContent(blocked), area.width));
+                GUI.Label(new Rect(x, y, area.width, height), blocked, missingStyle);
+                y += height - 58f;
             }
             y += 60f;
             if (station.BurnsFuel)
@@ -487,13 +490,27 @@ namespace Clube.Game
             }
         }
 
+        // The height of an input slot's have / need strip: over the slot's own count (24 px bold, bottom right).
+        private const float CountStrip = 36f;
+
+        // Sets the style to the largest size, up to the one given, at which the text fits the width (large counts, GL912).
+        private static void FitWidth(GUIStyle style, string text, float width, int size)
+        {
+            var content = new GUIContent(text);
+            style.fontSize = size;
+            while (style.fontSize > 10 && style.CalcSize(content).x > width)
+            {
+                style.fontSize--;
+            }
+        }
+
         // A red X where each missing ingredient's count would be (GL449): on the slot holding some of it, else on the next
         // empty slot, over a ghost of the item. Returns "Need 3 more Stick" lines, or null when nothing is missing.
         private string DrawMissing(Vector2 topLeft, CraftingStation station, Recipe recipe)
         {
             float slot = InventoryGridGui.SlotSize;
             float gap = InventoryGridGui.Gap;
-            xStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold, fontSize = GameUi.Font(20), normal = { textColor = new Color(1f, 0.2f, 0.15f) } };
+            xStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft, fontStyle = FontStyle.Bold, fontSize = GameUi.Font(20), normal = { textColor = new Color(1f, 0.2f, 0.15f) } };
             var lines = new StringBuilder();
             int nextEmpty = 0;
             foreach (ItemAmount need in recipe.Inputs)
@@ -523,7 +540,8 @@ namespace Clube.Game
                 {
                     var cell = new Rect(topLeft.x + at * (slot + gap), topLeft.y, slot, slot);
                     // Have / need on each input (GL500): red, with the icon greyed, when short.
-                    countStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Bold, fontSize = GameUi.Font(12) };
+                    // No padding or clipping: the skin's label padding cut the digits off (GL912).
+                    countStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, padding = new RectOffset(0, 0, 0, 0), wordWrap = false, clipping = TextClipping.Overflow };
                     countStyle.normal.textColor = isShort ? new Color(1f, 0.25f, 0.2f) : new Color(0.9f, 0.9f, 0.85f);
                     if (isShort && have == 0)
                     {
@@ -536,11 +554,15 @@ namespace Clube.Game
                         GUI.DrawTexture(new Rect(cell.x + 2f, cell.y + 2f, slot - 4f, slot - 4f), Texture2D.whiteTexture);
                         GUI.color = previous;
                     }
-                    ItemSlotGui.Fill(new Rect(cell.x + 1f, cell.y + slot - 21f, slot - 2f, 20f), new Color(0.08f, 0.08f, 0.1f, 0.9f));
-                    GameUi.OutlinedLabel(new Rect(cell.x, cell.y + slot - 20f, slot, 18f), $"{(need.Group != null ? have : station.Input.AmountOf(need.Item)):0.##}/{need.Count}", countStyle);
+                    // The strip is tall enough to hide the slot's own count, which would otherwise show half behind it (GL912).
+                    var strip = new Rect(cell.x + 1f, cell.y + slot - CountStrip - 1f, slot - 2f, CountStrip);
+                    ItemSlotGui.Fill(strip, new Color(0.08f, 0.08f, 0.1f, 1f));
+                    string counts = $"{(need.Group != null ? have : station.Input.AmountOf(need.Item)):0.##}/{need.Count}";
+                    FitWidth(countStyle, counts, strip.width - 6f, GameUi.Font(14));
+                    GameUi.OutlinedLabel(strip, counts, countStyle);
                     if (isShort)
                     {
-                        GameUi.OutlinedLabel(new Rect(cell.x + 3f, cell.y + 3f, slot - 9f, slot - 6f), "X", xStyle);
+                        GameUi.OutlinedLabel(new Rect(cell.x + 5f, cell.y + 1f, slot - 10f, slot - CountStrip), "X", xStyle);
                     }
                 }
                 if (!isShort)

@@ -30,8 +30,9 @@ namespace Clube.Game
         /// <summary>What a held item is drawn with: its mesh, and the terrain texture it wears (null for a plain model).</summary>
         public readonly struct HeldItem
         {
-            public HeldItem(Mesh mesh, Texture texture, float tiling)
+            public HeldItem(Mesh mesh, Texture texture, float tiling, float gloss = 0f)
             {
+                Gloss = gloss;
                 Mesh = mesh;
                 Texture = texture;
                 Tiling = tiling;
@@ -42,6 +43,9 @@ namespace Clube.Game
 
             /// <summary>The texture laid on a lump of ore, stone or soil (GL754); null when the vertex colours say it all.</summary>
             public Texture Texture { get; }
+
+            /// <summary>How brightly the texture shines, 0-1 (GL913).</summary>
+            public float Gloss { get; }
 
             /// <summary>How many texture repeats there are across one metre of the held mesh.</summary>
             public float Tiling { get; }
@@ -60,7 +64,7 @@ namespace Clube.Game
             Mesh mesh = Shrunk(model.Mesh, 1f, model.Turn, model.Tint, longest, model.Albedo != null, out float scale);
             // The icon lays the texture TextureZoom times larger than its one-unit model; the held model is smaller by scale.
             float tiling = 1f / (Mathf.Max(0.01f, model.TextureZoom) * scale);
-            return new HeldItem(mesh, model.Albedo, tiling);
+            return new HeldItem(mesh, model.Albedo, tiling, model.Gloss);
         }
 
         // Turns the mesh, tints its vertex colours, centres it and scales its longest side to the size given. The source

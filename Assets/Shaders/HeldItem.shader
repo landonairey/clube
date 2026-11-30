@@ -10,6 +10,7 @@ Shader "Clube/Held Item"
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _MainTex ("Terrain texture for a lump (GL754)", 2D) = "white" {}
         _Tiling ("Texture repeats across one metre", Float) = 5
+        _Gloss ("Brightness and sheen of a textured lump (GL913)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -25,6 +26,7 @@ Shader "Clube/Held Item"
         CBUFFER_START(UnityPerMaterial)
             half4 _Tint;
             float _Tiling;
+            float _Gloss;
         CBUFFER_END
         ENDHLSL
 
@@ -112,7 +114,12 @@ Shader "Clube/Held Item"
                     half3 texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, p.zy).rgb * weight.x
                         + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, p.xz).rgb * weight.y
                         + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, p.xy).rgb * weight.z;
-                    albedo *= texel;
+                    albedo *= texel * (1.0 + 0.5 * _Gloss);
+                    // Brighter, with a waxy sheen (GL913), as the terrain's shine on flint. ItemIconChunk.shader draws the same, brighter
+                    // still: its lights are weaker than the sun.
+                    float3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                    half sheen = pow(saturate(dot(normalWS, normalize(mainLight.direction + view))), 12.0);
+                    gleam = _Gloss * mainLight.color * shade * (sheen * 0.3);
                 }
                 else if (input.surface.x > 1.5)
                 {

@@ -957,7 +957,7 @@ Icons are pictures of the 3D models, baked in the Editor and read by the invento
   through `PurityAs`); an item of no material is a chunk in its tint. A new item needs no code.
 - **The models** with no model of their own are `ItemChunkMeshes` (Core, `Meshing/Models/`): chunk, mound, gravel,
   log, leaves, boards, ingot, bun, iron bloom (GL876), brick, hide, tuft, stick, each about a unit across from `LowPolyMeshBuilder` parts.
-  `ItemIconModels` (Game) puts it together: mesh or prefab, the terrain texture it wears, how it is turned and viewed.
+  `ItemIconModels` (Game) puts it together: mesh or prefab, the terrain texture it wears (and its `IconGloss`, GL913), how it is turned and viewed.
 - **The camera** is `IconFraming` (Core): an orthographic view that holds the model's corners, centred, with a margin;
   pure arithmetic, tested without a camera.
 - **The picture** is `ItemIconRenderer` (Debug/Editor): a `PreviewRenderUtility` scene with its own lights, drawing

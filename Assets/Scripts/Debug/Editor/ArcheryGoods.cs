@@ -134,7 +134,7 @@ namespace Clube.Debug.Editor
                 {
                     ItemDefinition arrowhead = tip.IsPlain ? null : arrowheadItems[tip.Name];
                     ArrowDefinition arrow = WriteArrow(wood, tip, stick, arrowhead);
-                    string name = $"Make {ArcheryTuning.ArrowName(wood, tip).ToLowerInvariant()}s";
+                    string name = $"Make {ArcheryTuning.ArrowAssetName(wood, tip).ToLowerInvariant()}s";
                     Recipe recipe = tip.IsPlain
                         ? WriteRecipe(name, StationKind.Worktop, SkillType.Crafting, 2f, 2f, arrow, ArcheryTuning.ArrowsPerCraft, (stick, 1))
                         : WriteRecipe(name, StationKind.Worktop, SkillType.Crafting, 3f, 3f, arrow, ArcheryTuning.ArrowsPerCraft, (stick, 1),
@@ -219,11 +219,12 @@ namespace Clube.Debug.Editor
 
         private static ArrowDefinition WriteArrow(ArcheryWood wood, ArcheryTip tip, ItemDefinition stick, ItemDefinition arrowhead)
         {
-            string name = ArcheryTuning.ArrowName(wood, tip);
+            string name = ArcheryTuning.ArrowAssetName(wood, tip);
             float damage = ArcheryTuning.ArrowDamage(wood, tip);
             ArrowDefinition arrow = LoadOrCreate($"{ItemFolder}/{name}.asset",
                 () => ArrowDefinition.Create(ArcheryTuning.ArrowId(wood, tip), name, stick, arrowhead, damage, ArrowStack));
             var serialized = new SerializedObject(arrow);
+            serialized.FindProperty("displayName").stringValue = ArcheryTuning.ArrowName(wood, tip);
             serialized.FindProperty("itemType").intValue = (int)ItemType.Weapon;
             serialized.FindProperty("maxStack").intValue = ArrowStack;
             serialized.FindProperty("iconShape").intValue = (int)ItemIconShape.Model;

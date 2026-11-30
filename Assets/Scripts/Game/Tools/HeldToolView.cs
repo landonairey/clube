@@ -135,6 +135,7 @@ namespace Clube.Game
         private const float TwoPi = Mathf.PI * 2f;
         private static readonly int MainTex = Shader.PropertyToID("_MainTex");
         private static readonly int Tiling = Shader.PropertyToID("_Tiling");
+        private static readonly int Gloss = Shader.PropertyToID("_Gloss");
 
         /// <summary>The Clube/Held Item material, which dropped items are drawn with too (GL610).</summary>
         public Material Material => material;
@@ -515,6 +516,7 @@ namespace Clube.Game
             bool textured = lumps.TryGetValue(item, out HeldItemMeshes.HeldItem lump) && lump.Texture != null;
             target.SetTexture(MainTex, textured ? lump.Texture : Texture2D.whiteTexture);
             target.SetFloat(Tiling, textured ? lump.Tiling : 1f);
+            target.SetFloat(Gloss, textured ? lump.Gloss : 0f);
             return mesh;
         }
 

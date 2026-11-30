@@ -7587,7 +7587,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Clube.Game::Clube.Game.PlayerBushes
   leaves: {fileID: 11400000, guid: e5acd428b6947c7469aca6cbe59c5618, type: 2}
   leafMaterial: {fileID: 11400000, guid: c3a9464decc6a0d4386f7028c5aa4060, type: 2}
-  stick: {fileID: 11400000, guid: 4f717f7cc0f3ec743b5f84c88baea32c, type: 2}
+  stick: {fileID: 11400000, guid: cdcbe1912969ece41aa837983cf4b5c2, type: 2}
   reeds: {fileID: 11400000, guid: fd7d06cff7f9c964aab4697e0431aab3, type: 2}
   brokenReach: 8
 --- !u!114 &1697135602

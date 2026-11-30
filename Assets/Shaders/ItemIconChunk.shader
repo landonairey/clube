@@ -9,6 +9,7 @@ Shader "Clube/ItemIconChunk"
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Tiling ("Texture repeats across one unit", Float) = 1
         _Vivid ("Colour and contrast push", Range(0, 1)) = 0
+        _Gloss ("Brightness and sheen", Range(0, 1)) = 0
     }
 
     SubShader
@@ -33,6 +34,7 @@ Shader "Clube/ItemIconChunk"
                 half4 _Tint;
                 float _Tiling;
                 float _Vivid;
+                float _Gloss;
             CBUFFER_END
 
             struct Attributes
@@ -48,6 +50,7 @@ Shader "Clube/ItemIconChunk"
                 float3 normalWS : TEXCOORD0;
                 float3 positionOS : TEXCOORD1;
                 float3 normalOS : TEXCOORD2;
+                float3 positionWS : TEXCOORD3;
                 half4 color : COLOR;
             };
 
@@ -57,6 +60,7 @@ Shader "Clube/ItemIconChunk"
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.positionOS = input.positionOS.xyz;
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.normalOS = input.normalOS;
                 output.color = input.color * _Tint;
                 return output;
@@ -77,7 +81,11 @@ Shader "Clube/ItemIconChunk"
                 float3 normalWS = normalize(input.normalWS);
                 Light mainLight = GetMainLight();
                 half3 light = mainLight.color * (saturate(dot(normalWS, mainLight.direction)) * 0.8 + 0.2) + SampleSH(normalWS);
-                return half4(albedo * input.color.rgb * light, 1.0);
+                // Gloss (GL913): as HeldItem.shader draws it, brighter still under these weaker lights.
+                half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                half sheen = pow(saturate(dot(normalWS, normalize(mainLight.direction + view))), 12.0);
+                half3 gloss = _Gloss * mainLight.color * (sheen * 0.3);
+                return half4(albedo * (1.0 + 1.1 * _Gloss) * input.color.rgb * light + gloss, 1.0);
             }
             ENDHLSL
         }

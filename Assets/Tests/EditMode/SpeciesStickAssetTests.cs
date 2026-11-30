@@ -43,7 +43,35 @@ namespace Clube.Core.Tests
         public void StickGroup_HoldsTheFourSpecies_InTierOrder()
         {
             Assert.IsNotNull(sticks);
-            CollectionAssert.AreEqual(StickIds, sticks.Members.Select(item => item.Id).ToArray());
+            CollectionAssert.AreEqual(StickIds.Append("common-stick").ToArray(), sticks.Members.Select(item => item.Id).ToArray());
+        }
+
+        [Test]
+        public void CommonStick_IsAWorseStickThanBirch()
+        {
+            ItemDefinition common = Item("common-stick");
+            Assert.AreEqual("Common stick", common.DisplayName);
+            Assert.AreEqual(ItemType.Organic, common.Type);
+            Assert.AreEqual(0.8f, common.GatheredQuality, 1e-4f);
+            Assert.AreEqual(1f, Item("stick").GatheredQuality, 1e-4f);
+            Assert.Less(prices.PriceOf(new ItemStack(common, 12), 12), prices.PriceOf(new ItemStack(Item("stick"), 12), 12));
+        }
+
+        [Test]
+        public void NoBowOrArrowRecipe_TakesACommonStick()
+        {
+            ItemDefinition common = Item("common-stick");
+            int found = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Recipe", new[] { Config + "Recipes" }))
+            {
+                var recipe = AssetDatabase.LoadAssetAtPath<Recipe>(AssetDatabase.GUIDToAssetPath(guid));
+                if (recipe.Output.Item is BowDefinition || recipe.Output.Item is ArrowDefinition)
+                {
+                    found++;
+                    Assert.IsFalse(recipe.Takes(common), recipe.name);
+                }
+            }
+            Assert.Greater(found, 30);
         }
 
         [Test]
