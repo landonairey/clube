@@ -352,16 +352,43 @@ namespace Clube.Game
             return raw;
         }
 
-        // A mixed stack in the selected slot that isn't bashed instead: gathered clay, dirt, wood with what came with it.
+        // A mixed stack in the worked hand that isn't bashed instead: gathered clay, dirt, wood with what came with it.
         private bool HoldsSomethingToRefine(out int slot)
         {
-            slot = hotbar != null ? hotbar.SelectedSlot : -1;
+            slot = WorkSlot();
+            return IsRefinable(slot);
+        }
+
+        // A mixed stack in this slot that isn't bashed instead.
+        private bool IsRefinable(int slot)
+        {
             if (slot < 0 || inventory == null || inventory.Inventory == null || worldView == null || !worldView.IsReady)
             {
                 return false;
             }
-            ItemStack stack = inventory.Inventory[slot];
-            return !HoldsSomethingToBash(out _, out _) && Refining.CanRefine(stack, worldView.Config.Materials);
+            return !IsBashable(slot, out _) && Refining.CanRefine(inventory.Inventory[slot], worldView.Config.Materials);
+        }
+
+        // The slot a boulder works (GL908): the right hand's active slot, or the left hand's when the right holds nothing to
+        // bash or refine and the left does (two-handed inventories, GL907). A material equipped in either hand is refined.
+        private int WorkSlot()
+        {
+            if (hotbar == null)
+            {
+                return -1;
+            }
+            int right = hotbar.SelectedSlot;
+            int left = hotbar.LeftSlot;
+            if (left < 0 || left == right || IsWorkable(right) || !IsWorkable(left))
+            {
+                return right;
+            }
+            return left;
+        }
+
+        private bool IsWorkable(int slot)
+        {
+            return IsBashable(slot, out _) || IsRefinable(slot);
         }
 
         private void OnDisable()
@@ -374,11 +401,12 @@ namespace Clube.Game
         void IGuiDrawer.DrawGui()
         {
             GameUi.Apply();
-            if (!refining || inventory == null || hotbar == null || hotbar.SelectedSlot < 0)
+            int worked = WorkSlot();
+            if (!refining || inventory == null || worked < 0)
             {
                 return;
             }
-            ItemStack stack = inventory.Inventory[hotbar.SelectedSlot];
+            ItemStack stack = inventory.Inventory[worked];
             if (stack.IsEmpty)
             {
                 return;
@@ -567,8 +595,8 @@ namespace Clube.Game
         // A stone with a mix in it, held: a tap knaps it into a hand axe, holding picks it over instead (GL767).
         private bool HoldsMixedStone(out int slot)
         {
-            slot = hotbar != null ? hotbar.SelectedSlot : -1;
-            if (handAxe == null || HandAxeDisabled || slot < 0 || inventory == null || inventory.Inventory == null || !HoldsSomethingToRefine(out _))
+            slot = WorkSlot();
+            if (handAxe == null || HandAxeDisabled || slot < 0 || inventory == null || inventory.Inventory == null || !IsRefinable(slot))
             {
                 return false;
             }
@@ -576,11 +604,17 @@ namespace Clube.Game
             return stack.Item == stone && stack.Count > 0;
         }
 
-        // A stone, or ore with a crushed form, in the selected slot. A stone with a mix in it is picked over instead (GL487); a clean one is knapped into a hand axe.
+        // A stone, or ore with a crushed form, in the worked hand. A stone with a mix in it is picked over instead (GL487); a clean one is knapped into a hand axe.
         private bool HoldsSomethingToBash(out int slot, out Crush crush)
         {
+            slot = WorkSlot();
+            return IsBashable(slot, out crush);
+        }
+
+        // The same for one slot.
+        private bool IsBashable(int slot, out Crush crush)
+        {
             crush = default;
-            slot = hotbar != null ? hotbar.SelectedSlot : -1;
             if (slot < 0 || inventory == null || inventory.Inventory == null)
             {
                 return false;
