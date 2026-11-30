@@ -130,8 +130,11 @@ namespace Clube.Game
             var groups = new List<List<Recipe>>();
             foreach (Recipe recipe in recipes)
             {
-                List<Recipe> group = recipe.Extracts == null
-                    ? groups.FirstOrDefault(g => g[0].Extracts == null && g[0].Output.Item == recipe.Output.Item)
+                // GL920: a family (all the arrows) is one entry, as it is one entry at the station.
+                List<Recipe> group = recipe.Family != null
+                    ? groups.FirstOrDefault(g => g[0].Family == recipe.Family)
+                    : recipe.Extracts == null
+                    ? groups.FirstOrDefault(g => g[0].Family == null && g[0].Extracts == null && g[0].Output.Item == recipe.Output.Item)
                     : null;
                 if (group != null)
                 {
@@ -148,6 +151,10 @@ namespace Clube.Game
         // One thing and every way to make it: made once any of them has been.
         private Entry GroupEntry(List<Recipe> group, SkillSet skills)
         {
+            if (group[0].Family != null)
+            {
+                return FamilyEntry(group, skills);
+            }
             if (group.Count == 1)
             {
                 return RecipeEntry(group[0], skills);
@@ -170,6 +177,43 @@ namespace Clube.Game
             bool made = group.Any(journal.Journal.HasMade);
             lines.Add(made ? "Made it." : "Not made yet.");
             return new Entry(ItemSketch.For(item), item.DisplayName, string.Join("\n", lines));
+        }
+
+        // GL920: a family as the station lists it: under the family's name, each choice with what it takes and makes when they
+        // are few (the arrowheads); with many (32 arrows), the options on each dropdown and what one choice takes.
+        private Entry FamilyEntry(List<Recipe> group, SkillSet skills)
+        {
+            RecipeFamily family = group[0].Family;
+            Recipe first = group.FirstOrDefault(r => LevelsAway(r, skills) == 0) ?? group[0];
+            ItemDefinition item = first.Output.Item;
+            if (LevelsAway(first, skills) > 0)
+            {
+                return LockedEntry(first, item, family.DisplayName, skills);
+            }
+            var lines = new List<string>();
+            const int listedApart = 8;
+            if (group.Count <= listedApart)
+            {
+                foreach (Recipe recipe in group)
+                {
+                    string takes = string.Join(" + ", recipe.Inputs.Select(input => $"{input.Count} {input.DisplayName}"));
+                    string choice = string.Join(", ", Enumerable.Range(0, family.Axes.Count).Select(recipe.FamilyChoice));
+                    lines.Add($"{choice}: {takes} → {recipe.Output.Count} at the {StationName(recipe.Station)}.");
+                }
+            }
+            else
+            {
+                for (int axis = 0; axis < family.Axes.Count; axis++)
+                {
+                    lines.Add($"{family.Axes[axis]}: {string.Join(", ", RecipeFamily.Options(group, axis))}.");
+                }
+                Recipe sample = group.OrderByDescending(r => r.Inputs.Count).First();
+                string takes = string.Join(" + ", sample.Inputs.Select(input => $"{input.Count} {input.DisplayName}"));
+                lines.Add($"At the {StationName(sample.Station)}: {takes} → {sample.Output.Count} {sample.Output.Item.DisplayName}.");
+            }
+            bool made = group.Any(journal.Journal.HasMade);
+            lines.Add(made ? "Made some." : "Not made yet.");
+            return new Entry(ItemSketch.For(item), family.DisplayName, string.Join("\n", lines));
         }
 
         // The two places to craft that nobody builds (GL214), first in the Crafting chapter: they're easy to miss.

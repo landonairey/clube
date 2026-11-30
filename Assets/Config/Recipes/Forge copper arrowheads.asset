@@ -39,3 +39,6 @@ MonoBehaviour:
   keepsWear: 0
   swapInput2: {fileID: 0}
   swapFor2: []
+  family: {fileID: 11400000, guid: d26e5a4b7415d83499006978822ee0d8, type: 2}
+  familyChoices:
+  - Copper

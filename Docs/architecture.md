@@ -52,7 +52,7 @@ Core/
                  ToolRepair (mending with ingots, GL286), TorchDefinition (GL287), BowDefinition + ArrowDefinition
                  (a bow is a tool with range and arrow speed, an arrow a shaft, tip and damage; rows in ArcheryTuning, GL904),
                  WeaponFacts (GL916), SpearThrust (GL917)
-  Crafting/      Recipe, CraftingStation (GL8; fixed batches GL61, fuel GL35; strike power and upgrade slot GL699/GL703; ingot-form alloy variants GL700, wood swap variants GL813; group inputs, `ItemAmount.Group`, GL903), StationUpgrade, CraftingCheats (free crafting for testing, GL918: read by CraftingStation and StationPanel, switched from the lab panel)
+  Crafting/      Recipe, CraftingStation (GL8; fixed batches GL61, fuel GL35; strike power and upgrade slot GL699/GL703; ingot-form alloy variants GL700, wood swap variants GL813; group inputs, `ItemAmount.Group`, GL903), RecipeFamily (recipes one station entry stands for, picked by a dropdown per axis: Arrowheads, Arrows, GL920), StationUpgrade, CraftingCheats (free crafting for testing, GL918: read by CraftingStation and StationPanel, switched from the lab panel)
   Economy/       Wallet, PriceList (GL12, GL13), ShopSpecialty (what a town shop buys, sells and teaches; its prices come
                  from the one PriceList, GL401), ShopHours (a keeper's day: counter, chores, sleep, GL404-GL406)
   Skills/        SkillSet: experience and levels per skill (GL47), MiningJournal (GL73), SkillTraining (lessons for coins, GL402)

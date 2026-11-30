@@ -165,6 +165,34 @@ namespace Clube.Core
         [SerializeField]
         private List<ItemDefinition> swapFor2 = new List<ItemDefinition>();
 
+        [Tooltip("GL920: the station entry it is listed under with others (Arrows), picked by dropdowns. None: its own entry.")]
+        [SerializeField]
+        private RecipeFamily family;
+
+        [Tooltip("GL920: its option on each of the family's axes, in order (\"Steel\", \"Yew\").")]
+        [SerializeField]
+        private List<string> familyChoices = new List<string>();
+
+        /// <summary>The family a station lists it under (GL920), or null for a recipe with an entry of its own.</summary>
+        public RecipeFamily Family => family;
+
+        /// <summary>Its option on one of the family's axes (GL920: "Steel" for the arrowhead); empty when it names none.</summary>
+        public string FamilyChoice(int axis)
+        {
+            return axis >= 0 && axis < familyChoices.Count && familyChoices[axis] != null ? familyChoices[axis] : "";
+        }
+
+        /// <summary>How many options it names.</summary>
+        public int FamilyChoiceCount => familyChoices.Count;
+
+        /// <summary>Puts it in a family with its options (GL920), for recipes made in code (tests).</summary>
+        public Recipe WithFamily(RecipeFamily recipeFamily, params string[] choices)
+        {
+            family = recipeFamily;
+            familyChoices = new List<string>(choices);
+            return this;
+        }
+
         /// <summary>The recipe this one was derived from by swapping an input (GL858), null for any other. Lists show the parent only.</summary>
         public Recipe SwapParent { get; private set; }
 

@@ -43,6 +43,13 @@ namespace Clube.Game
         private GUIStyle xStyle;
         private GUIStyle countStyle;
         private Vector2 listScroll;
+
+        // The family dropdown that is open (GL920): its listed recipe and axis; -1 for none.
+        private Recipe openFamily;
+        private int openAxis = -1;
+
+        // Options a family dropdown shows in a row when open.
+        private const int OptionColumns = 4;
         private readonly InventoryDrag drag = new InventoryDrag();
         // The list inventory (prototype): your items as a list to the right of the station.
         private readonly InventoryListGui itemList = new InventoryListGui();
@@ -333,14 +340,10 @@ namespace Clube.Game
             int shown = 0;
             foreach (Recipe recipe in SortedRecipes(station))
             {
-                if (station.IsInSight(recipe))
+                if (InSight(station, recipe))
                 {
-                    shown++;
-                    // The chosen recipe's row of woods (item 11) takes a row of its own.
-                    if (IsChosen(station, recipe) && station.Choices(recipe).Count > 1)
-                    {
-                        shown++;
-                    }
+                    // The chosen recipe's row of woods (item 11) or its dropdowns (GL920) take rows of their own.
+                    shown += 1 + ChoiceRows(station, recipe);
                 }
             }
             const float rowHeight = 30f;
@@ -349,13 +352,13 @@ namespace Clube.Game
             float y = 0f;
             foreach (Recipe recipe in SortedRecipes(station))
             {
-                if (!station.IsInSight(recipe))
+                if (!InSight(station, recipe))
                 {
                     continue;
                 }
                 var row = new Rect(0f, y, view.width, rowHeight - 2f);
                 string name = ListName(station, recipe);
-                if (!station.IsUnlocked(recipe))
+                if (!Unlocked(station, recipe))
                 {
                     // Locked (GL48, GL450): a lock, greyed, with the level it needs.
                     GUI.DrawTexture(new Rect(row.x + 4f, row.y + 4f, row.height - 8f, row.height - 8f), LockIcon, ScaleMode.ScaleToFit);
@@ -369,9 +372,14 @@ namespace Clube.Game
                         // One entry for every wood (GL858): the variant the player's items can fill is the one made.
                         Recipe variant = chosen ? null : station.VariantFor(recipe, items);
                         Choose(station, variant, items);
+                        openAxis = -1;
                     }
                     var choices = chosen ? station.Choices(recipe) : null;
-                    if (choices != null && choices.Count > 1)
+                    if (chosen && recipe.Family != null)
+                    {
+                        y = DrawFamilyDropdowns(station, recipe, items, y, rowHeight, view.width);
+                    }
+                    else if (choices != null && choices.Count > 1)
                     {
                         // Item 11: the woods (or wools) it can be made from, one button each; the one in use marked.
                         y += rowHeight;
@@ -394,10 +402,105 @@ namespace Clube.Game
             GUI.EndScrollView();
         }
 
-        // True when the listed recipe, or one of its swap variants, is the one picked.
+        // True when the listed recipe, or one of its swap variants or family (GL920), is the one picked.
         private static bool IsChosen(CraftingStation station, Recipe listed)
         {
-            return station.Chosen != null && (station.Chosen == listed || station.Chosen.SwapParent == listed);
+            return station.Chosen != null && station.Listed(station.Chosen) == listed;
+        }
+
+        // A family's entry shows while any of its recipes is in sight (GL920); any other entry while its recipe is.
+        private static bool InSight(CraftingStation station, Recipe listed)
+        {
+            return listed.Family == null ? station.IsInSight(listed) : station.Choices(listed).Exists(station.IsInSight);
+        }
+
+        // A family's entry is open while any of its recipes is unlocked (GL920).
+        private static bool Unlocked(CraftingStation station, Recipe listed)
+        {
+            return listed.Family == null ? station.IsUnlocked(listed) : station.Choices(listed).Exists(station.IsUnlocked);
+        }
+
+        // The family's recipes the dropdowns offer: those in sight (GL450, GL920).
+        private static System.Collections.Generic.List<Recipe> FamilyMembers(CraftingStation station, Recipe listed)
+        {
+            return station.Choices(listed).FindAll(station.IsInSight);
+        }
+
+        // Rows under a chosen entry: its woods (item 11), or a dropdown per axis plus the open one's options (GL920).
+        private int ChoiceRows(CraftingStation station, Recipe listed)
+        {
+            if (!IsChosen(station, listed))
+            {
+                return 0;
+            }
+            if (listed.Family == null)
+            {
+                return station.Choices(listed).Count > 1 ? 1 : 0;
+            }
+            int rows = listed.Family.Axes.Count;
+            if (openFamily == listed && openAxis >= 0 && openAxis < listed.Family.Axes.Count)
+            {
+                int options = RecipeFamily.Options(FamilyMembers(station, listed), openAxis).Count;
+                rows += (options + OptionColumns - 1) / OptionColumns;
+            }
+            return rows;
+        }
+
+        // GL920: under a chosen family entry, a dropdown for each axis ("Arrowhead: Steel ▾"); the open one lists its options,
+        // the one in use marked and those the player lacks the inputs for (or hasn't unlocked) greyed. Picking one keeps the
+        // other axes (yew stays yew). Returns the y of the last row drawn.
+        private float DrawFamilyDropdowns(CraftingStation station, Recipe listed, Inventory items, float y, float rowHeight, float width)
+        {
+            var members = FamilyMembers(station, listed);
+            Recipe current = station.Chosen;
+            const float indent = 18f;
+            const float labelWidth = 96f;
+            var axes = listed.Family.Axes;
+            for (int axis = 0; axis < axes.Count; axis++)
+            {
+                y += rowHeight;
+                bool open = openFamily == listed && openAxis == axis;
+                GUI.Label(new Rect(indent, y, labelWidth, rowHeight - 4f), axes[axis] + ":");
+                var button = new Rect(indent + labelWidth, y, width - indent - labelWidth, rowHeight - 4f);
+                if (GameUi.Button(button, $"{current.FamilyChoice(axis)}  {(open ? "▴" : "▾")}", recipeStyle))
+                {
+                    openFamily = listed;
+                    openAxis = open ? -1 : axis;
+                }
+                if (!open)
+                {
+                    continue;
+                }
+                var options = RecipeFamily.Options(members, axis);
+                float cellWidth = (width - indent - labelWidth) / OptionColumns;
+                for (int i = 0; i < options.Count; i++)
+                {
+                    if (i % OptionColumns == 0)
+                    {
+                        y += rowHeight;
+                    }
+                    Recipe pick = RecipeFamily.Pick(members, current, axis, options[i]);
+                    bool locked = !station.IsUnlocked(pick);
+                    bool greyed = locked || (!CraftingCheats.Free && !station.CanFill(pick, items));
+                    var cell = new Rect(indent + labelWidth + (i % OptionColumns) * cellWidth, y, cellWidth - 2f, rowHeight - 4f);
+                    Color previous = GUI.color;
+                    bool wasEnabled = GUI.enabled;
+                    if (greyed)
+                    {
+                        GUI.color = new Color(1f, 1f, 1f, 0.45f);
+                    }
+                    GUI.enabled = !locked;
+                    string label = (pick == current ? "● " : "") + options[i];
+                    if (GameUi.Button(cell, label) && pick != null)
+                    {
+                        Choose(station, pick, items);
+                        openAxis = -1;
+                    }
+                    GUI.enabled = wasEnabled;
+                    GUI.color = previous;
+                }
+            }
+            return y;
         }
 
         // Picks a recipe (null: any may start) and, for a new pick, clears the output and loads one batch from the player's items.
@@ -592,6 +695,11 @@ namespace Clube.Game
             if (recipe.Output.Item == null)
             {
                 return "?";
+            }
+            if (recipe.Family != null)
+            {
+                // GL920: one entry for the family, its counts differing by choice.
+                return recipe.Family.DisplayName;
             }
             string name = $"{recipe.Output.Count} {recipe.Output.Item.DisplayName}";
             foreach (Recipe choice in station.Choices(recipe))

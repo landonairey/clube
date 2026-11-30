@@ -39,3 +39,7 @@ MonoBehaviour:
   keepsWear: 0
   swapInput2: {fileID: 0}
   swapFor2: []
+  family: {fileID: 11400000, guid: 5aaba4a917ef9364c8f78041189e39ca, type: 2}
+  familyChoices:
+  - None
+  - Pine
