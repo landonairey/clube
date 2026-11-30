@@ -53,6 +53,12 @@ namespace Clube.Game
             return flight;
         }
 
+        /// <summary>True once it has hit something and stopped.</summary>
+        public bool IsStuck => stuck;
+
+        /// <summary>The collider it stopped in, or null while flying.</summary>
+        public Collider StuckIn { get; private set; }
+
         /// <summary>A 3D source on the arrow, for its sound in flight.</summary>
         public AudioSource AddSource()
         {
@@ -116,6 +122,7 @@ namespace Clube.Game
         private void Land(RaycastHit hit, Vector3 from)
         {
             stuck = true;
+            StuckIn = hit.collider;
             age = 0f;
             // A little way in, along its flight. In an animal it is carried along (the ground's chunk objects are pooled, so
             // an arrow in the ground stays put rather than ride one off to elsewhere).

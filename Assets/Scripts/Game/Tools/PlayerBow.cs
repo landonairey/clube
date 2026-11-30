@@ -112,14 +112,24 @@ namespace Clube.Game
             }
         }
 
+        /// <summary>
+        /// Looses the held bow as if drawn for <paramref name="heldSeconds"/> (what letting go of Attack does): the best
+        /// arrow carried flies along the view. Returns the arrow in flight, or null with no bow or no arrows.
+        /// </summary>
+        public ArrowFlight Shoot(float heldSeconds)
+        {
+            BowDefinition bow = Bow;
+            return bow != null && inventory != null ? Loose(bow, heldSeconds) : null;
+        }
+
         // Looses the best arrow carried: spent from the inventory, flying along the aim strayed by the draw's spread.
-        private void Loose(BowDefinition bow, float held)
+        private ArrowFlight Loose(BowDefinition bow, float held)
         {
             Inventory carried = inventory.Inventory;
             int slot = ArcheryShot.BestArrowSlot(carried);
             if (slot < 0)
             {
-                return;
+                return null;
             }
             var arrow = (ArrowDefinition)carried[slot].Item;
             carried.RemoveAt(slot, 1);
@@ -139,6 +149,7 @@ namespace Clube.Game
                 sounds.Play(sounds.ArrowFlight, flight.AddSource(), 0.7f);
             }
             Loosed?.Invoke(arrow);
+            return flight;
         }
 
         private void OnArrowHitAnimal(bool killed)
