@@ -50,7 +50,8 @@ Core/
   Materials/     VoxelMaterial, MaterialRegistry (M9), TerrainLayers, MaterialCensus, MineralNotes (GL73)
   Items/         ItemDefinition (O6), ToolDefinition (GL1), Inventory + ItemStack (GL6), Composition (GL32),
                  ToolRepair (mending with ingots, GL286), TorchDefinition (GL287), BowDefinition + ArrowDefinition
-                 (a bow is a tool with range and arrow speed, an arrow a shaft, tip and damage; rows in ArcheryTuning, GL904)
+                 (a bow is a tool with range and arrow speed, an arrow a shaft, tip and damage; rows in ArcheryTuning, GL904),
+                 WeaponFacts (GL916), SpearThrust (GL917)
   Crafting/      Recipe, CraftingStation (GL8; fixed batches GL61, fuel GL35; strike power and upgrade slot GL699/GL703; ingot-form alloy variants GL700, wood swap variants GL813; group inputs, `ItemAmount.Group`, GL903), StationUpgrade
   Economy/       Wallet, PriceList (GL12, GL13), ShopSpecialty (what a town shop buys, sells and teaches; its prices come
                  from the one PriceList, GL401), ShopHours (a keeper's day: counter, chores, sleep, GL404-GL406)
@@ -923,7 +924,11 @@ Data and decisions are Core (`Core/Fauna/`), bodies are Game (`Game/Fauna/`):
   rules with no scene (draw share, spread, launch speed, the bow's pull from its range, the 50% return)
   are `ArcheryShot` in Core/Items, tested on their own. The bow is drawn only when the two hands hold a pair (GL907):
   `BowPairing` (Core/Items) says what pairs, which slot the other hand switches to when one lands on half a pair
-  (`Hotbar.PairHands`, on selection changes only), and which hint to show.
+  (`Hotbar.PairHands`, on selection changes only), and which hint to show. Each shot wears the bow
+  (GL916; `ToolDefinition.HitsAtQuality`, which a bow caps at its wood's shots), and `WeaponFacts` (Core/Items) is
+  what the item details say about weapons.
+- The held view's swings are keyframes in `HeldToolView`, except the spear's thrust (GL917): `SpearThrust`
+  (Core/Items) poses it along the aim, with the spear a child of the arm so only the spear turns.
 
 ### Tool models and dropped items (GL609-GL611)
 
