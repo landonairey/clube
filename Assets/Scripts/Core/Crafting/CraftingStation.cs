@@ -296,6 +296,18 @@ namespace Clube.Core
 
         private bool HasFuel => Fuel != null && !Fuel[0].IsEmpty;
 
+        /// <summary>True when the recipe can be made here: unlocked for the <see cref="Learner"/>, or crafting is free (GL918).</summary>
+        public bool IsUnlocked(Recipe recipe)
+        {
+            return CraftingCheats.Free || recipe.IsUnlockedFor(Learner);
+        }
+
+        /// <summary>True when lists show the recipe (<see cref="Recipe.IsInSightFor"/>); every one while crafting is free (GL918).</summary>
+        public bool IsInSight(Recipe recipe)
+        {
+            return CraftingCheats.Free || recipe.IsInSightFor(Learner);
+        }
+
         /// <summary>
         /// Loads one of another inventory's stacks (the player's): fuel goes into the
         /// <see cref="Fuel"/> slot unless a recipe here uses it, everything else into
@@ -430,7 +442,7 @@ namespace Clube.Core
             // A chosen recipe is the only one that starts; others sharing its inputs wait (ML1).
             if (Chosen != null)
             {
-                if (Chosen.Work == work && Chosen.IsUnlockedFor(Learner) && Chosen.HasInputs(Input) && OutputFits(Chosen))
+                if (Chosen.Work == work && IsUnlocked(Chosen) && Chosen.HasInputs(Input) && OutputFits(Chosen))
                 {
                     return Chosen;
                 }
@@ -442,7 +454,7 @@ namespace Clube.Core
                     return null;
                 }
             }
-            return Best(recipe => recipe.Work == work && recipe.IsUnlockedFor(Learner) && recipe.HasInputs(Input) && OutputFits(recipe));
+            return Best(recipe => recipe.Work == work && IsUnlocked(recipe) && recipe.HasInputs(Input) && OutputFits(recipe));
         }
 
         // Of the recipes that pass, the one that uses the most of what's loaded (GL81): the most
@@ -478,28 +490,35 @@ namespace Clube.Core
         /// <summary>
         /// What the station is about to make (GL58): the recipe under way, else the one the player
         /// picked, else the unlocked one that uses the most of what's loaded (GL81), whether or not its result
-        /// fits yet. Null when nothing is loaded for any recipe.
+        /// fits yet. Null when nothing is loaded for any recipe. While crafting is free, only the picked one (GL918).
         /// </summary>
         public Recipe Upcoming
         {
             get
             {
+                if (CraftingCheats.Free)
+                {
+                    return Chosen;
+                }
                 if (Active != null)
                 {
                     return Active;
                 }
                 if (Chosen != null && (Chosen.Work != RecipeWork.Time || Chosen.HasInputs(Input) || !HoldsAnyOther(Chosen)))
                 {
-                    return Chosen.IsUnlockedFor(Learner) ? Chosen : null;
+                    return IsUnlocked(Chosen) ? Chosen : null;
                 }
-                return Best(recipe => recipe.IsUnlockedFor(Learner) && recipe.HasInputs(Input));
+                return Best(recipe => IsUnlocked(recipe) && recipe.HasInputs(Input));
             }
         }
 
-        /// <summary>Lets time pass: burns fuel, and starts and works time recipes, as many as the time covers.</summary>
+        /// <summary>
+        /// Lets time pass: burns fuel, and starts and works time recipes, as many as the time covers. While crafting is
+        /// free (GL918) nothing is worked, so nothing loaded is used up; a fire already lit still burns down.
+        /// </summary>
         public void Tick(float seconds)
         {
-            while (seconds > 0f)
+            while (seconds > 0f && !CraftingCheats.Free)
             {
                 if (Active == null && !TryStart(RecipeWork.Time))
                 {
@@ -537,9 +556,16 @@ namespace Clube.Core
             }
         }
 
-        /// <summary>One strike: starts a strike recipe if none is under way, then works it. False when there was nothing to strike.</summary>
+        /// <summary>
+        /// One strike: starts a strike recipe if none is under way, then works it. While crafting is free (GL918) it makes
+        /// the picked recipe's batch at once, time recipes too. False when there was nothing to strike.
+        /// </summary>
         public bool Strike()
         {
+            if (CraftingCheats.Free)
+            {
+                return MakeFree();
+            }
             if (Active == null && !TryStart(RecipeWork.Strikes))
             {
                 return false;
@@ -549,6 +575,23 @@ namespace Clube.Core
                 return false;
             }
             Work(StrikePower(Active));
+            return true;
+        }
+
+        // GL918: the picked recipe's whole batch, as from top-quality inputs. Inputs and fuel stay as they are, and any work
+        // under way is dropped so it can't use them up later.
+        private bool MakeFree()
+        {
+            Recipe made = Chosen;
+            if (made == null || !OutputFits(made))
+            {
+                return false;
+            }
+            Active = null;
+            done = 0f;
+            Output.Add(made.Output.Item, made.Output.Count, quality: 1f, anyQuality: BlendsInOutput(made.Output.Item));
+            Completed?.Invoke(made);
+            Changed?.Invoke();
             return true;
         }
 
@@ -637,6 +680,10 @@ namespace Clube.Core
         /// </summary>
         public float YieldOf(Recipe recipe)
         {
+            if (CraftingCheats.Free)
+            {
+                return 1f;
+            }
             float yield = Math.Max(0f, Quality);
             if (recipe != null && recipe.Extracts != null)
             {
@@ -666,6 +713,10 @@ namespace Clube.Core
         /// </summary>
         public float ResultQuality(Recipe recipe)
         {
+            if (CraftingCheats.Free)
+            {
+                return 1f;
+            }
             if (recipe.KeepsWear)
             {
                 // The same thing changed, not made (item 14: a bucket of salt water boiled fresh): as good as it was.
@@ -779,6 +830,11 @@ namespace Clube.Core
         /// </summary>
         private Composition MadeOf(Recipe recipe)
         {
+            if (CraftingCheats.Free)
+            {
+                // As from pure inputs (GL918): no record of a mix, which reads as full quality.
+                return null;
+            }
             ItemDefinition item = recipe.Output.Item;
             if (item is PlaceableDefinition { DropsMix: false })
             {
@@ -846,7 +902,7 @@ namespace Clube.Core
         {
             // Other inputs swapped in for the picked recipe's (chalcopyrite for cassiterite, GL142): let what's
             // loaded pick the recipe again.
-            if (chosen != null && !HoldsAnyOf(chosen) && HoldsAnything())
+            if (!CraftingCheats.Free && chosen != null && !HoldsAnyOf(chosen) && HoldsAnything())
             {
                 chosen = null;
             }

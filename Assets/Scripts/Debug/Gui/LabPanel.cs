@@ -196,6 +196,12 @@ namespace Clube.Debug
             cheats.GameInput.Resume();
         }
 
+        // A cheat doesn't outlive the scene whose panel switches it (GL918).
+        private void OnDestroy()
+        {
+            CraftingCheats.Free = false;
+        }
+
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;

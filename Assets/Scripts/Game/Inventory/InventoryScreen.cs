@@ -245,7 +245,6 @@ namespace Clube.Game
 
             equipment ??= new EquipmentPanelGui();
             list.Equipped = inventory.IsEquippedSlot;
-            list.HoverTooltips = false;
             ListResult picked = list.Draw(listArea, items);
             InventoryDragResult fromHand = equipment.Draw(equipmentArea, inventory, hotbar);
             bool dragging = list.IsDragging || equipment.IsDragging;

@@ -6,7 +6,8 @@ namespace Clube.Debug
 {
     /// <summary>
     /// The Cheats section of the lab panel (GL43): coins at a click, any item from the
-    /// <see cref="ItemCatalog"/> in any amount, a test ground of every material (<see cref="DebugMaterialChunk"/>,
+    /// <see cref="ItemCatalog"/> in any amount (<see cref="ItemLookupControls"/>), free crafting
+    /// (<see cref="CraftingCheats"/>, GL918), a test ground of every material (<see cref="DebugMaterialChunk"/>,
     /// GL89), and a command line for <see cref="CheatCommands"/>.
     /// Works in Play mode, on the player's inventory and wallet.
     /// </summary>
@@ -17,12 +18,15 @@ namespace Clube.Debug
         /// <summary>What the section remembers between frames: the picked item, the command being typed, the last result.</summary>
         public sealed class State
         {
-            public int Item;
+            public readonly ItemLookupControls.State Lookup = new ItemLookupControls.State();
             public string Command = "";
             public string Result = CheatCommands.Help;
 
-            /// <summary>True while the command line has the keyboard (GL661): the panel then switches the game's input off.</summary>
-            public bool Typing;
+            /// <summary>True while the command line has the keyboard.</summary>
+            public bool TypingCommand;
+
+            /// <summary>True while a text field here has the keyboard (GL661): the panel then switches the game's input off.</summary>
+            public bool Typing => TypingCommand || Lookup.Typing;
 
             /// <summary>The game's input actions, switched off while typing.</summary>
             public readonly PausedInput GameInput = new PausedInput();
@@ -53,18 +57,7 @@ namespace Clube.Debug
 
             if (catalog != null && catalog.Items.Count > 0)
             {
-                state.Item = (state.Item % catalog.Items.Count + catalog.Items.Count) % catalog.Items.Count;
-                ItemDefinition item = catalog.Items[state.Item];
-                string name = item != null ? item.DisplayName : "(missing)";
-                switch (frame.ButtonRow("◄", name, "►"))
-                {
-                    case 0:
-                        state.Item--;
-                        break;
-                    case 2:
-                        state.Item++;
-                        break;
-                }
+                ItemDefinition item = ItemLookupControls.Draw(frame, catalog, state.Lookup);
                 int stack = item != null ? item.MaxStack : 1;
                 switch (frame.ButtonRow("Give 1", "Give 10", "Give 100", $"Give {stack}"))
                 {
@@ -85,6 +78,15 @@ namespace Clube.Debug
             else
             {
                 GUILayout.Label("No item catalog assigned to the lab panel.", frame.Hint);
+            }
+
+            // Free crafting at every station (GL918).
+            if (frame.ButtonRow(CraftingCheats.Free ? "Free crafting: on" : "Free crafting: off") == 0)
+            {
+                CraftingCheats.Free = !CraftingCheats.Free;
+                state.Result = CraftingCheats.Free
+                    ? "Free crafting on: at a station pick a recipe, then Strike"
+                    : "Free crafting off";
             }
 
             // A test ground with a pile of every material (GL89).
@@ -111,7 +113,7 @@ namespace Clube.Debug
             state.Command = GUILayout.TextField(state.Command ?? "", GUILayout.ExpandWidth(true));
             if (Event.current.type == EventType.Repaint)
             {
-                state.Typing = GUI.GetNameOfFocusedControl() == CommandControl;
+                state.TypingCommand = GUI.GetNameOfFocusedControl() == CommandControl;
             }
             bool run = GUILayout.Button("Run", frame.Button, GUILayout.Width(52f));
             GUILayout.EndHorizontal();

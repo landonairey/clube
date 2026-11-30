@@ -38,7 +38,8 @@ namespace Clube.Game
     /// A list inventory (prototype, in the style of a role-playing game's inventory): one line per stack with its icon, name,
     /// value, quality and amount under column headers that sort it (click again to turn the order round). Stacks of one item
     /// gather into a collection (<see cref="InventoryListing"/>) whose arrow opens it; the wheel scrolls, and a scroll bar shows
-    /// when the list is longer than the panel. A click selects a row and goes back to the screen, as does a right click; a row
+    /// when the list is longer than the panel. A hovered row's stack is described beside the mouse once the screen calls
+    /// <see cref="InventoryGridGui.DrawTooltip"/> (GL921). A click selects a row and goes back to the screen, as does a right click; a row
     /// dragged onto another stack of its item joins it, and one let go off the list goes back to the screen to place.
     /// </summary>
     public sealed class InventoryListGui
@@ -85,9 +86,6 @@ namespace Clube.Game
 
         /// <summary>The Val column for a slot; null reads the merchant's price (<see cref="ListColumns.ValueOf"/>).</summary>
         public Func<int, float> Value { get; set; }
-
-        /// <summary>Rows show their description beside the mouse (<see cref="InventoryGridGui.DrawTooltip"/>).</summary>
-        public bool HoverTooltips { get; set; } = true;
 
         /// <summary>A row is being dragged.</summary>
         public bool IsDragging => dragging && pressedSlot >= 0;
@@ -175,7 +173,7 @@ namespace Clube.Game
             GUI.EndScrollView();
 
             DrawTypeMenu();
-            if (hoverIndex >= 0 && hoverIndex < rows.Count && HoverTooltips && !IsDragging && !typeMenuOpen)
+            if (hoverIndex >= 0 && hoverIndex < rows.Count &&!IsDragging && !typeMenuOpen)
             {
                 InventoryGridGui.Hover(items[rows[hoverIndex].Slot]);
             }
