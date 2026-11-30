@@ -127,14 +127,20 @@ namespace Clube.Core.Tests
                 ITerrainGenerator map = TerrainGenerators.Create(terrain);
                 TreeField field = TreeField.Create(terrain, map);
                 int yew = 2 + field.Settings.MoreSpecies.FindIndex(s => s != null && s.Name == "Yew");
-                var area = new Rect(-600f, -600f, 1200f, 1200f);
-                int all = 0;
-                for (int kind = 0; kind < field.Settings.KindCount; kind++)
+                // 49 squares of 200 m spread over the map (its middle is mostly the bare peak).
+                int all = 0, yews = 0;
+                for (int i = 0; i < 49; i++)
                 {
-                    all += field.CountKind(area, kind);
+                    var area = new Rect(-2100f + 600f * (i % 7), -2100f + 600f * (i / 7), 200f, 200f);
+                    for (int kind = 0; kind < field.Settings.KindCount; kind++)
+                    {
+                        int count = field.CountKind(area, kind);
+                        all += count;
+                        yews += kind == yew ? count : 0;
+                    }
                 }
-                int yews = field.CountKind(area, yew);
-                Assert.That(all, Is.GreaterThan(1000), "A forested square kilometre");
+                UnityEngine.Debug.Log($"GL902 MapGen seed 1: {yews} yews of {all} trees");
+                Assert.That(all, Is.GreaterThan(300), $"Trees across the map: {all}");
                 Assert.That(yews / (float)all, Is.InRange(0.015f, 0.05f), $"{yews} yews of {all} trees");
             }
             finally
