@@ -1,0 +1,4 @@
+# 2026-11-30 clube backlog, part c (feature request in chat)
+Items in the user's own words, one per line.
+1. Add Flint to the game as well. This new hard stone material type can be made into Flint Hand Axe, Flint Axe, and Flint Arrows. It's better than Bone for these items. It can be found in pockets within Limestone. It can also pop up and stand alone loose pieces in river beds in place of the loose stone (replacing roughly 5% of the stones that generate in rivers). It's more valuable than Bone. This has a bluish gray color with waxy luster
+2. Confirmation of material, Flint is it's own material type that takes up marching voxels. It appears in small clusters within Limestone layers. When mining through that terrain you should visually see Flint separately from Limestone in the terrain. When generated as loose pieces in a river you can hand collect those just like the stone pieces (as long as you own the parcel)
