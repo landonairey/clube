@@ -333,7 +333,7 @@ namespace Clube.Game
             int shown = 0;
             foreach (Recipe recipe in SortedRecipes(station))
             {
-                if (recipe.IsInSightFor(station.Learner))
+                if (station.IsInSight(recipe))
                 {
                     shown++;
                     // The chosen recipe's row of woods (item 11) takes a row of its own.
@@ -349,13 +349,13 @@ namespace Clube.Game
             float y = 0f;
             foreach (Recipe recipe in SortedRecipes(station))
             {
-                if (!recipe.IsInSightFor(station.Learner))
+                if (!station.IsInSight(recipe))
                 {
                     continue;
                 }
                 var row = new Rect(0f, y, view.width, rowHeight - 2f);
                 string name = ListName(station, recipe);
-                if (!recipe.IsUnlockedFor(station.Learner))
+                if (!station.IsUnlocked(recipe))
                 {
                     // Locked (GL48, GL450): a lock, greyed, with the level it needs.
                     GUI.DrawTexture(new Rect(row.x + 4f, row.y + 4f, row.height - 8f, row.height - 8f), LockIcon, ScaleMode.ScaleToFit);
@@ -412,7 +412,11 @@ namespace Clube.Game
                 {
                     station.Output.MoveTo(0, items, keepApart: true);
                 }
-                station.LoadFor(recipe, items);
+                // Free crafting (GL918) needs nothing loaded.
+                if (!CraftingCheats.Free)
+                {
+                    station.LoadFor(recipe, items);
+                }
             }
         }
 
@@ -435,6 +439,10 @@ namespace Clube.Game
             // What it takes and, for the loaded ore, what it yields (GL127, GL128).
             string yield = YieldNote(station);
             string detail = shown != null ? Describe(shown) + (yield != null ? "   " + yield : "") : "Or load what you have: the station makes what it can.";
+            if (CraftingCheats.Free)
+            {
+                detail = shown != null ? $"Free crafting: a strike makes {shown.Output.Count} at top quality, using nothing up." : "Free crafting: pick a recipe, then strike.";
+            }
             JournalBook.FitLabel(new Rect(x, y, area.width, 32f), detail, detailStyle);
             y += 34f;
 
@@ -445,7 +453,7 @@ namespace Clube.Game
             upgradeSlot = Rect.zero;
             StationRow(new Vector2(x, y), station.Input, inputDrag, items);
             InventoryGridGui.PullHalf(station.Input, items, true);
-            string missing = shown != null && station.Chosen == shown ? DrawMissing(new Vector2(x, y), station, shown) : null;
+            string missing = !CraftingCheats.Free && shown != null && station.Chosen == shown ? DrawMissing(new Vector2(x, y), station, shown) : null;
             float workX = x + station.Input.SlotCount * (slot + gap) + 8f;
             float workWidth = Mathf.Max(80f, area.xMax - workX - slot - 8f);
             DrawWork(new Rect(workX, y, workWidth, slot), station);
@@ -597,7 +605,7 @@ namespace Clube.Game
             }
             foreach (Recipe other in station.ListedRecipes())
             {
-                if (other != recipe && other.Output.Item == recipe.Output.Item && other.IsInSightFor(station.Learner))
+                if (other != recipe && other.Output.Item == recipe.Output.Item && station.IsInSight(other))
                 {
                     string from = recipe.Inputs.Count > 0 ? recipe.Inputs[0].DisplayName : "";
                     return from.Length > 0 ? $"{name} ({from})" : name;
@@ -788,6 +796,15 @@ namespace Clube.Game
         // The smelting bar, or the anvil's Strike button, between input and output.
         private static void DrawWork(Rect area, CraftingStation station)
         {
+            // Free crafting (GL918): a Strike button for whatever is picked, time recipes too.
+            if (CraftingCheats.Free && station.Chosen != null)
+            {
+                if (GameUi.Button(new Rect(area.x, area.y + 8f, area.width, area.height - 16f), "Strike"))
+                {
+                    station.Strike();
+                }
+                return;
+            }
             // The flat rock mends a tool with its ingot (GL360): a tool and its repair item in the inputs.
             if (station.Kind == StationKind.FlatRock && ToolRepair.FindPair(station.Input, out int toolSlot, out int itemSlot))
             {
@@ -855,7 +872,9 @@ namespace Clube.Game
         private static string Blocked(CraftingStation station)
         {
             Recipe next = station.Upcoming;
-            if (next == null || station.IsBusy || !next.HasInputs(station.Input) || station.OutputFits(next))
+            // Free crafting (GL918) takes no inputs and drops work under way, so only a full output holds it back.
+            bool waits = !CraftingCheats.Free && next != null && (station.IsBusy || !next.HasInputs(station.Input));
+            if (next == null || waits || station.OutputFits(next))
             {
                 return null;
             }

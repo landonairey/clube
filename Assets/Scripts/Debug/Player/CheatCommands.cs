@@ -183,7 +183,8 @@ namespace Clube.Debug
             {
                 return "Nothing to give";
             }
-            int left = inventory.Inventory.Add(item, count);
+            // At the quality it is gathered at (GL914: a Common stick is a poor one), as if found.
+            int left = inventory.Inventory.Add(item, count, quality: item.GatheredQuality);
             int given = count - left;
             return left == 0 ? $"+{given} {item.DisplayName}" : $"+{given} {item.DisplayName}; {left} didn't fit";
         }
