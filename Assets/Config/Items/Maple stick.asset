@@ -15,7 +15,7 @@ MonoBehaviour:
   itemType: 2
   id: maple-stick
   displayName: Maple stick
-  icon: {fileID: 0}
+  icon: {fileID: 2800000, guid: e7c0e258406ef9645946e5e9e6af29e6, type: 3}
   iconShape: 13
   iconTint: {r: 0.7, g: 0.38, b: 0.24, a: 1}
   iconTextureZoom: 1
@@ -34,3 +34,5 @@ MonoBehaviour:
     Station: 4
     StrikePower: 1
   dropForm: 0
+  wornOn: 0
+  outfitPoints: 0

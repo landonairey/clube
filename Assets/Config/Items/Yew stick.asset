@@ -15,7 +15,7 @@ MonoBehaviour:
   itemType: 2
   id: yew-stick
   displayName: Yew stick
-  icon: {fileID: 0}
+  icon: {fileID: 2800000, guid: e774e3c565a19cf42ae63bdb600124b0, type: 3}
   iconShape: 13
   iconTint: {r: 0.74, g: 0.7, b: 0.36, a: 1}
   iconTextureZoom: 1
@@ -34,3 +34,5 @@ MonoBehaviour:
     Station: 4
     StrikePower: 1
   dropForm: 0
+  wornOn: 0
+  outfitPoints: 0
