@@ -6563,6 +6563,7 @@ MonoBehaviour:
   slideDrag: 3
   maxSlideDistance: 8
   steepestSlideRise: 0.2
+  slideTopSpeed: 2.5
   swimSpeed: 2.2
   swimRise: 2.4
   swimAcceleration: 6
@@ -7228,6 +7229,44 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4512a31267eaa024db562af6528a2dfd, type: 2}
   - {fileID: 11400000, guid: e1476a965d0fed9429a617daafe4a886, type: 2}
   - {fileID: 11400000, guid: 551294c8825f29647a66f82d6d09346c, type: 2}
+  - {fileID: 11400000, guid: 63dd2767a68222440a55a2b4db05d78b, type: 2}
+  - {fileID: 11400000, guid: aa3f4e5562f2f7a4dbdbde3a8f1c343a, type: 2}
+  - {fileID: 11400000, guid: 296425c8367f5f5439184ae37092b596, type: 2}
+  - {fileID: 11400000, guid: 2e75d70648e387f43ba3d673b24c0614, type: 2}
+  - {fileID: 11400000, guid: 8015b7b211038fa4d8a8aabdcd4781f5, type: 2}
+  - {fileID: 11400000, guid: 3e76b3d30c98b0c42b77f73258ff6d78, type: 2}
+  - {fileID: 11400000, guid: 37ccb270b124f564caff08bee09aa357, type: 2}
+  - {fileID: 11400000, guid: 9ec5769ca75ac1f48b8d0ca312363220, type: 2}
+  - {fileID: 11400000, guid: a573b72294047c14f908f018a078eb9e, type: 2}
+  - {fileID: 11400000, guid: 1bb4f071c1410304fb4b9b17d398f5c6, type: 2}
+  - {fileID: 11400000, guid: 464d81658d7a6644aa4dbb19f3766b9e, type: 2}
+  - {fileID: 11400000, guid: 75cbac0c90d24cf48b2f0aeba381fd88, type: 2}
+  - {fileID: 11400000, guid: 0eaaf8604ace783499202a1ede4cad7f, type: 2}
+  - {fileID: 11400000, guid: d453539264e4b6747a98c7d076fa79bf, type: 2}
+  - {fileID: 11400000, guid: b68a4395ae7b215409937c0d29620985, type: 2}
+  - {fileID: 11400000, guid: 9a038bb47fd78044b9f6e47d76fefed2, type: 2}
+  - {fileID: 11400000, guid: 29adb3453179e9f41b71aa8f9a613e69, type: 2}
+  - {fileID: 11400000, guid: e508c759091f0514f85c4bcb4e063005, type: 2}
+  - {fileID: 11400000, guid: 7f47e46010eae744386de87bd1afa59f, type: 2}
+  - {fileID: 11400000, guid: 0578297d1d64bc240bc61530e3af73ea, type: 2}
+  - {fileID: 11400000, guid: cfbbec92baa2afb488553ee8fda7de7e, type: 2}
+  - {fileID: 11400000, guid: 3fd192c0e6e17f449ab4be645b064307, type: 2}
+  - {fileID: 11400000, guid: 7cf90c26e21b8b54dad5d4f5063fe862, type: 2}
+  - {fileID: 11400000, guid: 9fb7f4fae1aece946a13059b37a573a3, type: 2}
+  - {fileID: 11400000, guid: ded43f13b9f60b340a2749446d813c21, type: 2}
+  - {fileID: 11400000, guid: 1f13d3fa2246d7c41bfdef6e259f72dd, type: 2}
+  - {fileID: 11400000, guid: ed667dd1501c80049a8dba55af25a746, type: 2}
+  - {fileID: 11400000, guid: 89a80fa1c88ab5141ab4d736f521efcf, type: 2}
+  - {fileID: 11400000, guid: cd1b264649fa74d4a970a5ceb0de271d, type: 2}
+  - {fileID: 11400000, guid: 0e9a3a22f7ca9b441a1ed22a46be2eb2, type: 2}
+  - {fileID: 11400000, guid: fad2188b8c3116b4896f08e7d9cc0185, type: 2}
+  - {fileID: 11400000, guid: 6f0c09732b162e94f829a28c6a13a83d, type: 2}
+  - {fileID: 11400000, guid: 858243e25aa5d394eb4743d2beed26b5, type: 2}
+  - {fileID: 11400000, guid: 91e97d390cb90b64d9725dc8456d1759, type: 2}
+  - {fileID: 11400000, guid: 0d36eb118a2bb374a8a0647fd363083a, type: 2}
+  - {fileID: 11400000, guid: 77d349e4ac494b143a5dea6c5e689af6, type: 2}
+  - {fileID: 11400000, guid: 1d7d7de48ec73af45b00b14f3688caae, type: 2}
+  - {fileID: 11400000, guid: bb48789a715799a458eb43b4787eea2b, type: 2}
 --- !u!114 &1697135589
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7294,8 +7333,6 @@ MonoBehaviour:
   loosePieceSize: 3
   stone: {fileID: 11400000, guid: 2c26c5c4f4a60ca449a71671d88094ad, type: 2}
   handAxe: {fileID: 11400000, guid: a56a1ea3071fb444faf3aa4d3fba77a8, type: 2}
-  bone: {fileID: 11400000, guid: 36f13f2b96d44752a41d55a0676b7158, type: 2}
-  boneHandAxe: {fileID: 11400000, guid: 1608d7cd1b7b4d6aa9b2c5a00c46f57e, type: 2}
   handAxeExperience: 5
   handAxeDurabilityByGrade:
   - 0.6
@@ -7303,6 +7340,9 @@ MonoBehaviour:
   - 0.8
   - 0.9
   - 1
+  bone: {fileID: 11400000, guid: 36f13f2b96d44752a41d55a0676b7158, type: 2}
+  boneHandAxe: {fileID: 11400000, guid: 1608d7cd1b7b4d6aa9b2c5a00c46f57e, type: 2}
+  boneHandAxeDurability: 0.7
   crushes:
   - Raw: {fileID: 11400000, guid: abc86bcbe8361da41bd3f644418bc0a3, type: 2}
     Crushed: {fileID: 11400000, guid: ed8c8b48636509843aaf87e527e02009, type: 2}
@@ -7323,6 +7363,7 @@ MonoBehaviour:
   crushLevel: 2
   crushExperience: 0.1
   secondsPerVolume: 0.25
+  crushSeconds: 0.6
   refineVolume: 1
   refineExperience: 0.1
   refineProspectingExperience: 0.1

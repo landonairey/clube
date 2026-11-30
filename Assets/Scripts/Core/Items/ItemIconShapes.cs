@@ -22,7 +22,7 @@ namespace Clube.Core
             {
                 return item.IconShape;
             }
-            if (item is ToolDefinition || item is TorchDefinition || item is BucketDefinition || item is PlaceableDefinition)
+            if (item is ToolDefinition || item is ArrowDefinition || item is TorchDefinition || item is BucketDefinition || item is PlaceableDefinition)
             {
                 return ItemIconShape.Model;
             }

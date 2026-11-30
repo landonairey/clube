@@ -64,6 +64,25 @@ namespace Clube.Game
             {
                 Tool(model, tool, name);
             }
+            else if (item is ArrowDefinition arrow)
+            {
+                // GL904: a few arrows lying side by side, points to +x.
+                for (int i = 0; i < 3; i++)
+                {
+                    float z = (i - 1) * 0.025f, y = 0.008f;
+                    model.Prism(new Vector3(-0.3f, y, z), new Vector3(0.28f, y, z), 0.0065f, 0.0065f, 5, arrow.ShaftTint);
+                    model.Diamond(new Vector3(0.3f, y, z), new Vector3(0.03f, 0.004f, 0.012f), arrow.TipTint);
+                    model.Box(new Vector3(-0.25f, y, z), new Vector3(0.1f, 0.002f, 0.02f), Quaternion.identity, new Color(0.9f, 0.88f, 0.84f));
+                }
+            }
+            else if (item.IconShape == ItemIconShape.Arrowhead)
+            {
+                // GL904: a little pile of flat points.
+                for (int i = 0; i < 3; i++)
+                {
+                    model.Diamond(new Vector3((i - 1) * 0.04f, 0.006f, (i % 2) * 0.03f), new Vector3(0.012f, 0.005f, 0.025f), item.IconTint * (0.92f + i * 0.06f));
+                }
+            }
             else if (name.Contains("ingot"))
             {
                 // A trapezoid bar, wider at the base.
@@ -150,6 +169,17 @@ namespace Clube.Game
                 case HeldShape.Chisel:
                     model.Prism(new Vector3(-0.12f, 0.02f, 0f), new Vector3(0.02f, 0.02f, 0f), 0.02f, 0.02f, 6, Wood);
                     model.Box(new Vector3(0.08f, 0.012f, 0f), new Vector3(0.12f, 0.012f, 0.035f), Quaternion.identity, head);
+                    return;
+                case HeldShape.Bow:
+                    // GL904: lying flat, its limbs bowed toward -z and the string straight across.
+                    Color bowWood = ((BowDefinition)tool).WoodTint;
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float t0 = i / 6f * 2f - 1f, t1 = (i + 1) / 6f * 2f - 1f;
+                        model.Prism(new Vector3(t0 * 0.6f, y, -0.11f * t0 * t0), new Vector3(t1 * 0.6f, y, -0.11f * t1 * t1),
+                            Mathf.Lerp(0.02f, 0.009f, Mathf.Abs(t0)), Mathf.Lerp(0.02f, 0.009f, Mathf.Abs(t1)), 5, bowWood);
+                    }
+                    model.Prism(new Vector3(-0.6f, y, -0.11f), new Vector3(0.6f, y, -0.11f), 0.003f, 0.003f, 3, new Color(0.86f, 0.82f, 0.7f));
                     return;
                 case HeldShape.Spear:
                     model.Prism(new Vector3(-0.45f, y, 0f), new Vector3(0.4f, y, 0f), 0.015f, 0.014f, 5, Wood);

@@ -14,6 +14,7 @@ namespace Clube.Game
         Hammer,
         Chisel,
         Spear,
+        Bow,
     }
 
     /// <summary>
@@ -49,6 +50,10 @@ namespace Clube.Game
         /// <summary>The shape a tool is drawn as, by its name; the hand when there's none.</summary>
         public static HeldShape ShapeOf(ToolDefinition tool)
         {
+            if (tool is BowDefinition)
+            {
+                return HeldShape.Bow; // GL904: by kind, not name
+            }
             string name = tool != null ? tool.DisplayName.ToLowerInvariant() : "hand";
             if (name.Contains("hand axe"))
             {
@@ -297,6 +302,10 @@ namespace Clube.Game
                     model.Blade(new Vector3(0f, 0.125f, 0.044f), new Vector3(0f, 0.235f, 0.06f), 0.016f, 0.044f, 0.012f, 0.007f, head);
                     model.Blade(new Vector3(0f, 0.235f, 0.06f), new Vector3(0f, 0.255f, 0.063f), 0.044f, 0.046f, 0.007f, 0.0015f, head * 1.3f);
                     Notch(model, new Vector3(0.012f, 0.253f, 0.063f), new Vector3(0.005f, 0.006f, 0.004f), head);
+                    break;
+                case HeldShape.Bow:
+                    // GL904: gripped at its middle, limbs up and down, the string toward the player.
+                    ArcheryMeshes.AddBow(model, ((BowDefinition)tool).WoodTint);
                     break;
                 case HeldShape.Spear:
                     model.Surface = new Vector2(LowPolyMeshBuilder.WoodSurface, 0f);

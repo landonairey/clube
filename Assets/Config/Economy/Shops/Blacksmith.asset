@@ -49,6 +49,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9a2549f6e31e233418cbffff678c20ea, type: 2}
   - {fileID: 11400000, guid: 3d69f87512eb09842b9ec73744ff5790, type: 2}
   - {fileID: 11400000, guid: 981cc1854cc996a08ab08041a7d5f449, type: 2}
+  - {fileID: 11400000, guid: 3ab466c4d7619f84ea6ae4cb8ceb8105, type: 2}
+  - {fileID: 11400000, guid: 3dc182ae3b55616459fc3b586f8b73f8, type: 2}
+  - {fileID: 11400000, guid: 0bf7ce3268bbe9c4bb99d2a39308caac, type: 2}
+  - {fileID: 11400000, guid: 430ad76cb88d2644fb2070c4b08f4f3a, type: 2}
   sells:
   - {fileID: 11400000, guid: 33028a6509cc10f4f8906fcc55fabb01, type: 2}
   - {fileID: 11400000, guid: f222312d73ba0ba46989e52f953c6890, type: 2}
@@ -72,6 +76,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9a2549f6e31e233418cbffff678c20ea, type: 2}
   - {fileID: 11400000, guid: a7da00b5e4b7de14693dc2f5a9e24e58, type: 2}
   sellMarkup: 1.5
+  sellsBasics: 0
   trains: 0500000004000000
   coinsPerExperience: 1
   displayed:
