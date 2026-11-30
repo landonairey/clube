@@ -68,6 +68,9 @@ namespace Clube.Game
         private static readonly Quaternion ToolView = Quaternion.Euler(6f, 0f, 0f);
         private static readonly Quaternion ToolTurn = Quaternion.Euler(0f, 0f, -42f);
 
+        // A long thing shown whole (a bow, an arrow): stood on the diagonal, top to the upper right.
+        private static readonly Quaternion LongItemTurn = Quaternion.Euler(0f, 0f, -45f);
+
         // A tool is framed on its head and the upper part of its handle.
         private const float ToolKeep = 0.62f;
 
@@ -119,9 +122,21 @@ namespace Clube.Game
                 mesh = HeldToolMeshes.BuildBucket(withHand: false);
                 return new ItemIconModel(mesh, null, null, Color.white, Quaternion.identity, IconFraming.ThreeQuarter);
             }
+            else if (item is ArrowDefinition arrow)
+            {
+                // GL904: the whole arrow across the slot, point up to the right.
+                var model = new LowPolyMeshBuilder();
+                ArcheryMeshes.AddArrow(model, arrow.ShaftTint, arrow.TipTint, arrow.IsPlain);
+                return new ItemIconModel(model.Make("Arrow"), null, null, Color.white, LongItemTurn, ToolView, keep: 1f);
+            }
             else if (item is ToolDefinition tool && HeldToolMeshes.ShapeOf(tool) != HeldShape.Hand)
             {
                 mesh = HeldToolMeshes.Build(tool, withHand: false);
+                if (HeldToolMeshes.ShapeOf(tool) == HeldShape.Bow)
+                {
+                    // GL904: the whole bow on the diagonal, its belly to the camera's side.
+                    return new ItemIconModel(mesh, null, null, Color.white, LongItemTurn * Quaternion.Euler(0f, 90f, 0f), ToolView, keep: 1f);
+                }
                 if (HeldToolMeshes.ShapeOf(tool) == HeldShape.HandAxe)
                 {
                     // GL875: the whole stone, its round butt low and its point up to the right, a face to the camera.
@@ -171,6 +186,7 @@ namespace Clube.Game
                     return Quaternion.Euler(-20f, 0f, -52f);
                 case ItemIconShape.Stick:
                 case ItemIconShape.Bone:
+                case ItemIconShape.Arrowhead:
                     return Quaternion.Euler(0f, 0f, -45f);
                 case ItemIconShape.Leaves:
                     return Quaternion.Euler(-10f, 0f, -24f);
@@ -192,6 +208,7 @@ namespace Clube.Game
                 case ItemIconShape.Hide:
                 case ItemIconShape.Stick:
                 case ItemIconShape.Bone:
+                case ItemIconShape.Arrowhead:
                 case ItemIconShape.Leaves:
                 case ItemIconShape.Boards:
                     return ToolView;

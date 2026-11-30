@@ -66,5 +66,8 @@ namespace Clube.Core
 
         /// <summary>An animal bone (GL877): a pale shaft with a pair of knobs at each end, laid across the icon.</summary>
         Bone = 19,
+
+        /// <summary>A loose arrowhead (GL904): a flat, barbed point in its tint, stone, bone or metal.</summary>
+        Arrowhead = 20,
     }
 }

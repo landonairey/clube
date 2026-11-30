@@ -78,6 +78,9 @@ namespace Clube.Core
                 case ItemIconShape.Pearl:
                     Pearl(model, new Vector3(0f, 0.42f, 0f), 0.42f, tint);
                     break;
+                case ItemIconShape.Arrowhead:
+                    ArcheryMeshes.AddArrowhead(model, tint);
+                    break;
                 default:
                     return null;
             }
