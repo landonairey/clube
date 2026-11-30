@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b52a02d234816184ab26033bd6eb47c4, type: 3}
+  m_Name: Yew boards
+  m_EditorClassIdentifier: Clube.Core::Clube.Core.ItemDefinition
+  itemType: 2
+  id: yew-boards
+  displayName: Yew boards
+  icon: {fileID: 2800000, guid: d9eed67616fa2fe45b04b241e2770e5e, type: 3}
+  iconShape: 7
+  iconTint: {r: 0.6, g: 0.56, b: 0.3, a: 1}
+  iconTextureZoom: 1
+  iconVividness: 0
+  maxStack: 256
+  unitVolume: 1
+  burnSeconds: 20
+  fuelQuality: 0.85
+  purityAs: {fileID: 0}
+  hidesContents: 0
+  qualityAsGrade: 0
+  contentsAs: {fileID: 0}
+  namedByMaterial: 0
+  ingotForm: {fileID: 0}
+  upgrade:
+    Station: 4
+    StrikePower: 1
+  dropForm: 0
+  wornOn: 0
+  outfitPoints: 0

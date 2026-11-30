@@ -113,6 +113,10 @@ MonoBehaviour:
     Coins: 7
     Units: 1
     ByVolume: 1
+  - Item: {fileID: 11400000, guid: 3519dfd71cfb483ab6b2a12f1c38760f, type: 2}
+    Coins: 14
+    Units: 1
+    ByVolume: 1
   - Item: {fileID: 11400000, guid: e6ec90f8b46ea6747b89bbc179234604, type: 2}
     Coins: 5
     Units: 10
@@ -263,6 +267,10 @@ MonoBehaviour:
     ByVolume: 0
   - Item: {fileID: 11400000, guid: da0b784ad94952d4599252d63b6e3eae, type: 2}
     Coins: 12
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: f5b35346d9894e9c94c3ec0315025c78, type: 2}
+    Coins: 16
     Units: 1
     ByVolume: 0
   - Item: {fileID: 11400000, guid: 011ed6e4efc6c064b983444f38ccf7a8, type: 2}
