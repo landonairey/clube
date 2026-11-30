@@ -146,6 +146,11 @@ namespace Clube.Debug.Editor
                 { "stump twine", (new Color(0.4f, 0.31f, 0.22f), new Color(0.52f, 0.42f, 0.31f), null, Wear.Rope) },
                 { "boulder crack", (StoneBase, StoneMix, null, Wear.Hairline) },
                 { "worked stone", (new Color(0.5f, 0.5f, 0.52f), new Color(0.65f, 0.65f, 0.67f), null, Wear.Whole) },
+                // Yew (GL902): olive bark ("a yellow, greenish, brownish color"), dense dark-green needles, and olive boards.
+                // Added last, so no seed moves.
+                { "yew wood", (new Color(0.4f, 0.37f, 0.18f), new Color(0.53f, 0.5f, 0.27f), null, Wear.Bark) },
+                { "yew needles", (new Color(0.05f, 0.16f, 0.07f), new Color(0.11f, 0.24f, 0.11f), null, Wear.Leaves) },
+                { "yew boards", (new Color(0.58f, 0.54f, 0.28f), new Color(0.66f, 0.62f, 0.35f), null, Wear.Planks) },
             };
 
         [MenuItem("Clube/Materials/Build texture array")]

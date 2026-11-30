@@ -222,6 +222,18 @@ MonoBehaviour:
         coldFrom: {x: 12, y: 4}
         distantBark: {r: 0.33, g: 0.24, b: 0.17, a: 1}
         distantLeaves: {r: 0.12, g: 0.27, b: 0.15, a: 1}
+      - name: Yew
+        form: 0
+        wood: {fileID: 11400000, guid: b4b64f57b56449b493038917911349c4, type: 2}
+        leaves: {fileID: 11400000, guid: 94fcebfae78a457f82e97188986b7499, type: 2}
+        stump: {fileID: 11400000, guid: 0b5e211a7d6249b9a24b518ce168b9ac, type: 2}
+        height: {x: 8, y: 18}
+        trunkRadius: 0.5
+        share: 0.03
+        coldShare: 0.03
+        coldFrom: {x: 0, y: 0}
+        distantBark: {r: 0.4, g: 0.37, b: 0.19, a: 1}
+        distantLeaves: {r: 0.07, g: 0.2, b: 0.09, a: 1}
       stumpHeight: 0.75
     startArea:
       enabled: 1

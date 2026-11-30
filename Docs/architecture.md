@@ -255,7 +255,7 @@ flowchart LR
   a tall tree is tall rather than a blown-up copy, and `MaxSpread` (what chunks gather trees by)
   stays near what it was.
 - **Kinds of tree** (GL721): kind 0 is birch and kind 1 maple (`TreeGeneration`'s own fields, which
-  the saved configs name); kinds 2 on are `TreeSpecies` rows (`MoreSpecies`: pine), each with its
+  the saved configs name); kinds 2 on are `TreeSpecies` rows (`MoreSpecies`: pine, yew), each with its
   form (`TreeForm.Broadleaf`, or `Conifer`: `TreeShape.BuildConifer`'s narrow cone), materials,
   heights and a share that rises where it's cold (`ITreeClimate.TemperatureAt`, a coarse
   temperature grid in `BiomeMap`). `TreeShape.KindOf` rolls the rows first on their own hash, then
