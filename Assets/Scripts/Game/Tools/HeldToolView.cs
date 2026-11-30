@@ -350,12 +350,7 @@ namespace Clube.Game
             }
             if (item is BowDefinition)
             {
-                // GL905: drawing the bow brings it in to the middle of the view, upright and canted, as the string comes back.
-                if (bow == null)
-                {
-                    TryGetComponent(out bow);
-                }
-                float drawn = bow != null ? Mathf.SmoothStep(0f, 1f, bow.DrawShare) : 0f;
+                float drawn = Drawn();
                 offset += DrawnBowOffset * drawn;
                 turn += DrawnBowTurn * drawn;
             }
@@ -382,13 +377,23 @@ namespace Clube.Game
             }
         }
 
+        // GL905: drawing the bow brings it in to the middle of the view, upright and canted, as the string comes back.
+        private float Drawn()
+        {
+            if (bow == null)
+            {
+                TryGetComponent(out bow);
+            }
+            return bow != null ? Mathf.SmoothStep(0f, 1f, bow.DrawShare) : 0f;
+        }
+
         private static bool IsCarried(ItemDefinition item)
         {
             return item is TorchDefinition || item is BucketDefinition || HeldItemMeshes.IsHeldAsModel(item);
         }
 
-        // The list inventory's left hand (prototype): what it holds, drawn mirrored on the left of the view. It only shows;
-        // it never swings, since tools work from the right hand. A torch there burns and lights the way (TorchBurner).
+        // The list inventory's left hand (prototype): what it holds, drawn mirrored on the left of the view. It never swings,
+        // since tools work from the right hand; a bow there draws (GL907). A torch there burns and lights the way (TorchBurner).
         private void UpdateLeft(bool playing, Vector3 sway, Vector3 swayTurn)
         {
             ItemDefinition item = hotbar != null && inventory != null && inventory.UsesList ? hotbar.LeftStack.Item : null;
@@ -423,8 +428,11 @@ namespace Clube.Game
             }
             var mirror = new Vector3(-1f, 1f, 1f);
             Transform t = leftHeld.transform;
-            t.localPosition = Vector3.Scale(restPosition + sway, mirror);
-            t.localRotation = Quaternion.Euler(restTurn.x + swayTurn.x, -(restTurn.y + swayTurn.y), -(restTurn.z + swayTurn.z));
+            // The rest pose and a bow's draw are mirrored.
+            float drawn = item is BowDefinition ? Drawn() : 0f;
+            Vector3 turned = restTurn + DrawnBowTurn * drawn + swayTurn;
+            t.localPosition = Vector3.Scale(restPosition + DrawnBowOffset * drawn + sway, mirror);
+            t.localRotation = Quaternion.Euler(turned.x, -turned.y, -turned.z);
             if (leftFlame != null && leftFlame.Shown && hotbar.LeftStack.Item is TorchDefinition burning)
             {
                 leftFlame.Animate(Mathf.Lerp(0.55f, 1f, burning.Left(hotbar.LeftStack) * 4f));

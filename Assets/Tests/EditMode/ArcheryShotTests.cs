@@ -94,23 +94,6 @@ namespace Clube.Core.Tests
         }
 
         [Test]
-        public void TheBestArrowCarriedIsNockedFirst()
-        {
-            var inventory = new Inventory(6);
-            ArrowDefinition birch = Arrow(ArcheryTuning.Woods[0], ArcheryTuning.Tips[0]);
-            ArrowDefinition stone = Arrow(ArcheryTuning.Woods[1], ArcheryTuning.Tips[1]);
-            ArrowDefinition steel = Arrow(ArcheryTuning.Woods[3], ArcheryTuning.Tips[6]);
-            Assert.AreEqual(-1, ArcheryShot.BestArrowSlot(inventory));
-            inventory.Add(ItemDefinition.Create("stick", "Stick"), 3);
-            inventory.Add(birch, 10);
-            inventory.Add(steel, 2);
-            inventory.Add(stone, 5);
-            Assert.AreSame(steel, inventory[ArcheryShot.BestArrowSlot(inventory)].Item);
-            inventory.Remove(steel, 2);
-            Assert.AreSame(stone, inventory[ArcheryShot.BestArrowSlot(inventory)].Item);
-        }
-
-        [Test]
         public void ABetterArrowKillsInFewerHits()
         {
             AnimalSpecies deer = AnimalSpeciesTable.Find("deer");

@@ -6,12 +6,14 @@ using UnityEngine.InputSystem;
 namespace Clube.Game
 {
     /// <summary>
-    /// Shooting the bow (GL905). With a <see cref="BowDefinition"/> in hand and arrows in the inventory, holding Attack draws
-    /// the bow and holds it; the reticle starts as a rough circle and shrinks to a dot the longer it is held, and the shot's
-    /// spread follows its size (<see cref="ArcheryShot.SpreadDegrees"/>). Letting go looses the best arrow carried as a real
+    /// Shooting the bow (GL905). With a <see cref="BowDefinition"/> in one hand and arrows in the other's active slot (GL907,
+    /// <see cref="Hotbar.TryGetBowPair"/>), holding Attack draws the bow and holds it; the reticle starts as a rough circle and
+    /// shrinks to a dot the longer it is held, and the shot's spread follows its size
+    /// (<see cref="ArcheryShot.SpreadDegrees"/>). Letting go looses an arrow from that stack as a real
     /// <see cref="ArrowFlight"/>, at the bow's speed (less for a short draw) and under the bow's pull, so a better bow carries
-    /// further. The shot spends the arrow. Sounds from <see cref="PlayerSounds"/>: the release, the arrow's flight from the
-    /// arrow, and a hit marker when it strikes an animal.
+    /// further. The shot spends the arrow. Half a pair held gets a hint under the crosshair (<see cref="Hotbar.BowHint"/>).
+    /// Sounds from <see cref="PlayerSounds"/>: the release, the arrow's flight from the arrow, and a hit marker when it
+    /// strikes an animal.
     /// </summary>
     [RequireComponent(typeof(PlayerToolUser))]
     public class PlayerBow : MonoBehaviour, IGuiDrawer
@@ -28,11 +30,14 @@ namespace Clube.Game
         private PlayerInventory inventory;
         private PlayerToolSounds toolSounds;
         private HeldToolView heldView;
+        private Hotbar hotbar;
+        private BowDefinition drawnBow;
         private bool drawing;
         private float drawStart;
 
-        /// <summary>The bow in hand, or null.</summary>
-        public BowDefinition Bow => tools != null ? tools.Current as BowDefinition : null;
+        /// <summary>The bow ready to shoot, in either hand with arrows in the other, or null.</summary>
+        public BowDefinition Bow => hotbar != null && hotbar.TryGetBowPair(out int slot, out _)
+            ? inventory.Inventory[slot].Item as BowDefinition : null;
 
         /// <summary>True while the bow is being drawn or held drawn.</summary>
         public bool IsDrawing => drawing;
@@ -43,7 +48,7 @@ namespace Clube.Game
         /// <summary>How far the bow is drawn, 0 to 1 (the held pose, <see cref="HeldToolView"/>).</summary>
         public float DrawShare => drawing ? ArcheryShot.DrawShare(HeldSeconds) : 0f;
 
-        /// <summary>True when the bow's reticle takes the place of the crosshair: a bow in hand, playing.</summary>
+        /// <summary>True when the bow's reticle takes the place of the crosshair: a bow and arrows in hand, playing.</summary>
         public bool ShowsReticle => Bow != null && Playing;
 
         /// <summary>Raised when an arrow is loosed.</summary>
@@ -60,6 +65,7 @@ namespace Clube.Game
             inventory = GetComponent<PlayerInventory>();
             toolSounds = GetComponent<PlayerToolSounds>();
             heldView = GetComponent<HeldToolView>();
+            hotbar = GetComponent<Hotbar>();
         }
 
         private void OnEnable()
@@ -85,17 +91,22 @@ namespace Clube.Game
         {
             InputAction use = tools.UseInput;
             BowDefinition bow = Bow;
-            if (bow == null || use == null || !Playing || inventory == null)
+            if (bow == null || use == null || !Playing)
             {
                 drawing = false;
                 return;
             }
+            // Changing bows lets the draw down.
+            if (drawing && bow != drawnBow)
+            {
+                drawing = false;
+            }
             if (!drawing)
             {
-                // Without arrows the bow isn't drawn; the reticle's line says "No arrows".
-                if (use.WasPressedThisFrame() && ArcheryShot.BestArrowSlot(inventory.Inventory) >= 0)
+                if (use.WasPressedThisFrame())
                 {
                     drawing = true;
+                    drawnBow = bow;
                     drawStart = Time.time;
                 }
                 return;
@@ -113,24 +124,23 @@ namespace Clube.Game
         }
 
         /// <summary>
-        /// Looses the held bow as if drawn for <paramref name="heldSeconds"/> (what letting go of Attack does): the best
-        /// arrow carried flies along the view. Returns the arrow in flight, or null with no bow or no arrows.
+        /// Looses the held bow as if drawn for <paramref name="heldSeconds"/> (what letting go of Attack does): an arrow from
+        /// the other hand's stack flies along the view. Returns the arrow in flight, or null without a bow and arrows in hand.
         /// </summary>
         public ArrowFlight Shoot(float heldSeconds)
         {
             BowDefinition bow = Bow;
-            return bow != null && inventory != null ? Loose(bow, heldSeconds) : null;
+            return bow != null ? Loose(bow, heldSeconds) : null;
         }
 
-        // Looses the best arrow carried: spent from the inventory, flying along the aim strayed by the draw's spread.
+        // Looses an arrow from the other hand's stack: spent from it, flying along the aim strayed by the draw's spread.
         private ArrowFlight Loose(BowDefinition bow, float held)
         {
-            Inventory carried = inventory.Inventory;
-            int slot = ArcheryShot.BestArrowSlot(carried);
-            if (slot < 0)
+            if (!hotbar.TryGetBowPair(out _, out int slot))
             {
                 return null;
             }
+            Inventory carried = inventory.Inventory;
             var arrow = (ArrowDefinition)carried[slot].Item;
             carried.RemoveAt(slot, 1);
 
@@ -176,12 +186,22 @@ namespace Clube.Game
         // The reticle: a rough circle of dots as wide as the shot may stray, shrinking to one dot as the draw steadies.
         void IGuiDrawer.DrawGui()
         {
-            if (!ShowsReticle)
+            if (!Playing || hotbar == null)
             {
                 return;
             }
             GameUi.Apply();
             var centre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            if (!hotbar.TryGetBowPair(out _, out int slot))
+            {
+                string hint = hotbar.BowHint;
+                if (hint != null)
+                {
+                    // Below the tool's name and the "broke" line.
+                    GUI.Label(new Rect(centre.x - 130f, centre.y + 72f, 320f, 28f), hint);
+                }
+                return;
+            }
             float spread = ArcheryShot.SpreadDegrees(HeldSeconds);
             Camera view = Camera.main;
             float halfFov = (view != null ? view.fieldOfView : 60f) * 0.5f * Mathf.Deg2Rad;
@@ -203,9 +223,8 @@ namespace Clube.Game
                 }
             }
             GUI.color = was;
-            int slot = ArcheryShot.BestArrowSlot(inventory.Inventory);
-            string arrows = slot < 0 ? "No arrows" : $"{inventory.Inventory[slot].Item.DisplayName} x{inventory.Inventory.Count(inventory.Inventory[slot].Item)}";
-            GUI.Label(new Rect(centre.x + 12f, centre.y + 36f, 260f, 28f), arrows);
+            ItemStack arrows = inventory.Inventory[slot];
+            GUI.Label(new Rect(centre.x + 12f, centre.y + 36f, 260f, 28f), $"{arrows.Item.DisplayName} x{arrows.Count}");
         }
     }
 }

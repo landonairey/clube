@@ -4,7 +4,8 @@ namespace Clube.Core
 {
     /// <summary>
     /// How a bow shot goes (GL905), apart from any scene: how far the draw has come, how wide the shot may stray, how fast
-    /// the arrow leaves and how hard it falls, which arrow is nocked, and whether a spent arrow comes back from a kill.
+    /// the arrow leaves and how hard it falls, and whether a spent arrow comes back from a kill (which arrow is nocked is
+    /// <see cref="BowPairing"/>'s to say).
     /// <para>
     /// The draw: held for <see cref="FullDrawSeconds"/> the bow is fully drawn; the reticle (and the shot's spread) starts as a
     /// rough circle of <see cref="LooseSpreadDegrees"/> and shrinks to a dot over <see cref="SteadySeconds"/>. A shot loosed
@@ -105,22 +106,6 @@ namespace Clube.Core
             Vector3 side = Vector3.Cross(aim, Mathf.Abs(aim.y) > 0.99f ? Vector3.right : Vector3.up).normalized;
             Vector3 tilted = Quaternion.AngleAxis(off, side) * aim;
             return (Quaternion.AngleAxis(v * 360f, aim) * tilted).normalized;
-        }
-
-        /// <summary>The slot holding the arrow that does the most damage, or -1 when there are none.</summary>
-        public static int BestArrowSlot(Inventory inventory)
-        {
-            int best = -1;
-            float bestDamage = float.NegativeInfinity;
-            for (int slot = 0; slot < inventory.SlotCount; slot++)
-            {
-                if (inventory[slot].Item is ArrowDefinition arrow && inventory[slot].Count > 0 && arrow.Damage > bestDamage)
-                {
-                    best = slot;
-                    bestDamage = arrow.Damage;
-                }
-            }
-            return best;
         }
 
         /// <summary>Whether a killing arrow comes back in the carcass, from a random number in [0, 1).</summary>
