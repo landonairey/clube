@@ -162,9 +162,9 @@ namespace Clube.Core
         [SerializeField]
         private VoxelMaterial nodules;
 
-        [Tooltip("Share of the 2 m cells of it in the strata that hold a cluster of its nodules (GL906).")]
+        [Tooltip("Share of the 1.5 m cells of it in the strata that hold a cluster of its nodules (GL906).")]
         [SerializeField, Range(0f, 1f)]
-        private float noduleShare = 0.4f;
+        private float noduleShare = 0.5f;
 
         [Tooltip("How the journal draws it (GL627, GL628): specks of its colour in grey rock, angular crystals with a bright facet (magnetite), or filled in solid with its colour (coal).")]
         [SerializeField]
@@ -381,7 +381,7 @@ namespace Clube.Core
         /// <summary>The rarer rock found in small clusters inside it in the strata (GL906: flint in limestone), or null.</summary>
         public VoxelMaterial Nodules => nodules;
 
-        /// <summary>Share of its 2 m cells in the strata holding a cluster of <see cref="Nodules"/> (GL906).</summary>
+        /// <summary>Share of its 1.5 m cells in the strata holding a cluster of <see cref="Nodules"/> (GL906).</summary>
         public float NoduleShare => nodules != null ? Mathf.Clamp01(noduleShare) : 0f;
 
         /// <summary>Sets <see cref="Nodules"/> (tests).</summary>

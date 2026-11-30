@@ -27,7 +27,7 @@ namespace Clube.Core
         public FixedList64Bytes<float> NoduleShares;
 
         /// <summary>Metres across the cells nodules are laid in: at most one, wholly inside, per cell.</summary>
-        public const float NoduleCell = 2f;
+        public const float NoduleCell = 1.5f;
 
         /// <summary>Least and most metres a nodule's radius is; it is flattened along the bedding by <see cref="NoduleFlattening"/>.</summary>
         public const float NoduleMinRadius = 0.3f, NoduleMaxRadius = 0.6f, NoduleFlattening = 1.6f;
@@ -92,25 +92,24 @@ namespace Clube.Core
         public bool InNodule(float3 position, float share)
         {
             float3 cellCorner = math.floor(position / NoduleCell);
-            uint hash = math.hash(new int4((int3)cellCorner, (int)Seed));
-            if (Unit(hash) >= share)
+            int3 cell = (int3)cellCorner;
+            int seed = (int)Seed;
+            if (VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt) >= share)
             {
                 return false;
             }
-            float radius = math.lerp(NoduleMinRadius, NoduleMaxRadius, Unit(math.hash(new uint2(hash, 1u))));
+            float radius = math.lerp(NoduleMinRadius, NoduleMaxRadius, VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 1));
             float3 room = NoduleCell - 2f * radius;
             float3 centre = cellCorner * NoduleCell + radius + room * new float3(
-                Unit(math.hash(new uint2(hash, 2u))), Unit(math.hash(new uint2(hash, 3u))), Unit(math.hash(new uint2(hash, 4u))));
+                VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 2),
+                VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 3),
+                VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 4));
             float3 offset = position - centre;
             offset.y *= NoduleFlattening;
             return math.lengthsq(offset) < radius * radius;
         }
 
-        // A hash as a number from 0 up to 1.
-        private static float Unit(uint hash)
-        {
-            return (hash & 0xFFFFFF) / 16777216f;
-        }
+        private const int NoduleSalt = 0x4E4F4455;
 
         /// <summary>The band's material at a world position (x, height, z).</summary>
         public byte MaterialAt(float x, float y, float z)

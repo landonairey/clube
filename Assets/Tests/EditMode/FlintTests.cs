@@ -92,8 +92,9 @@ namespace Clube.Core.Tests
             {
                 for (float b = -10f; b < 10f; b += 0.125f)
                 {
-                    for (float face = -10f; face <= 10f; face += RockStrata.NoduleCell)
+                    for (int k = -8; k <= 8; k++)
                     {
+                        float face = k * RockStrata.NoduleCell;
                         Assert.IsFalse(strata.InNodule(new float3(face, a, b), 1f), "x face");
                         Assert.IsFalse(strata.InNodule(new float3(a, face, b), 1f), "y face");
                         Assert.IsFalse(strata.InNodule(new float3(a, b, face), 1f), "z face");

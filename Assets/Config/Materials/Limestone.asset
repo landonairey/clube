@@ -31,7 +31,7 @@ MonoBehaviour:
   fallenForm: {fileID: 0}
   shine: 0
   nodules: {fileID: 11400000, guid: f4876d9619c7f14409316a448ee8de63, type: 2}
-  noduleShare: 0.4
+  noduleShare: 0.5
   sketchStyle: 0
   fall: 1
   stabilityLoss: 0
