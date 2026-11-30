@@ -67,6 +67,10 @@ namespace Clube.Core.Tests
             foreach (string guid in AssetDatabase.FindAssets("t:Recipe", new[] { Config + "Recipes" }))
             {
                 var recipe = AssetDatabase.LoadAssetAtPath<Recipe>(AssetDatabase.GUIDToAssetPath(guid));
+                if (recipe.Output.Item is BowDefinition || recipe.Output.Item is ArrowDefinition)
+                {
+                    continue; // GL904: a bow and an arrow's shaft are one species (ArcheryTests)
+                }
                 foreach (ItemAmount input in recipe.Inputs)
                 {
                     if (input.Item != null && sticks.Contains(input.Item))

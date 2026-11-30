@@ -116,6 +116,8 @@ namespace Clube.Core
             model.Triangle(tang, right, front, middle, Shade(tip, 0.75f));
             model.Triangle(tang, back, right, middle, Shade(tip, 0.7f));
             model.Triangle(tang, left, back, middle, Shade(tip, 0.78f));
+            // The socket the shaft goes into.
+            model.Prism(foot, tang, thick * 0.7f, thick * 0.9f, 5, Shade(tip, 0.7f));
         }
 
         private static Color Shade(Color color, float by)
