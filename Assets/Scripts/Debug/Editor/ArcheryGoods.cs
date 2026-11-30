@@ -12,8 +12,8 @@ namespace Clube.Debug.Editor
     /// <summary>
     /// Bows, arrowheads and arrows (GL904): <i>Clube → Items → Create bows and arrows</i> writes, from the rows in
     /// <see cref="ArcheryTuning"/>, the four bows (three sticks of one species and a string or twine, at the workbench),
-    /// the six arrowheads (stone and bone at the workbench, the metals from an ingot at the anvil) and the 28 arrows (four
-    /// shaft woods times seven tips, one stick and four arrowheads making four, or a stick alone four plain wooden ones),
+    /// the seven arrowheads (stone, bone and flint at the workbench, the metals from an ingot at the anvil) and the 32 arrows (four
+    /// shaft woods times eight tips, one stick and four arrowheads making four, or a stick alone four plain wooden ones),
     /// with their recipes; offers the recipes at the workbench and the anvil, adds them to each game scene's journal,
     /// prices everything from its inputs, then rebuilds the item catalog and bakes the icons. Safe to run again.
     /// </summary>
@@ -45,6 +45,8 @@ namespace Clube.Debug.Editor
         {
             new Arrowhead { Material = "Stone", Input = "Stone", Makes = 4, Station = StationKind.Worktop, Tint = new Color(0.5f, 0.5f, 0.52f) },
             new Arrowhead { Material = "Bone", Input = "Bone", Makes = 6, Station = StationKind.Worktop, Tint = new Color(0.86f, 0.82f, 0.7f) },
+            // GL906: flint, 1 → 8, knapped like stone: bluish grey.
+            new Arrowhead { Material = "Flint", Input = "Flint", Makes = 8, Station = StationKind.Worktop, Tint = new Color(0.4f, 0.44f, 0.5f) },
             new Arrowhead { Material = "Copper", Input = "Copper ingot", Makes = 24, Station = StationKind.Anvil, Tint = new Color(0.8f, 0.43f, 0.25f) },
             new Arrowhead { Material = "Bronze", Input = "Bronze ingot", Makes = 24, Station = StationKind.Anvil, Tint = new Color(0.72f, 0.46f, 0.2f) },
             new Arrowhead { Material = "Iron", Input = "Iron ingot", Makes = 24, Station = StationKind.Anvil, Tint = new Color(0.55f, 0.57f, 0.6f) },
@@ -111,7 +113,7 @@ namespace Clube.Debug.Editor
                 ItemDefinition input = Item(head.Input);
                 ItemDefinition arrowhead = WriteArrowhead(head);
                 bool forged = head.Station == StationKind.Anvil;
-                string verb = forged ? "Forge" : head.Material == "Stone" ? "Knap" : "Carve";
+                string verb = forged ? "Forge" : head.Material == "Stone" || head.Material == "Flint" ? "Knap" : "Carve";
                 Recipe recipe = WriteRecipe($"{verb} {head.Material.ToLowerInvariant()} arrowheads", head.Station,
                     forged ? SkillType.Blacksmithing : SkillType.Crafting, forged ? 6f : 3f, forged ? 8f : 3f, arrowhead, head.Makes, (input, 1));
                 (forged ? anvil : bench).Add(recipe);

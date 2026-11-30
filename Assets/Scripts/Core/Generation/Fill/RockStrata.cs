@@ -20,6 +20,18 @@ namespace Clube.Core
         /// <summary>Each band's top, in metres over the bottom of the repeat.</summary>
         public FixedList64Bytes<float> Tops;
 
+        /// <summary>Each band's nodule material (GL906: flint in limestone), the band's own where it has none.</summary>
+        public FixedList32Bytes<byte> Nodules;
+
+        /// <summary>Each band's share of <see cref="NoduleCell"/> cells holding a nodule; 0 for none.</summary>
+        public FixedList64Bytes<float> NoduleShares;
+
+        /// <summary>Metres across the cells nodules are laid in: at most one, wholly inside, per cell.</summary>
+        public const float NoduleCell = 1.5f;
+
+        /// <summary>Least and most metres a nodule's radius is; it is flattened along the bedding by <see cref="NoduleFlattening"/>.</summary>
+        public const float NoduleMinRadius = 0.3f, NoduleMaxRadius = 0.6f, NoduleFlattening = 1.6f;
+
         /// <summary>Metres of all the bands together: they repeat at this spacing.</summary>
         public float Period;
 
@@ -41,6 +53,12 @@ namespace Clube.Core
         /// <summary>Adds a band on top of those already there; thinner than 0.25 m or past <see cref="MaxBands"/> is skipped.</summary>
         public void Add(byte material, float thickness)
         {
+            Add(material, thickness, material, 0f);
+        }
+
+        /// <summary>Adds a band holding small clusters of another rock (GL906): <paramref name="share"/> of its cells hold one.</summary>
+        public void Add(byte material, float thickness, byte nodules, float share)
+        {
             if (thickness < 0.25f || Materials.Length >= MaxBands)
             {
                 return;
@@ -48,7 +66,50 @@ namespace Clube.Core
             Period += thickness;
             Materials.Add(material);
             Tops.Add(Period);
+            Nodules.Add(nodules);
+            NoduleShares.Add(math.saturate(share));
         }
+
+        /// <summary>
+        /// The rock at a world position whose column is lifted by <paramref name="shift"/> (<see cref="ShiftAt"/>): the band's
+        /// material, or its nodule material inside one of its clusters (GL906).
+        /// </summary>
+        public byte RockAt(float3 position, float shift)
+        {
+            int band = BandIndexAt(position.y + shift);
+            float share = band < NoduleShares.Length ? NoduleShares[band] : 0f;
+            if (share > 0f && InNodule(position, share))
+            {
+                return Nodules[band];
+            }
+            return Materials[band];
+        }
+
+        /// <summary>
+        /// True inside a nodule: the world is cut into <see cref="NoduleCell"/> cells, <paramref name="share"/> of which hold one
+        /// flattened ball of random size, placed so it lies wholly inside its cell (so no neighbour need be looked at).
+        /// </summary>
+        public bool InNodule(float3 position, float share)
+        {
+            float3 cellCorner = math.floor(position / NoduleCell);
+            int3 cell = (int3)cellCorner;
+            int seed = (int)Seed;
+            if (VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt) >= share)
+            {
+                return false;
+            }
+            float radius = math.lerp(NoduleMinRadius, NoduleMaxRadius, VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 1));
+            float3 room = NoduleCell - 2f * radius;
+            float3 centre = cellCorner * NoduleCell + radius + room * new float3(
+                VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 2),
+                VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 3),
+                VoxelHash.Uniform(seed, cell.x, cell.y, cell.z, NoduleSalt + 4));
+            float3 offset = position - centre;
+            offset.y *= NoduleFlattening;
+            return math.lengthsq(offset) < radius * radius;
+        }
+
+        private const int NoduleSalt = 0x4E4F4455;
 
         /// <summary>The band's material at a world position (x, height, z).</summary>
         public byte MaterialAt(float x, float y, float z)
@@ -65,15 +126,21 @@ namespace Clube.Core
         /// <summary>The band's material at a height already lifted by <see cref="ShiftAt"/>.</summary>
         public byte BandAt(float shiftedHeight)
         {
+            return Materials[BandIndexAt(shiftedHeight)];
+        }
+
+        /// <summary>Which band (bottom first) lies at a height already lifted by <see cref="ShiftAt"/>.</summary>
+        public int BandIndexAt(float shiftedHeight)
+        {
             float within = shiftedHeight - math.floor(shiftedHeight / Period) * Period;
             for (int i = 0; i < Materials.Length - 1; i++)
             {
                 if (within < Tops[i])
                 {
-                    return Materials[i];
+                    return i;
                 }
             }
-            return Materials[Materials.Length - 1];
+            return Materials.Length - 1;
         }
     }
 }

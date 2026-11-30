@@ -325,6 +325,10 @@ flowchart LR
   materials only: in a `LayeredRock` biome the kernel's `StampBiomes` turns base rock within `Depth` of the surface into the
   band at its height; deeper rock stays the base, where ores grow. `TerrainLayers.CliffAngle` makes any face that steep
   bare rock, whatever its height.
+  A band can hold small clusters of another rock (GL906, `VoxelMaterial.Nodules`: flint in limestone): `RockStrata.RockAt`
+  puts at most one flattened ball wholly inside each `NoduleCell` (1.5 m) cell, so no neighbour is read. In river cells the
+  small surface rocks of `StampRocks` (GL22) are `TerrainLayers.RiverRock` at `RiverRockShare`, rolled once per stone at its
+  start column (`ChunkFillKernel.TryRockClusterStart` / `RollsRiverRock`), so a stone of several columns is one material.
 - **The resource survey** (GL592): `ResourceSurvey.Build` grids the map without voxels. It calls what the chunks call
   (`OreField.AppendTries` + `MarkPlaced`, `TreeField.TryGetSpot` + `IsFlatEnough`, `ChunkFillKernel.ClayDepthAt`,
   `WaterMap.MaterialAt`, `LayerTable.IsSteep`, `BiomeField.IndexAt`) and gets every ground height from

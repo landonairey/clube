@@ -77,6 +77,14 @@ namespace Clube.Core
         [SerializeField, Range(0f, 0.05f)]
         private float rockChance = 0.004f;
 
+        [Tooltip("What some of the small rocks lying in rivers are instead (GL906: flint). None: they are all the rock material.")]
+        [SerializeField]
+        private VoxelMaterial riverRock;
+
+        [Tooltip("Share of the small rocks in rivers that are the river rock (GL906: roughly 5% flint).")]
+        [SerializeField, Range(0f, 1f)]
+        private float riverRockShare = 0.05f;
+
         [Tooltip("Chance that a sample of the band (dirt) holds a buried stone of 1-3 samples, of the rock material (GL149): loose stones a bare hand can dig out.")]
         [SerializeField, Range(0f, 0.02f)]
         private float buriedStoneChance = 0.002f;
@@ -201,6 +209,20 @@ namespace Clube.Core
         {
             get => rockChance;
             set => rockChance = Mathf.Clamp(value, 0f, 0.05f);
+        }
+
+        /// <summary>What <see cref="RiverRockShare"/> of the small rocks lying in rivers are instead (GL906: flint), or null.</summary>
+        public VoxelMaterial RiverRock
+        {
+            get => riverRock;
+            set => riverRock = value;
+        }
+
+        /// <summary>Share of the small rocks in rivers that are <see cref="RiverRock"/> (GL906).</summary>
+        public float RiverRockShare
+        {
+            get => riverRockShare;
+            set => riverRockShare = Mathf.Clamp01(value);
         }
 
         /// <summary>Chance that a sample of the dirt band holds a buried stone (GL149).</summary>

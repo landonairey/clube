@@ -61,6 +61,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 94fcebfae78a457f82e97188986b7499, type: 2}
   - {fileID: 11400000, guid: 0b5e211a7d6249b9a24b518ce168b9ac, type: 2}
   - {fileID: 11400000, guid: 8e03f1a1340c4776b747d69016a32c92, type: 2}
+  - {fileID: 11400000, guid: f4876d9619c7f14409316a448ee8de63, type: 2}
   textures: {fileID: 18700000, guid: 2cdac732b1b7ddf46b38cce6e3459565, type: 2}
   terrainMaterial: {fileID: 2100000, guid: dbd2c209c43c7524aba03ebbb4b517ae, type: 2}
   debugMaterial: {fileID: 2100000, guid: e072219e4d296fc468b2ceee6fa890e1, type: 2}

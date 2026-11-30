@@ -80,7 +80,8 @@ namespace Clube.Core.Tests
         {
             var registry = AssetDatabase.LoadAssetAtPath<MaterialRegistry>(Config + "Materials/MaterialRegistry.asset");
             string[] names = { "Yew wood", "Yew needles", "Yew stump", "Yew boards" };
-            int highestBefore = registry.Materials.Where(m => m != null && !names.Contains(m.DisplayName)).Max(m => m.Id);
+            string[] appendedLater = { "Flint" }; // GL906
+            int highestBefore = registry.Materials.Where(m => m != null && !names.Contains(m.DisplayName) && !appendedLater.Contains(m.DisplayName)).Max(m => m.Id);
             for (int i = 0; i < names.Length; i++)
             {
                 VoxelMaterial material = Material(names[i]);

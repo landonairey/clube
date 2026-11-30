@@ -52,7 +52,7 @@ namespace Clube.Core
 
     /// <summary>
     /// How bows and arrows compare (GL904), as rows: the four bow and shaft woods, birch &lt; pine &lt; maple &lt; yew, and
-    /// the seven tips, plain wood &lt; stone &lt; bone &lt; copper &lt; bronze &lt; iron &lt; steel. An arrow's damage is mostly its
+    /// the eight tips, plain wood &lt; stone &lt; bone &lt; flint &lt; copper &lt; bronze &lt; iron &lt; steel. An arrow's damage is mostly its
     /// tip's, with a small bonus for its shaft (yew and steel the best); a bow's range and arrow speed are its wood's.
     /// The editor's generator writes these into the bow and arrow assets, which the game reads.
     /// </summary>
@@ -72,6 +72,7 @@ namespace Clube.Core
             new ArcheryTip("", 4f),
             new ArcheryTip("Stone", 7f),
             new ArcheryTip("Bone", 10f),
+            new ArcheryTip("Flint", 12f), // GL906: between bone and copper
             new ArcheryTip("Copper", 13f),
             new ArcheryTip("Bronze", 17f),
             new ArcheryTip("Iron", 22f),

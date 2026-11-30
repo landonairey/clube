@@ -118,6 +118,8 @@ MonoBehaviour:
       ridgeFullAngle: 50
       rock: {fileID: 11400000, guid: 13a50bdd52deb134aad74a031294b507, type: 2}
       rockChance: 0.004
+      riverRock: {fileID: 11400000, guid: f4876d9619c7f14409316a448ee8de63, type: 2}
+      riverRockShare: 0.05
       buriedStoneChance: 0.002
       clay: {fileID: 11400000, guid: b167c5abf07b4be419155d7e54a546e6, type: 2}
       clayCellSize: 24

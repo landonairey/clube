@@ -167,6 +167,7 @@ namespace Clube.Core
                     {
                         continue;
                     }
+                    byte rock = rise == 1 && IsRiverRock(settings, grid.Position(x, 0, z).xz, column) ? layers.RiverRock : layers.Rock;
                     for (int y = 0; y < count.y; y++)
                     {
                         int i = grid.Index(x, y, z);
@@ -183,12 +184,53 @@ namespace Clube.Core
                         {
                             output.Densities[i] = 1f;
                         }
-                        output.Materials[i] = layers.Rock;
+                        output.Materials[i] = rock;
                         any = true;
                     }
                 }
             }
             return any;
+        }
+
+        /// <summary>
+        /// True when a small rock's column lies in a river and its stone is the river rock (GL906: about 5% flint). The roll is
+        /// the stone's, by the column its cluster starts at, so a stone of 2-3 columns is all one material.
+        /// </summary>
+        public static bool IsRiverRock(in ChunkFillSettings settings, float2 position, int2 column)
+        {
+            float share = settings.Layers.RiverRockShare;
+            if (share <= 0f || !settings.Water.IsCreated || !settings.Water.TryCell(position, out int cell)
+                || settings.Water.Kind[cell] != (byte)WaterKind.River)
+            {
+                return false;
+            }
+            return TryRockClusterStart(settings.Seed, column, settings.Layers.RockChance, out int2 start) && RollsRiverRock(settings.Seed, start, share);
+        }
+
+        /// <summary>Whether the small rock starting at a column is the river rock, by its own roll (GL906), wherever it lies.</summary>
+        public static bool RollsRiverRock(int seed, int2 clusterStart, float share)
+        {
+            return VoxelHash.Uniform(seed, clusterStart.x, 0, clusterStart.y, RockSalt + 3) < share;
+        }
+
+        /// <summary>
+        /// The column the small rock cluster covering a column starts at (itself, or the one at -x or -z; GL22); false when no
+        /// small rock covers it (none, or only a boulder's edge).
+        /// </summary>
+        public static bool TryRockClusterStart(int seed, int2 column, float chance, out int2 start)
+        {
+            start = column;
+            if (ClusterSize(seed, column, chance) >= 1)
+            {
+                return true;
+            }
+            start = column - new int2(1, 0);
+            if (ClusterSize(seed, start, chance) >= 2)
+            {
+                return true;
+            }
+            start = column - new int2(0, 1);
+            return ClusterSize(seed, start, chance) >= 3;
         }
 
         // Surface clay deposits (GL34): only the material changes, so a deposit is flush with
@@ -255,7 +297,7 @@ namespace Clube.Core
                         byte material = materials[i];
                         if (layered && material == rock && depths[i] * lod < strata.Depth)
                         {
-                            materials[i] = strata.BandAt(grid.Position(x, y, z).y + shift);
+                            materials[i] = strata.RockAt(grid.Position(x, y, z), shift);
                             continue;
                         }
                         // Top first: where the layers use one material for both, the biome's top wins near the surface.

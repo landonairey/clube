@@ -28,6 +28,18 @@ namespace Clube.Game
             public ItemDefinition Crushed;
         }
 
+        /// <summary>Something other than a stone knapped into a hand axe (GL877 bone, GL906 flint), and the axe's starting durability.</summary>
+        [Serializable]
+        public struct KnappedHandAxe
+        {
+            public ItemDefinition Raw;
+            public ToolDefinition HandAxe;
+
+            [Tooltip("The hand axe's starting durability, as a share: one for all, as the raw item has no grade (bone 0.7, between a poor and a good stone's).")]
+            [Range(0.01f, 1f)]
+            public float Durability;
+        }
+
         [SerializeField]
         private WorldView worldView;
 
@@ -73,17 +85,10 @@ namespace Clube.Game
         [SerializeField]
         private float[] handAxeDurabilityByGrade = (float[])ToolDurability.DefaultByGrade.Clone();
 
-        [Header("Bone hand axe (GL877)")]
-        [Tooltip("What's bashed into a bone hand axe, as a stone is into a hand axe: the bones animals leave.")]
+        [Header("Other hand axes (GL877, GL906)")]
+        [Tooltip("Other things knapped into a hand axe as a stone is: a bone (GL877), flint (GL906). They have no grade, so each row gives one durability.")]
         [SerializeField]
-        private ItemDefinition bone;
-
-        [SerializeField]
-        private ToolDefinition boneHandAxe;
-
-        [Tooltip("The bone hand axe's starting durability: a bone has no grade, so one share for all, between a poor and a good stone's.")]
-        [SerializeField, Range(0.01f, 1f)]
-        private float boneHandAxeDurability = 0.7f;
+        private List<KnappedHandAxe> otherHandAxes = new List<KnappedHandAxe>();
 
         [Header("Crushing ore (GL148)")]
         [SerializeField]
@@ -507,8 +512,7 @@ namespace Clube.Game
         private bool KnapStone(Inventory items, int slot, Inventory outputs)
         {
             ItemStack held = items[slot];
-            ToolDefinition axe = HandAxeFor(held.Item);
-            float durability = boneHandAxeDurability;
+            ToolDefinition axe = HandAxeFor(held.Item, out float durability);
             if (held.Item == stone)
             {
                 MaterialRegistry materials = worldView != null && worldView.Config != null ? worldView.Config.Materials : null;
@@ -519,7 +523,7 @@ namespace Clube.Game
                 }
                 durability = ToolDurability.FromGrade(purity, handAxeDurabilityByGrade);
             }
-            string raw = held.Item == stone ? "stone" : "bone";
+            string raw = held.Item.DisplayName.ToLowerInvariant();
             items.RemoveAt(slot, 1);
             if (outputs == null || outputs.Add(axe, 1, null, 0, durability) > 0)
             {
@@ -531,9 +535,16 @@ namespace Clube.Game
             return true;
         }
 
-        // The hand axe an item is knapped into: a stone's, a bone's (GL877); null for anything else.
+        // The hand axe an item is knapped into: a stone's, or a row's (GL877 bone, GL906 flint); null for anything else.
         private ToolDefinition HandAxeFor(ItemDefinition item)
         {
+            return HandAxeFor(item, out _);
+        }
+
+        // The same with the axe's starting durability for a row's item (a stone's comes from its grade, worked out by the caller).
+        private ToolDefinition HandAxeFor(ItemDefinition item, out float durability)
+        {
+            durability = 1f;
             if (item == null)
             {
                 return null;
@@ -542,7 +553,15 @@ namespace Clube.Game
             {
                 return handAxe;
             }
-            return item == bone ? boneHandAxe : null;
+            foreach (KnappedHandAxe row in otherHandAxes)
+            {
+                if (row.Raw == item && row.HandAxe != null)
+                {
+                    durability = row.Durability > 0f ? row.Durability : 1f;
+                    return row.HandAxe;
+                }
+            }
+            return null;
         }
 
         // A stone with a mix in it, held: a tap knaps it into a hand axe, holding picks it over instead (GL767).
@@ -572,7 +591,7 @@ namespace Clube.Game
             {
                 return false;
             }
-            if (item == bone && boneHandAxe != null && !HandAxeDisabled)
+            if (item != stone && HandAxeFor(item) != null && !HandAxeDisabled)
             {
                 return stack.Count > 0;
             }

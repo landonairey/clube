@@ -6820,6 +6820,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a94c556ab8f140768f00da9a1b108fe3, type: 2}
   - {fileID: 11400000, guid: a3738c3ced64737449f5ad3ad8cdf4cd, type: 2}
   - {fileID: 11400000, guid: bc48fc480a2c4aeca81d2ddba5f6f015, type: 2}
+  - {fileID: 11400000, guid: 7081350fd8594a5449fe0cec15b9479d, type: 2}
   - {fileID: 11400000, guid: 94d08de95a5f51c4dad353cc38fb0d40, type: 2}
   - {fileID: 11400000, guid: 7a96a8cb02a57304a8d2a5b1c1339e05, type: 2}
   - {fileID: 11400000, guid: eb4fe7eb0fb1ea92567ccb483a7290bf, type: 2}
@@ -6874,6 +6875,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a94c556ab8f140768f00da9a1b108fe3, type: 2}
   - {fileID: 11400000, guid: a3738c3ced64737449f5ad3ad8cdf4cd, type: 2}
   - {fileID: 11400000, guid: bc48fc480a2c4aeca81d2ddba5f6f015, type: 2}
+  - {fileID: 11400000, guid: 7081350fd8594a5449fe0cec15b9479d, type: 2}
   - {fileID: 11400000, guid: 94d08de95a5f51c4dad353cc38fb0d40, type: 2}
   - {fileID: 11400000, guid: 7a96a8cb02a57304a8d2a5b1c1339e05, type: 2}
   - {fileID: 11400000, guid: eb4fe7eb0fb1ea92567ccb483a7290bf, type: 2}
@@ -6982,6 +6984,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 94d08de95a5f51c4dad353cc38fb0d40, type: 2}
   - {fileID: 11400000, guid: a3738c3ced64737449f5ad3ad8cdf4cd, type: 2}
   - {fileID: 11400000, guid: bc48fc480a2c4aeca81d2ddba5f6f015, type: 2}
+  - {fileID: 11400000, guid: 7081350fd8594a5449fe0cec15b9479d, type: 2}
   - {fileID: 11400000, guid: 3daad1d4d3fb0234bb8376f566d80a0d, type: 2}
   - {fileID: 11400000, guid: a94c556ab8f140768f00da9a1b108fe3, type: 2}
   - {fileID: 11400000, guid: ea02483da2e659341b6db2aa15139bec, type: 2}
@@ -7092,6 +7095,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 77d349e4ac494b143a5dea6c5e689af6, type: 2}
   - {fileID: 11400000, guid: 1d7d7de48ec73af45b00b14f3688caae, type: 2}
   - {fileID: 11400000, guid: bb48789a715799a458eb43b4787eea2b, type: 2}
+  - {fileID: 11400000, guid: 19ba28cb2c6851f49a92e00b93e7d17f, type: 2}
+  - {fileID: 11400000, guid: 961463071cb6ff44eb84f11c8329e1a6, type: 2}
+  - {fileID: 11400000, guid: 9938372b0964f9e44898ac764c485122, type: 2}
+  - {fileID: 11400000, guid: 995963b5058e22c4db64267122ad583c, type: 2}
+  - {fileID: 11400000, guid: afa73faa0f39616498a3df3ac066106b, type: 2}
 --- !u!114 &1697135589
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7165,9 +7173,13 @@ MonoBehaviour:
   - 0.8
   - 0.9
   - 1
-  bone: {fileID: 11400000, guid: 36f13f2b96d44752a41d55a0676b7158, type: 2}
-  boneHandAxe: {fileID: 11400000, guid: 1608d7cd1b7b4d6aa9b2c5a00c46f57e, type: 2}
-  boneHandAxeDurability: 0.7
+  otherHandAxes:
+  - Raw: {fileID: 11400000, guid: 36f13f2b96d44752a41d55a0676b7158, type: 2}
+    HandAxe: {fileID: 11400000, guid: 1608d7cd1b7b4d6aa9b2c5a00c46f57e, type: 2}
+    Durability: 0.7
+  - Raw: {fileID: 11400000, guid: 01b72a5fbdcef0a45a7d32e698d9b48c, type: 2}
+    HandAxe: {fileID: 11400000, guid: 1f1c8d4b93888014a9222c6770da10e9, type: 2}
+    Durability: 0.85
   crushes:
   - Raw: {fileID: 11400000, guid: abc86bcbe8361da41bd3f644418bc0a3, type: 2}
     Crushed: {fileID: 11400000, guid: ed8c8b48636509843aaf87e527e02009, type: 2}
