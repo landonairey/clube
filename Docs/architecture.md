@@ -913,6 +913,11 @@ Data and decisions are Core (`Core/Fauna/`), bodies are Game (`Game/Fauna/`):
 - Tools reach animals through `IToolTarget`: `PlayerToolUser` strikes whatever target its view ray lands on first,
   with damage by the tool's power. A dead `Animal` gains a `StorageChest` holding its rolled drops, so the interaction
   system and `ChestPanel` open it like any chest.
+- Arrows reach animals through `IArrowTarget` (GL905): `PlayerBow` (Game/Tools) draws a held bow on Attack (and
+  `PlayerToolUser` leaves a bow alone), then launches an `ArrowFlight` that steps itself with `ArcheryShot.Step` and
+  raycasts each frame's segment; an `IArrowTarget` it hits takes the arrow's damage, anything else just stops it. The
+  rules with no scene (draw share, spread, launch speed, the bow's pull from its range, best arrow, the 50% return)
+  are `ArcheryShot` in Core/Items, tested on their own.
 
 ### Tool models and dropped items (GL609-GL611)
 
