@@ -84,6 +84,12 @@ namespace Clube.Game
                 return;
             }
             IInteractable target = interactor.Target;
+            // An unclaimed stump outlines like a claimed one (GL943): its piece is the one the stumps last found.
+            if (target is UnclaimedWorksite unclaimedStump && stumps != null && unclaimedStump.Name == "stump")
+            {
+                DrawVoxels(unclaimedStump, stumps.LastPiece);
+                return;
+            }
             if (target is INoticeOnly)
             {
                 target = null;

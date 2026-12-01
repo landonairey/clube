@@ -68,6 +68,11 @@ namespace Clube.Game
             {
                 return;
             }
+            // The right click that claims a stump or boulder drinks nothing (GL943).
+            if (TryGetComponent(out WorksiteClaimer claimer) && (claimer.CanClaim || claimer.ClaimedThisPress))
+            {
+                return;
+            }
             int slot = hotbar.SelectedSlot;
             ItemStack held = slot >= 0 ? inventory.Inventory[slot] : ItemStack.Empty;
             if (held.IsEmpty || !(held.Item is ConsumableDefinition drink))

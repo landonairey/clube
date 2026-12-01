@@ -156,7 +156,7 @@ namespace Clube.Game
             {
                 return;
             }
-            // An unclaimed stump or boulder has no prompt (backlog 2026-11-24b item 1).
+            // Nothing to say: a target with an empty prompt.
             if (string.IsNullOrEmpty(Target.Prompt))
             {
                 return;
