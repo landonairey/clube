@@ -118,10 +118,15 @@ namespace Clube.Game
         private ItemDefinition leftShown;
         private BoulderBashing bashing;
         private PlayerBow bow;
+        private PlayerFlute flute;
 
         // GL905: the fully drawn bow's pose, against its rest.
         private static readonly Vector3 DrawnBowOffset = new Vector3(-0.17f, 0.09f, 0.05f);
         private static readonly Vector3 DrawnBowTurn = new Vector3(8f, 14f, -18f);
+
+        // GL933: the flute raised to the mouth, against the rest pose: across the bottom of the view, the fist on the right.
+        private static readonly Vector3 RaisedFluteOffset = new Vector3(-0.2f, 0.07f, -0.15f);
+        private static readonly Vector3 RaisedFluteTurn = new Vector3(8f, 6f, 80f);
         private WorldView worldView;
         private bool shownSet;
         private Key[] swing;
@@ -388,6 +393,12 @@ namespace Clube.Game
                 offset += DrawnBowOffset * drawn;
                 turn += DrawnBowTurn * drawn;
             }
+            if (item is FluteDefinition)
+            {
+                float raised = Raised();
+                offset += RaisedFluteOffset * raised;
+                turn += RaisedFluteTurn * raised;
+            }
             if (bashing != null && bashing.IsCrushing && carried)
             {
                 swingTime = 1f;
@@ -460,6 +471,16 @@ namespace Clube.Game
                 TryGetComponent(out bow);
             }
             return bow != null ? Mathf.SmoothStep(0f, 1f, bow.DrawShare) : 0f;
+        }
+
+        // GL933: playing the flute raises it to the mouth, across the bottom of the view.
+        private float Raised()
+        {
+            if (flute == null)
+            {
+                TryGetComponent(out flute);
+            }
+            return flute != null ? flute.RaisedShare : 0f;
         }
 
         private static bool IsCarried(ItemDefinition item)
