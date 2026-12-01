@@ -57,7 +57,7 @@ namespace Clube.Debug
             if (site == null || site.Plan == null || world == null || view == null)
             {
                 Write("No town to measure.");
-                Application.Quit();
+                QuitGuard.Quit();
                 yield break;
             }
             Vector2 centre = site.Site.Centre;
@@ -149,7 +149,7 @@ namespace Clube.Debug
             text.AppendLine($"streaming phases: {world.Stats}");
             text.AppendLine($"chunks still to load or mesh at the end: {world.PendingCount}; renderers {world.Renderers.Count}");
             Write(text.ToString());
-            Application.Quit();
+            QuitGuard.Quit();
         }
 
         // Frame limits off: vsync and the graphics setting's cap would hide what a frame costs.

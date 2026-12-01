@@ -172,7 +172,8 @@ namespace Clube.Game
         void IGuiDrawer.DrawGui()
         {
             GameUi.Apply();
-            if (!player.enabled || player.IsCursorFree)
+            // GL924: hidden under the player's screens, not by a cursor freed with Alt.
+            if (!player.enabled || player.IsInMenu)
             {
                 return;
             }

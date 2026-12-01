@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Clube.Game
 {
     /// <summary>
-    /// A short line under the crosshair (GL146, GL152): why a hit took nothing ("Maple wood needs a bronze
+    /// A short line under the crosshair (GL146, GL152): why a hit took nothing ("Maple wood needs a better
     /// tool"), or what bashing made ("Made a hand axe"). Shows the latest message for a couple of seconds.
     /// </summary>
     public class ToolHint : MonoBehaviour, IGuiDrawer

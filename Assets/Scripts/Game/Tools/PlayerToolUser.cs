@@ -87,7 +87,7 @@ namespace Clube.Game
         /// <summary>Raised for each item a hit collects, one at a time, with its contents (mixed ore, GL32).</summary>
         public event Action<ItemStack> Collected;
 
-        /// <summary>Raised when a hit takes nothing of what it's aimed at, with why (GL152: "Maple wood needs a bronze tool").</summary>
+        /// <summary>Raised when a hit takes nothing of what it's aimed at, with why (GL152: "Maple wood needs a better tool", GL925).</summary>
         public event Action<string> Blocked;
 
         /// <summary>Raised for each sample a hit breaks and collects, with its material (GL47: experience).</summary>
@@ -873,30 +873,9 @@ namespace Clube.Game
             string reason = !tool.CanWork(material)
                 ? (tool == hand
                     ? $"Bare hands can't take {material.DisplayName.ToLowerInvariant()}: bash a stone on a boulder for a hand axe"
-                    : $"{material.DisplayName} needs {TierName(material.ToolTier)}")
+                    : $"{material.DisplayName} needs a better tool")
                 : $"{material.DisplayName} needs {material.RequiredSkill} {material.RequiredLevel}";
             Blocked?.Invoke(reason);
-        }
-
-        private static string TierName(int tier)
-        {
-            switch (tier)
-            {
-                case 1:
-                    return "a hand axe";
-                case 2:
-                    return "a stone tool";
-                case 3:
-                    return "a copper tool";
-                case 4:
-                    return "a bronze tool";
-                case 5:
-                    return "an iron tool";
-                case 6:
-                    return "a steel tool";
-                default:
-                    return $"a tier {tier} tool";
-            }
         }
 
         // How much a gradual hit takes from a sample of a material (GL107).

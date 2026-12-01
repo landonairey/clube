@@ -11,7 +11,7 @@ namespace Clube.Game
     /// in the air Move only steers a little; held against a steep face it climbs, GL467), Look turns the body left and right and tilts
     /// the head up and down. A <see cref="CharacterController"/>
     /// collides with the terrain's chunk colliders (<see cref="Clube.Core.ChunkCollider"/>);
-    /// gravity is applied here. Locks the cursor while enabled; FreeCursor (Left Alt)
+    /// gravity is applied here. Locks the cursor while enabled; FreeCursor (either Alt, GL923)
     /// frees it to use menus or the lab panel, pausing look until it is pressed again.
     /// </summary>
     /// <remarks>
