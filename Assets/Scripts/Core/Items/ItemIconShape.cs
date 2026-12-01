@@ -69,5 +69,8 @@ namespace Clube.Core
 
         /// <summary>A loose arrowhead (GL904): a flat, barbed point in its tint, stone, bone or metal.</summary>
         Arrowhead = 20,
+
+        /// <summary>Leather straps (GL929): a few flat strips lying across one another in its tint.</summary>
+        Straps = 21,
     }
 }

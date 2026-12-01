@@ -685,6 +685,34 @@ MonoBehaviour:
     Coins: 1
     Units: 3
     ByVolume: 0
+  - Item: {fileID: 11400000, guid: 89f6666a2e71846439478bd8b1f3bb89, type: 2}
+    Coins: 4
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: ea0e015f9fbe5bf4da77d6f4e52f72c8, type: 2}
+    Coins: 3
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: ac37195285254504e95e9a9185627e5e, type: 2}
+    Coins: 9
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: ed35eb1099f9a8445842a9aa65ad097e, type: 2}
+    Coins: 40
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: d76f4386c4fd3d94196c1faba02fb271, type: 2}
+    Coins: 50
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: 61c03130824254247bd47f1d3ebb5724, type: 2}
+    Coins: 63
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: 550584f321d90814f8480ee510218083, type: 2}
+    Coins: 88
+    Units: 1
+    ByVolume: 0
   soldEverywhere:
   - {fileID: 11400000, guid: 2c26c5c4f4a60ca449a71671d88094ad, type: 2}
   - {fileID: 11400000, guid: ce1c9585acf5fc14f848a8b43eddc45d, type: 2}

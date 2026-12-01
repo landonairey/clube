@@ -182,6 +182,7 @@ namespace Clube.Debug.Editor
                     return HitSound.Chop;
                 case HeldShape.Shovel:
                     return HitSound.Scrape;
+                case HeldShape.CarvingKnife:
                 case HeldShape.Chisel:
                     return HitSound.Tap;
                 default:

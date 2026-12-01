@@ -171,6 +171,10 @@ namespace Clube.Game
                     model.Prism(new Vector3(-0.12f, 0.02f, 0f), new Vector3(0.02f, 0.02f, 0f), 0.02f, 0.02f, 6, Wood);
                     model.Box(new Vector3(0.08f, 0.012f, 0f), new Vector3(0.12f, 0.012f, 0.035f), Quaternion.identity, head);
                     return;
+                case HeldShape.CarvingKnife:
+                    model.Prism(new Vector3(-0.1f, 0.02f, 0f), new Vector3(0.02f, 0.02f, 0f), 0.019f, 0.018f, 6, Wood);
+                    model.Box(new Vector3(0.07f, 0.012f, 0f), new Vector3(0.1f, 0.01f, 0.035f), Quaternion.identity, head);
+                    return;
                 case HeldShape.Bow:
                     // GL904: lying flat, its limbs bowed toward -z and the string straight across.
                     Color bowWood = ((BowDefinition)tool).WoodTint;

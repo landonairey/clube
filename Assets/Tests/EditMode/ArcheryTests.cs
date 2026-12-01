@@ -113,16 +113,16 @@ namespace Clube.Core.Tests
         }
 
         [Test]
-        public void EachBow_TakesThreeOfItsOwnSticks_AndStringOrTwine_AtTheWorkbench()
+        public void EachBow_TakesThreeOfItsOwnSticks_AndAnyCordage_AtTheWorkbench()
         {
             var station = new CraftingStation(StationKind.Worktop, bench);
             List<Recipe> bows = station.Recipes.Where(recipe => recipe.Output.Item is BowDefinition).ToList();
-            Assert.AreEqual(8, bows.Count, "4 bows, each with a string and a twine variant");
-            ItemDefinition stringItem = Item("string"), twine = Item("twine");
+            Assert.AreEqual(4, bows.Count, "one recipe a bow");
+            ItemDefinition[] cordage = { Item("string"), Item("twine"), Item("leather-straps"), Item("gut") };
             for (int w = 0; w < StickIds.Length; w++)
             {
                 List<Recipe> made = bows.Where(recipe => ((BowDefinition)recipe.Output.Item).Wood == Item(StickIds[w])).ToList();
-                Assert.AreEqual(2, made.Count, StickIds[w]);
+                Assert.AreEqual(1, made.Count, StickIds[w]);
                 foreach (Recipe recipe in made)
                 {
                     Assert.AreEqual(StationKind.Worktop, recipe.Station);
@@ -131,9 +131,10 @@ namespace Clube.Core.Tests
                     Assert.AreEqual(3, sticks.Count);
                     Assert.IsNull(sticks.Group, "an exact species, not any stick");
                     Assert.AreEqual(2, recipe.Inputs.Count);
+                    ItemAmount tie = recipe.Inputs.Single(input => input.Group != null);
+                    Assert.AreEqual(1, tie.Count);
+                    CollectionAssert.AreEquivalent(cordage, tie.Group.Members);
                 }
-                Assert.IsTrue(made.Any(recipe => recipe.Inputs.Any(input => input.Item == stringItem && input.Count == 1)), "with string");
-                Assert.IsTrue(made.Any(recipe => recipe.Inputs.Any(input => input.Item == twine && input.Count == 1)), "with twine");
             }
         }
 
