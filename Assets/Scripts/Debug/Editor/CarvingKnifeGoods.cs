@@ -16,6 +16,9 @@ namespace Clube.Debug.Editor
     {
         private const string GroupPath = GoodsAssets.ItemFolder + "/Carving knives (group).asset";
 
+        /// <summary>The "Carving knife" group: any of the five knives (GL932's flutes take one).</summary>
+        public static ItemGroup Group => AssetDatabase.LoadAssetAtPath<ItemGroup>(GroupPath);
+
         // What the crafter adds to the value of the inputs, as a share.
         private const float Labour = 1.25f;
 

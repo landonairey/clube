@@ -16,6 +16,7 @@ namespace Clube.Game
         Spear,
         Bow,
         CarvingKnife,
+        Flute,
     }
 
     /// <summary>
@@ -55,6 +56,10 @@ namespace Clube.Game
             if (tool is BowDefinition)
             {
                 return HeldShape.Bow; // GL904: by kind, not name
+            }
+            if (tool is FluteDefinition)
+            {
+                return HeldShape.Flute; // GL932: by kind
             }
             string name = tool != null ? tool.DisplayName.ToLowerInvariant() : "hand";
             if (name.Contains("carving knife"))
@@ -329,6 +334,9 @@ namespace Clube.Game
                     // GL904: gripped at its middle, limbs up and down, the string toward the player.
                     ArcheryMeshes.AddBow(model, ((BowDefinition)tool).WoodTint);
                     break;
+                case HeldShape.Flute:
+                    AddFlute(model, ((FluteDefinition)tool).WoodTint);
+                    break;
                 case HeldShape.Spear:
                     model.Surface = new Vector2(LowPolyMeshBuilder.WoodSurface, 0f);
                     model.Prism(new Vector3(0f, -0.35f, -0.1f), new Vector3(0f, 0.85f, 0.25f), 0.015f, 0.014f, 5, Wood);
@@ -349,6 +357,25 @@ namespace Clube.Game
         }
 
         // Copper weathers green at its edges (GL286): patina over the tips and the eye round the handle.
+        /// <summary>
+        /// GL932: a carved flute up the fist, in its wood's colour: a plain tube from y -0.12 to 0.34, a darker band at each
+        /// end, six finger holes up its -Z face (toward the player) and the mouth hole near the top.
+        /// </summary>
+        public static void AddFlute(LowPolyMeshBuilder model, Color wood)
+        {
+            model.Surface = new Vector2(LowPolyMeshBuilder.WoodSurface, 0f);
+            model.Prism(new Vector3(0f, -0.12f, 0f), new Vector3(0f, 0.34f, 0f), 0.014f, 0.013f, 8, wood);
+            model.Prism(new Vector3(0f, -0.125f, 0f), new Vector3(0f, -0.105f, 0f), 0.0155f, 0.0155f, 8, wood * 0.7f);
+            model.Prism(new Vector3(0f, 0.325f, 0f), new Vector3(0f, 0.345f, 0f), 0.0145f, 0.0145f, 8, wood * 0.7f);
+            model.Surface = Vector2.zero;
+            for (int i = 0; i < 6; i++)
+            {
+                float y = 0.04f + i * 0.032f + (i >= 3 ? 0.02f : 0f);
+                model.Box(new Vector3(0f, y, -0.0125f), new Vector3(0.008f, 0.008f, 0.004f), Quaternion.identity, Charcoal);
+            }
+            model.Box(new Vector3(0f, 0.3f, -0.0125f), new Vector3(0.011f, 0.008f, 0.004f), Quaternion.identity, Charcoal);
+        }
+
         private static void AddPatina(LowPolyMeshBuilder model, HeldShape shape)
         {
             switch (shape)

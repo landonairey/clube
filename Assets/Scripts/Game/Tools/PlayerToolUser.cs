@@ -233,8 +233,9 @@ namespace Clube.Game
             }
 
             ToolDefinition tool = Current;
-            // A bow in hand: Attack draws and looses it (PlayerBow, GL905) and never works the ground or grabs.
-            if (tool == null || tool is BowDefinition)
+            // A bow or flute in hand: Attack draws and looses it (PlayerBow, GL905) or plays it (PlayerFlute, GL933), and
+            // never works the ground or grabs.
+            if (tool == null || tool is BowDefinition || tool is FluteDefinition)
             {
                 return;
             }
