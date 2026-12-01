@@ -359,9 +359,14 @@ namespace Clube.Game
         // The window's close button was pressed (GL926).
         private void DrawConfirmClose()
         {
-            float height = 96f + ButtonHeight + 16f;
-            BeginPopup(Width, height);
-            GUILayout.Label("Close without saving?", titleStyle);
+            const string Question = "Close without saving?";
+            // Sized to the question in the typeface (GL747: Uncial Antiqua is wide), so it never pushes the buttons out.
+            var question = new GUIContent(Question);
+            float width = Mathf.Max(Width, titleStyle.CalcSize(question).x + 64f);
+            float titleHeight = titleStyle.CalcHeight(question, Mathf.Min(width, Screen.width - 32f) - 40f);
+            float height = titleHeight + ButtonHeight + 64f;
+            BeginPopup(width, height);
+            GUILayout.Label(question, titleStyle);
             GUILayout.Space(16f);
             GUILayout.BeginHorizontal();
             if (GameUi.LayoutButton("Yes", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
