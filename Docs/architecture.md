@@ -904,7 +904,7 @@ Three things to know before it grows further:
 Data and decisions are Core (`Core/Fauna/`), bodies are Game (`Game/Fauna/`):
 
 - `AnimalSpeciesTable` holds the species rows (`AnimalSpecies`: biomes by name, herd size, body, speeds, health,
-  skittishness, `AnimalRoutine`, `AnimalDrop`s by item id). A new species is a row there plus an `AnimalLook` in
+  skittishness, `AnimalRoutine`, `AnimalDrop`s by item id, with a `Chance` for what only some carcasses hold: gut, GL930). A new species is a row there plus an `AnimalLook` in
   `AnimalLooks` (its model recipe).
 - `HerdSites` says where herds are from the world's seed alone: up to `SlotsPerCell` (2) possible herds per 96 m cell (GL690; a slot has its own chance, species and place, and a name in saves only past slot 0), its species picked from
   those living in the biome at its home. Nothing is stored. `AnimalHerds` (on the World object) asks for the sites
