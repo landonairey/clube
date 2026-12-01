@@ -85,6 +85,54 @@ namespace Clube.Game
         // Breathing room added to a button's measured text, on top of the style's own padding.
         private const float ButtonMargin = 8f;
 
+        // The smallest text a fitted toolbar shrinks to.
+        private const int MinToolbarFont = 12;
+
+        private static GUIStyle fittedToolbar;
+        private static GUIStyle fittedSource;
+
+        /// <summary>
+        /// An auto-laid-out toolbar as wide as the layout allows (GL937): its cells share the width equally, and when the
+        /// longest label doesn't fit a cell, the text shrinks until it does, so no label is cut off.
+        /// </summary>
+        public static int Toolbar(int selected, string[] labels, GUIStyle style, float height)
+        {
+            Rect rect = GUILayoutUtility.GetRect(0f, height, style, GUILayout.ExpandWidth(true), GUILayout.Height(height));
+            return GUI.Toolbar(rect, selected, labels, FitCells(style, labels, rect.width / Mathf.Max(1, labels.Length)));
+        }
+
+        // The style, or a copy with smaller text, so every label fits a cell this wide.
+        private static GUIStyle FitCells(GUIStyle style, string[] labels, float cellWidth)
+        {
+            if (Event.current.type == EventType.Layout || cellWidth <= 1f)
+            {
+                return style;
+            }
+            if (fittedSource != style)
+            {
+                fittedSource = style;
+                fittedToolbar = new GUIStyle(style);
+            }
+            float room = cellWidth - style.margin.horizontal;
+            int size = style.fontSize > 0 ? style.fontSize : Font(DefaultFontSize);
+            fittedToolbar.fontSize = size;
+            while (size > MinToolbarFont && WidestLabel(fittedToolbar, labels) > room)
+            {
+                fittedToolbar.fontSize = --size;
+            }
+            return fittedToolbar;
+        }
+
+        private static float WidestLabel(GUIStyle style, string[] labels)
+        {
+            float widest = 0f;
+            foreach (string label in labels)
+            {
+                widest = Mathf.Max(widest, style.CalcSize(new GUIContent(label)).x);
+            }
+            return widest;
+        }
+
         private static bool Clicked(bool pressed, string text)
         {
             if (pressed)
