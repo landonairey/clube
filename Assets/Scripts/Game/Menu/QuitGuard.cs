@@ -41,7 +41,7 @@ namespace Clube.Game
             PauseMenu menu = Object.FindAnyObjectByType<PauseMenu>();
             if (menu == null)
             {
-                // A play scene without a pause menu (the streamed world lab) gets one to ask with.
+                // A play scene without a pause menu gets one to ask with.
                 PlayerController player = Object.FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
                 if (player == null)
                 {

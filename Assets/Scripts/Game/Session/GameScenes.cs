@@ -20,6 +20,12 @@ namespace Clube.Game
         /// <summary>True when the main menu can be loaded (it's in the build's scene list).</summary>
         public static bool HasMainMenu => Application.CanStreamedLevelBeLoaded(MainMenu);
 
+        /// <summary>
+        /// True in a lab opened from the menu's Labs page (GL938): no game session, so the scene plays as it does from
+        /// the Editor (the world labs fly, P walks), with its lab panel already open.
+        /// </summary>
+        public static bool InLab { get; private set; }
+
         /// <summary>The scene a mode plays in.</summary>
         public static string For(GameMode mode)
         {
@@ -41,15 +47,25 @@ namespace Clube.Game
         /// <summary>Starts the session's game in its mode's scene.</summary>
         public static void LoadGame()
         {
+            InLab = false;
             bool tutorial = GameSession.Tutorial && GameSession.Mode != GameMode.Demo && Application.CanStreamedLevelBeLoaded(Tutorial);
             // GL742, GL743: loaded behind a screen that says so, not frozen on the last frame.
             GameLoadScreen.Load(tutorial ? Tutorial : For(GameSession.Mode));
+        }
+
+        /// <summary>Opens a lab mode's scene as a lab, outside any game session (GL938).</summary>
+        public static void LoadLab(GameMode mode)
+        {
+            GameSession.End();
+            InLab = true;
+            GameLoadScreen.Load(For(mode));
         }
 
         /// <summary>Back to the main menu, ending the session; quits when the menu isn't in the build.</summary>
         public static void LoadMainMenu()
         {
             GameSession.End();
+            InLab = false;
             if (HasMainMenu)
             {
                 SceneManager.LoadScene(MainMenu);

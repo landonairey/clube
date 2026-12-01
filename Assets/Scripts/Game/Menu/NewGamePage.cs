@@ -17,25 +17,10 @@ namespace Clube.Game
             Back,
         }
 
-        private struct ModeEntry
+        // Demo: the one game, on the bounded map (GL655). Debug: the four labs (LabList), each in its own scene.
+        private static readonly LabList.Entry[] DemoModes =
         {
-            public GameMode Mode;
-            public string Name;
-            public string About;
-        }
-
-        // Demo: the one game, on the bounded map (GL655). Debug: the four labs, each in its own scene.
-        private static readonly ModeEntry[] DemoModes =
-        {
-            new ModeEntry { Mode = GameMode.Demo, Name = "Game Demo", About = "A 5 km map to mine, smelt and trade in." },
-        };
-
-        private static readonly ModeEntry[] DebugModes =
-        {
-            new ModeEntry { Mode = GameMode.Voxel, Name = "Voxel", About = "One voxel and its 256 cases." },
-            new ModeEntry { Mode = GameMode.Chunk, Name = "Chunk", About = "A single chunk to dig and build." },
-            new ModeEntry { Mode = GameMode.World, Name = "World", About = "The 300 m valley lab." },
-            new ModeEntry { Mode = GameMode.Procedural, Name = "Infinite", About = "An endless streamed world." },
+            new LabList.Entry(GameMode.Demo, "Game Demo", "A 5 km map to mine, smelt and trade in."),
         };
 
         private bool debug;
@@ -113,7 +98,7 @@ namespace Clube.Game
             }
             GUILayout.EndHorizontal();
             GUILayout.Space(6f);
-            foreach (ModeEntry entry in debug ? DebugModes : DemoModes)
+            foreach (LabList.Entry entry in debug ? LabList.All : DemoModes)
             {
                 if (GameUi.LayoutButton(OpeningText(Mode == entry.Mode, entry.Name, entry.About), styles.ModeButton, GUILayout.MinHeight(40f)) && debug)
                 {

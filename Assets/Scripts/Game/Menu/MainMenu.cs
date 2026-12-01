@@ -6,9 +6,9 @@ namespace Clube.Game
 {
     /// <summary>
     /// The demo's main menu (GL201, GL202), the first scene of the exe: a splash of the world with the title,
-    /// New, Load and Exit, and the build's version in the corner (<see cref="BuildInfo"/>). New opens the
-    /// new-game page (<see cref="NewGamePage"/>); Load opens the list of saved games (<see cref="LoadGamePage"/>,
-    /// GL208), and is greyed out without any. Drawn with IMGUI like the rest of the game's screens, and sized
+    /// New, Load, Labs, Settings and Exit, and the build's version in the corner (<see cref="BuildInfo"/>). New opens
+    /// the new-game page (<see cref="NewGamePage"/>); Load opens the list of saved games (<see cref="LoadGamePage"/>,
+    /// GL208), and is greyed out without any; Labs opens the lab scenes (<see cref="LabsPage"/>, GL938). Drawn with IMGUI like the rest of the game's screens, and sized
     /// to fit small windows.
     /// </summary>
     public class MainMenu : MonoBehaviour
@@ -45,6 +45,7 @@ namespace Clube.Game
         private NewGamePage newGame;
         private MapPreview mapPreview;
         private LoadGamePage loadGame;
+        private bool labsOpen;
         private bool settingsOpen;
         private GraphicsSettingsPage graphics;
         private AudioSettingsPage audioPage;
@@ -85,7 +86,7 @@ namespace Clube.Game
             styles ??= new MenuStyles();
             DrawBackground();
 
-            float width = Mathf.Min(UiScale.Width - 32f, settingsOpen ? 640f : newGame != null ? 460f : loadGame != null ? LoadPageWidth : 520f);
+            float width = Mathf.Min(UiScale.Width - 32f, settingsOpen ? 640f : labsOpen ? 520f : newGame != null ? 460f : loadGame != null ? LoadPageWidth : 520f);
             // Beside the diorama (GL480): the column on the left, the cut-open parcel on the right.
             float left = HasDiorama ? Mathf.Max(28f, UiScale.Width * 0.07f) : (UiScale.Width - width) * 0.5f;
             var column = new Rect(left, 16f, width, UiScale.Height - 48f);
@@ -101,6 +102,10 @@ namespace Clube.Game
             {
                 DrawLoadGame(column);
             }
+            else if (labsOpen)
+            {
+                DrawLabs(column);
+            }
             else
             {
                 DrawTitle(column);
@@ -112,7 +117,7 @@ namespace Clube.Game
         {
             if (!HasDiorama)
             {
-                Shade(new Rect(column.x - 12f, column.y + column.height * 0.5f - 225f, column.width + 24f, 450f));
+                Shade(new Rect(column.x - 12f, column.y + column.height * 0.5f - 255f, column.width + 24f, 510f));
             }
             GUILayout.BeginArea(column);
             GUILayout.FlexibleSpace();
@@ -136,6 +141,11 @@ namespace Clube.Game
             }
             GUI.enabled = wasEnabled;
             GUILayout.Label(SavesCaption(), styles.Caption);
+            GUILayout.Space(10f);
+            if (GameUi.LayoutButton("Labs", styles.Button, GUILayout.MinHeight(48f)))
+            {
+                labsOpen = true;
+            }
             GUILayout.Space(10f);
             if (GameUi.LayoutButton("Settings", styles.Button, GUILayout.MinHeight(48f)))
             {
@@ -254,6 +264,21 @@ namespace Clube.Game
                     break;
                 case LoadGamePage.Choice.Load:
                     Load(loadGame.Selected);
+                    break;
+            }
+        }
+
+        private void DrawLabs(Rect column)
+        {
+            Rect panel = Page(column, LabsPage.Height);
+            switch (LabsPage.Draw(Inside(panel), styles, out GameMode lab))
+            {
+                case LabsPage.Choice.Back:
+                    labsOpen = false;
+                    break;
+                case LabsPage.Choice.Open:
+                    labsOpen = false;
+                    GameScenes.LoadLab(lab);
                     break;
             }
         }
