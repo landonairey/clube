@@ -69,7 +69,7 @@ namespace Clube.Game
             {
                 TryGetComponent(out claimer);
             }
-            return claimer != null && (claimer.CanClaim || claimer.ClaimedThisFrame);
+            return claimer != null && (claimer.CanClaim || claimer.ClaimedThisPress);
         }
         private ToolCursor cursor;
         private PlayerBow bow;

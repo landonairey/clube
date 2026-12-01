@@ -247,8 +247,15 @@ namespace Clube.Game
                 refineProgress = 0f;
                 return;
             }
-            // The right click that claimed a stump or boulder does nothing else (prototype, item 8).
-            bool pressed = placeAction.action.WasPressedThisFrame() && !claimer.ClaimedThisFrame;
+            // The right click that claims a stump or boulder does nothing else, even while still held (prototype, item 8; GL943).
+            if (claimer.CanClaim || claimer.ClaimedThisPress)
+            {
+                refining = false;
+                refineProgress = 0f;
+                knapOnRelease = false;
+                return;
+            }
+            bool pressed = placeAction.action.WasPressedThisFrame();
             if (pressed && HoldsSomethingToBash(out _, out Crush crush) && AimsAtBoulder())
             {
                 // A stone becomes a hand axe at once; ore is crushed while Place is held (GL221).

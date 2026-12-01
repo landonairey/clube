@@ -6,7 +6,8 @@ namespace Clube.Game
     /// <summary>
     /// Claims the stump or boulder under the crosshair on the first right click (prototype, backlog 2026-11-24 item 8):
     /// when <see cref="PlayerInteractor"/> targets an <see cref="UnclaimedWorksite"/>, Place claims it instead of doing
-    /// anything else, and a notice says so. Until then the stump's station and the boulder's bashing are not offered.
+    /// anything else, whatever is in hand (GL943), and a notice says so. Until then the stump's station and the boulder's
+    /// bashing are not offered.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
     public class WorksiteClaimer : MonoBehaviour, IGuiDrawer
@@ -14,21 +15,23 @@ namespace Clube.Game
         private InputActionReference placeAction;
         private PlayerController player;
         private PlayerInteractor interactor;
-        private PlayerToolUser tools;
         private int claimedFrame = -1;
+        private bool claimPressHeld;
         private string notice;
         private float noticeUntil;
 
         /// <summary>
-        /// True when Place would claim something this frame: an unclaimed stump or boulder is targeted and no tool is in
-        /// hand (an empty hand or a non-tool item, such as a stone). With a pick, axe or other tool, its own use comes first
-        /// (backlog 2026-11-24b item 1).
+        /// True when Place would claim something this frame: an unclaimed stump or boulder is targeted, whatever is in hand
+        /// (GL943: a tool, an item or nothing). Tools strike on the left click, so mining is not in the way.
         /// </summary>
-        public bool CanClaim => interactor != null && interactor.enabled && interactor.Target is UnclaimedWorksite
-            && (tools == null || !tools.HoldsTool);
+        public bool CanClaim => interactor != null && interactor.enabled && interactor.Target is UnclaimedWorksite;
 
-        /// <summary>True on the frame a claim was made, so the same right click does nothing else.</summary>
-        public bool ClaimedThisFrame => claimedFrame == Time.frameCount;
+        /// <summary>
+        /// True from the frame a claim was made until Place is let go, so the right click that claimed does nothing else:
+        /// no ground placed, no item used, no refining while it is still held (GL943).
+        /// </summary>
+        public bool ClaimedThisPress => claimedFrame == Time.frameCount
+            || (claimPressHeld && placeAction != null && placeAction.action.IsPressed());
 
         /// <summary>The Place (right click) action, given by <see cref="BoulderBashing"/>, which adds this component.</summary>
         public void Init(InputActionReference place)
@@ -41,7 +44,6 @@ namespace Clube.Game
         {
             player = GetComponent<PlayerController>();
             interactor = GetComponent<PlayerInteractor>();
-            tools = GetComponent<PlayerToolUser>();
         }
 
         private void OnEnable()
@@ -56,6 +58,10 @@ namespace Clube.Game
 
         private void Update()
         {
+            if (claimPressHeld && (placeAction == null || !placeAction.action.IsPressed()))
+            {
+                claimPressHeld = false;
+            }
             if (placeAction == null || !player.enabled || player.IsCursorFree || !placeAction.action.WasPressedThisFrame())
             {
                 return;
@@ -64,6 +70,7 @@ namespace Clube.Game
             {
                 site.Claim();
                 claimedFrame = Time.frameCount;
+                claimPressHeld = true;
                 notice = $"You've claimed this {site.Name}: E to use it";
                 noticeUntil = Time.time + 3f;
             }
