@@ -21,7 +21,7 @@ namespace Clube.Debug
     /// </remarks>
     public class LabPanel : MonoBehaviour
     {
-        [Tooltip("Show the panel when Play mode starts. F2 toggles it.")]
+        [Tooltip("Show the panel when Play mode starts. F2 toggles it. A lab opened from the menu's Labs page starts with it open.")]
         [SerializeField]
         private bool startOpen = false;
 
@@ -142,7 +142,7 @@ namespace Clube.Debug
             FindParts();
             frame = new LabPanelFrame(this, width, background);
             help = DescribeKeys();
-            open = startOpen;
+            open = startOpen || GameScenes.InLab;
         }
 
         /// <summary>
