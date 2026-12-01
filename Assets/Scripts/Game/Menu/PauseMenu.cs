@@ -45,6 +45,10 @@ namespace Clube.Game
         // The saves already there, listed under the name field so one can be picked to save over (GL839).
         private List<SaveEntry> existingSaves = new List<SaveEntry>();
         private Vector2 savesScroll;
+
+        // The open popup's layout area, scrolling when the window is too short for it (GL949).
+        private readonly ScrollingArea popupArea = new ScrollingArea();
+
         private const int ListedRows = 4;
         private const float ListRowHeight = 30f;
 
@@ -98,6 +102,13 @@ namespace Clube.Game
             IsAskingToClose = true;
         }
 
+        // No (or Esc) to closing: the game stays paused with this menu open.
+        private void StopAsking()
+        {
+            IsAskingToClose = false;
+            QuitGuard.Answered();
+        }
+
         /// <summary>Closes the popup and lets the game run again.</summary>
         public void Close()
         {
@@ -147,7 +158,7 @@ namespace Clube.Game
             if (IsAskingToClose)
             {
                 // Esc is No.
-                IsAskingToClose = false;
+                StopAsking();
             }
             else if (IsOpen && saveName != null)
             {
@@ -263,7 +274,8 @@ namespace Clube.Game
             GuiHost.Add(this);
         }
 
-        int IGuiDrawer.GuiDepth => -100;
+        // In front of everything, the map screen and the arrival cutscene too: the close question must show (GL951).
+        int IGuiDrawer.GuiDepth => -250;
 
         void IGuiDrawer.DrawGui()
         {
@@ -296,7 +308,7 @@ namespace Clube.Game
                 {
                     graphics = null;
                 }
-                GUILayout.EndArea();
+                EndPopup();
             }
             else if (audioPage != null)
             {
@@ -305,7 +317,7 @@ namespace Clube.Game
                 {
                     audioPage = null;
                 }
-                GUILayout.EndArea();
+                EndPopup();
             }
             else
             {
@@ -350,7 +362,7 @@ namespace Clube.Game
             {
                 Exit();
             }
-            GUILayout.EndArea();
+            EndPopup();
             // The game's version just under the box (GL429), for playtest reports.
             float boxBottom = (UiScale.Height + height) * 0.5f;
             GUI.Label(new Rect(0f, boxBottom + 6f, UiScale.Width, 30f), BuildInfo.Version, versionStyle);
@@ -376,10 +388,10 @@ namespace Clube.Game
             GUILayout.Space(10f);
             if (GameUi.LayoutButton("No", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
             {
-                IsAskingToClose = false;
+                StopAsking();
             }
             GUILayout.EndHorizontal();
-            GUILayout.EndArea();
+            EndPopup();
         }
 
         // The save's name (GL207), filled in with the default: world, mode and the time.
@@ -437,17 +449,24 @@ namespace Clube.Game
                 GUILayout.Space(6f);
                 GUILayout.Label("Couldn't save: " + problem, problemStyle);
             }
-            GUILayout.EndArea();
+            EndPopup();
         }
 
-        // A dark panel in the middle of the screen, with a layout area inside it (end it with GUILayout.EndArea).
-        private static void BeginPopup(float width, float height)
+        // A dark panel in the middle of the screen, with a layout area inside it (end it with EndPopup); it scrolls when the
+        // window is too short for it (GL949).
+        private void BeginPopup(float width, float height)
         {
             width = Mathf.Min(width, UiScale.Width - 32f);
+            float needed = height - 24f;
             height = Mathf.Min(height, UiScale.Height - 16f);
             var area = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
             InventoryGridGui.Panel(area);
-            GUILayout.BeginArea(new Rect(area.x + 20f, area.y + 12f, area.width - 40f, area.height - 24f));
+            popupArea.Begin(new Rect(area.x + 20f, area.y + 12f, area.width - 40f, area.height - 24f), needed);
+        }
+
+        private void EndPopup()
+        {
+            popupArea.End();
         }
 
         private void OpenGraphics()

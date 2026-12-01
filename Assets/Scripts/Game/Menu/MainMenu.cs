@@ -41,6 +41,9 @@ namespace Clube.Game
         private string subtitle = "Extract, Refine, Craft, Build your World";
 
         private MenuStyles styles;
+
+        // The settings pages' layout area, scrolling when the window is too short for a page (GL949).
+        private readonly ScrollingArea settingsArea = new ScrollingArea();
         private readonly SideShade shade = new SideShade(new Color(0.04f, 0.05f, 0.06f, 0.78f));
         private NewGamePage newGame;
         private MapPreview mapPreview;
@@ -169,27 +172,27 @@ namespace Clube.Game
             if (graphics != null)
             {
                 Rect page = Page(column, GraphicsSettingsPage.Height);
-                GUILayout.BeginArea(Inside(page));
+                settingsArea.Begin(Inside(page), GraphicsSettingsPage.Height - 32f);
                 if (graphics.Draw(styles.Heading, styles.Label, styles.Caption, styles.Button))
                 {
                     graphics = null;
                 }
-                GUILayout.EndArea();
+                settingsArea.End();
                 return;
             }
             if (audioPage != null)
             {
                 Rect page = Page(column, AudioSettingsPage.Height + 40f);
-                GUILayout.BeginArea(Inside(page));
+                settingsArea.Begin(Inside(page), AudioSettingsPage.Height + 40f - 32f);
                 if (audioPage.Draw(styles.Heading, styles.Label, styles.Caption, styles.Button))
                 {
                     audioPage = null;
                 }
-                GUILayout.EndArea();
+                settingsArea.End();
                 return;
             }
             Rect panel = Page(column, 330f);
-            GUILayout.BeginArea(Inside(panel));
+            settingsArea.Begin(Inside(panel), 330f - 32f);
             GUILayout.Label("Settings", styles.Heading);
             GUILayout.Space(14f);
             if (GameUi.LayoutButton("Video", styles.Button, GUILayout.MinHeight(48f)))
@@ -206,12 +209,12 @@ namespace Clube.Game
             {
                 settingsOpen = false;
             }
-            GUILayout.EndArea();
+            settingsArea.End();
         }
 
         private void DrawNewGame(Rect column)
         {
-            Rect panel = Page(column, 860f);
+            Rect panel = Page(column, NewGamePage.Height);
             switch (newGame.Draw(Inside(panel), styles))
             {
                 case NewGamePage.Choice.Back:

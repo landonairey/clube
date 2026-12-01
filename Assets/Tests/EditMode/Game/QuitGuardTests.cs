@@ -16,6 +16,7 @@ namespace Clube.Game.Tests
                 menu.Close(); // gives time and the cursor back
                 Object.DestroyImmediate(menu.gameObject);
             }
+            QuitGuard.Answered();
             if (made != null)
             {
                 Object.DestroyImmediate(made);
@@ -56,6 +57,53 @@ namespace Clube.Game.Tests
             PauseMenu menu = Object.FindAnyObjectByType<PauseMenu>();
             Assert.IsNotNull(menu);
             Assert.IsTrue(menu.IsAskingToClose);
+        }
+
+        [Test]
+        public void TheQuestionOutlivesASceneLoad()
+        {
+            // GL951: asked under the loading curtain, the old scene's menu goes with the scene; the new scene's asks on.
+            made = new GameObject("old menu");
+            made.AddComponent<PauseMenu>();
+            Assert.IsFalse(QuitGuard.AllowsClose());
+            Object.DestroyImmediate(made);
+
+            made = new GameObject("new menu");
+            PauseMenu menu = made.AddComponent<PauseMenu>();
+            QuitGuard.AskAgainIfAsked();
+
+            Assert.IsTrue(menu.IsOpen);
+            Assert.IsTrue(menu.IsAskingToClose);
+            Assert.IsTrue(QuitGuard.IsAsking);
+        }
+
+        [Test]
+        public void AnAnsweredQuestionIsNotAskedAgain()
+        {
+            made = new GameObject("old menu");
+            made.AddComponent<PauseMenu>();
+            Assert.IsFalse(QuitGuard.AllowsClose());
+            QuitGuard.Answered();
+            Object.DestroyImmediate(made);
+
+            made = new GameObject("new menu");
+            PauseMenu menu = made.AddComponent<PauseMenu>();
+            QuitGuard.AskAgainIfAsked();
+
+            Assert.IsFalse(menu.IsAskingToClose);
+        }
+
+        [Test]
+        public void ASceneWithNobodyToAskDropsTheQuestion()
+        {
+            made = new GameObject("old menu");
+            made.AddComponent<PauseMenu>();
+            Assert.IsFalse(QuitGuard.AllowsClose());
+            Object.DestroyImmediate(made);
+
+            QuitGuard.AskAgainIfAsked();
+
+            Assert.IsFalse(QuitGuard.IsAsking);
         }
     }
 }
