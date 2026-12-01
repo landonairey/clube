@@ -120,17 +120,9 @@ namespace Clube.Game
         [SerializeField, Min(0.05f)]
         private float refineVolume = 1f;
 
-        [Tooltip("Crafting experience per pass.")]
-        [SerializeField, Min(0f)]
-        private float refineExperience = 0.1f;
-
         [Tooltip("Prospecting experience every refining pass gives (GL697): dirt, clay, crushed ore, anything picked over.")]
         [SerializeField, Min(0f)]
         private float refineProspectingExperience = 0.1f;
-
-        [Tooltip("Blacksmithing experience each refining pass gives too (GL362): a little, for working the stone.")]
-        [SerializeField, Min(0f)]
-        private float refineSmithingExperience = 0.02f;
 
         private PlayerController player;
         private PlayerInventory inventory;
@@ -158,6 +150,49 @@ namespace Clube.Game
 
         /// <summary>The skill and level that let the player crush ore on a boulder (GL148), for the skills notebook (GL827).</summary>
         public (SkillType Skill, int Level) CrushRequirement => (crushSkill, crushLevel);
+
+        /// <summary>Whether the player's skill lets them crush ore (GL148).</summary>
+        public bool HasCrushSkill => skills == null || skills.Skills.Has(crushSkill, crushLevel);
+
+        /// <summary>What to tell a player without the skill to crush.</summary>
+        public string CrushSkillNeeded => $"Crushing ore needs {crushSkill} {crushLevel}";
+
+        /// <summary>What a stone is knapped into, then every other hand axe row (GL146, GL877, GL906). The stone's row has no durability of its own: its grade gives it (<see cref="HandAxeDurabilityByGrade"/>).</summary>
+        public IEnumerable<KnappedHandAxe> HandAxes
+        {
+            get
+            {
+                if (stone != null && handAxe != null)
+                {
+                    yield return new KnappedHandAxe { Raw = stone, HandAxe = handAxe };
+                }
+                foreach (KnappedHandAxe row in otherHandAxes)
+                {
+                    if (row.Raw != null && row.HandAxe != null)
+                    {
+                        yield return row;
+                    }
+                }
+            }
+        }
+
+        /// <summary>Crafting experience each knapped hand axe gives.</summary>
+        public float HandAxeExperience => handAxeExperience;
+
+        /// <summary>A stone hand axe's starting durability by the stone's grade, Poor first (GL794).</summary>
+        public IReadOnlyList<float> HandAxeDurabilityByGrade => handAxeDurabilityByGrade;
+
+        /// <summary>What can be crushed and into what (GL148).</summary>
+        public IReadOnlyList<Crush> Crushes => crushes;
+
+        /// <summary>The item crushing knocks off the ore.</summary>
+        public ItemDefinition CrushedStone => crushedStone;
+
+        /// <summary>Prospecting experience each crushed item gives (GL388).</summary>
+        public float CrushExperience => crushExperience;
+
+        /// <summary>Seconds of holding it takes to crush one item (GL898).</summary>
+        public float CrushSeconds => crushSeconds;
 
         /// <summary>A pass of picking over a stack while refining (GL493).</summary>
         public event Action RefinePassed;
@@ -222,9 +257,9 @@ namespace Clube.Game
                     Bash();
                     return;
                 }
-                if (skills != null && !skills.Skills.Has(crushSkill, crushLevel))
+                if (!HasCrushSkill)
                 {
-                    Message?.Invoke($"Crushing ore needs {crushSkill} {crushLevel}");
+                    Message?.Invoke(CrushSkillNeeded);
                     return;
                 }
             }
@@ -251,7 +286,7 @@ namespace Clube.Game
         {
             int slot = -1;
             bool crushing = placeAction.action.IsPressed() && HoldsSomethingToBash(out slot, out Crush crush) && crush.Raw != null
-                && (skills == null || skills.Skills.Has(crushSkill, crushLevel));
+                && HasCrushSkill;
             refining = crushing || (placeAction.action.IsPressed() && HoldsSomethingToRefine(out slot));
             crushingHeld = crushing;
             if (!refining || !AimsAtBoulder())
@@ -446,18 +481,45 @@ namespace Clube.Game
             return RefinePass(input, slot, outputs);
         }
 
-        /// <summary>The held Refine button was let go (GL897): the next hold starts its bar from empty.</summary>
-        public void ReleaseRefine()
+        /// <summary>
+        /// Holding Crush on the boulder screen (GL940): call once a frame while it is held. An item of ore every
+        /// <c>crushSeconds</c>, by the rules of crushing in hand, both products into <paramref name="outputs"/>. False once
+        /// the input slot has nothing to crush or the player lacks the skill.
+        /// </summary>
+        public bool HoldCrushIn(Inventory input, int slot, Inventory outputs, Vector3 at)
+        {
+            if (slot < 0 || slot >= input.SlotCount || !TryGetCrush(input[slot], out Crush crush))
+            {
+                panelProgress = 0f;
+                return false;
+            }
+            if (!HasCrushSkill)
+            {
+                panelProgress = 0f;
+                Message?.Invoke(CrushSkillNeeded);
+                return false;
+            }
+            panelProgress += Time.deltaTime;
+            if (panelProgress < crushSeconds)
+            {
+                return true;
+            }
+            panelProgress = 0f;
+            return CrushOne(input, slot, crush, outputs, at);
+        }
+
+        /// <summary>The held Refine or Crush button was let go (GL897): the next hold starts its bar from empty.</summary>
+        public void ReleaseHold()
         {
             panelProgress = 0f;
         }
 
-        /// <summary>The held Refine button's bar and text (GL897), the right-click path's own, centred on a point.</summary>
-        public void DrawRefineBar(Vector2 center, ItemStack stack)
+        /// <summary>The held button's bar and text (GL897, GL940), the right-click path's own, centred on a point.</summary>
+        public void DrawHoldBar(Vector2 center, ItemStack stack, bool crushWork)
         {
             if (!stack.IsEmpty)
             {
-                DrawWorkBar(center, "Refining", stack, panelProgress / secondsPerVolume);
+                DrawWorkBar(center, crushWork ? "Crushing" : "Refining", stack, panelProgress / (crushWork ? crushSeconds : secondsPerVolume));
             }
         }
 
@@ -469,18 +531,30 @@ namespace Clube.Game
                 return false;
             }
             Inventory items = inventory.Inventory;
-            ItemStack held = items[slot];
-            if (HandAxeFor(held.Item) != null)
+            if (HandAxeFor(items[slot].Item) != null)
             {
                 return KnapStone(slot);
             }
-            if (skills != null && !skills.Skills.Has(crushSkill, crushLevel))
+            Vector3? at = null;
+            if (TryGetAimedBoulder(out Vector3Int boulder))
             {
-                Message?.Invoke($"Crushing ore needs {crushSkill} {crushLevel}");
+                at = worldView.transform.TransformPoint(worldView.World.Grid.SampleToWorld(boulder));
+            }
+            return CrushOne(items, slot, crush, null, at);
+        }
+
+        // Crushes one item of ore in a slot of any inventory, or the part of one that's left (GL194): its minerals stay,
+        // half the rock comes off as crushed stone (GL148). The one path for crushing in hand and on the boulder screen
+        // (GL940). Both products go into <paramref name="outputs"/> when given, else to the player's items; <paramref
+        // name="at"/> is where on the boulder it happened, for the sound and fragments.
+        private bool CrushOne(Inventory items, int slot, Crush crush, Inventory outputs, Vector3? at)
+        {
+            if (!HasCrushSkill)
+            {
+                Message?.Invoke(CrushSkillNeeded);
                 return false;
             }
-            // One item of ore, or the part of one that's left (GL194): its minerals stay, half the rock comes off as
-            // crushed stone (GL148).
+            ItemStack held = items[slot];
             float amount = held.Count >= 1 ? 1f : held.Part;
             Composition crushed = Crushing.Crush(held.Contents, out float knockedOff);
             MaterialRegistry materials = worldView.Config.Materials;
@@ -497,15 +571,13 @@ namespace Clube.Game
             {
                 items.TakeAll(slot);
             }
-            inventory.GiveOrDrop(crush.Crushed, whole, crushed, 0, quality, Mathf.Max(0f, left - whole));
-            inventory.Notify(crush.Crushed, left);
+            Give(outputs, crush.Crushed, whole, crushed, quality, Mathf.Max(0f, left - whole), left);
             if (crushedStone != null && knockedOff > 0f)
             {
                 // Crushed stone is a material of its own now (GL571), so its stack reads as grades and drops as ground.
                 VoxelMaterial gravel = materials != null ? materials.Find("Crushed stone") : null;
                 Composition gravelContents = gravel != null ? Composition.From(new Content(gravel, 1f)) : null;
-                items.Add(crushedStone, 0, gravelContents, 0, 1f, knockedOff * amount);
-                inventory.Notify(crushedStone, knockedOff * amount);
+                Give(outputs, crushedStone, 0, gravelContents, 1f, knockedOff * amount, knockedOff * amount);
             }
             // Crushing needs Mining (crushSkill) but trains Prospecting (GL388).
             skills?.Skills.Award(SkillType.Prospecting, crushExperience);
@@ -526,11 +598,23 @@ namespace Clube.Game
             float share = crushed != null && ore != null ? crushed.FractionOf(ore) : quality;
             string grade = level >= ProspectReading.ExactLevel ? QualityText.Percent(share) : ProspectReading.Name(ProspectReading.GradeOf(share));
             Message?.Invoke($"Crushed into {crush.Crushed.DisplayName.ToLowerInvariant()} ({grade})");
-            if (OreCrushed != null && TryGetAimedBoulder(out Vector3Int boulder))
+            if (at.HasValue)
             {
-                OreCrushed(worldView.transform.TransformPoint(worldView.World.Grid.SampleToWorld(boulder)), ore);
+                OreCrushed?.Invoke(at.Value, ore);
             }
             return true;
+        }
+
+        // A product of crushing: into the screen's outputs, or to the player's items (what doesn't fit drops), with a
+        // pickup notice of <paramref name="amount"/> items.
+        private void Give(Inventory outputs, ItemDefinition item, int count, Composition contents, float quality, float part, float amount)
+        {
+            if (outputs != null && outputs.Add(item, count, contents, 0, quality, part) == 0)
+            {
+                return;
+            }
+            inventory.GiveOrDrop(item, count, contents, 0, quality, part);
+            inventory.Notify(item, amount);
         }
 
         // One stone off the stack becomes a hand axe, mixed or clean; its durability comes from the stone's grade (GL794).
@@ -635,14 +719,21 @@ namespace Clube.Game
             }
             // Raw ore stays something to crush when less than an item of it is left (GL194): the part is crushed,
             // rather than the boulder picking the ore over instead.
+            return TryGetCrush(stack, out crush);
+        }
+
+        // The crush row for a stack's item.
+        private bool TryGetCrush(ItemStack stack, out Crush crush)
+        {
             foreach (Crush entry in crushes)
             {
-                if (entry.Raw == item && entry.Crushed != null)
+                if (!stack.IsEmpty && entry.Raw == stack.Item && entry.Crushed != null)
                 {
                     crush = entry;
                     return true;
                 }
             }
+            crush = default;
             return false;
         }
 
@@ -675,6 +766,12 @@ namespace Clube.Game
         public bool CanRefine(ItemStack stack)
         {
             return !stack.IsEmpty && worldView != null && worldView.IsReady && Refining.CanRefine(stack, worldView.Config.Materials);
+        }
+
+        /// <summary>Whether a stack can be crushed here (the boulder's screen, GL940): raw ore, whatever the player's skill.</summary>
+        public bool CanCrush(ItemStack stack)
+        {
+            return worldView != null && worldView.IsReady && TryGetCrush(stack, out _);
         }
 
         /// <summary>Whether a stack can be knapped into a hand axe here (the boulder's screen, item 9): a stone, mixed or clean.</summary>

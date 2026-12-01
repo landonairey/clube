@@ -5,8 +5,8 @@ namespace Clube.Game
 {
     /// <summary>
     /// A claimed boulder's screen (prototype, backlog 2026-11-24 item 9), laid out like a station's (backlog 2026-11-24b
-    /// item 7): E at the boulder opens it. On the left its "Recipes", refining material and knapping a hand axe from a
-    /// stone; on the right the input slot, the work button and the output slots, and beside them the player's items that
+    /// item 7): E at the boulder opens it. On the left its "Recipes": refining material, knapping a hand axe from a
+    /// stone, and crushing ore (GL940); on the right the input slot, the work button and the output slots, and beside them the player's items that
     /// the chosen recipe can use (a click loads one into the input slot). Since GL896 it works like the Stump's screen: picking
     /// a recipe loads the first stack it can use, and your items show as the station's grid; Refine can be held (GL897).
     /// <para>
@@ -14,6 +14,8 @@ namespace Clube.Game
     /// each material picked out of it builds up in an output slot of its own, a new slot showing as each new material
     /// comes out. Take All moves every output to the player's items. A new mix can't be loaded until the outputs are
     /// taken. The hand axe works the same way, a stone in, a hand axe out (<see cref="BoulderBashing.KnapIn"/>).
+    /// Crush is held like Refine, an item of ore at a time into the outputs, by the rules of crushing in hand
+    /// (<see cref="BoulderBashing.HoldCrushIn"/>).
     /// Whatever is left in the slots goes back to the player when the screen closes. Right clicking the boulder with a
     /// stone in hand still works without the screen.
     /// </para>
@@ -30,7 +32,10 @@ namespace Clube.Game
         // More than one mix ever gives: every material in the registry could come out of it.
         private const int OutputCapacity = 24;
 
-        private static readonly string[] RecipeNames = { "Refine material", "Stone hand axe" };
+        // The recipe rows, in the order of Job.
+        private static readonly string[] RecipeNames = { "Refine material", "Stone hand axe", "Crush ore" };
+
+        private enum Job { Refine, Knap, Crush }
 
         private readonly Inventory input = new Inventory(1);
         private readonly Inventory output = new Inventory(OutputCapacity);
@@ -41,8 +46,8 @@ namespace Clube.Game
         private StationPanel stations;
         private Vector3 boulder;
         private int openedFrame;
-        private int chosen;
-        private bool refineHeld;
+        private Job chosen;
+        private bool workHeld;
         private string lastResult;
         private readonly InventoryDrag drag = new InventoryDrag();
         private GUIStyle noteStyle;
@@ -52,8 +57,6 @@ namespace Clube.Game
 
         /// <summary>True while the screen is open.</summary>
         public bool IsOpen { get; private set; }
-
-        private bool Refines => chosen == 0;
 
         private void Awake()
         {
@@ -124,7 +127,12 @@ namespace Clube.Game
         // Whether the chosen recipe works on a stack.
         private bool Usable(ItemStack stack)
         {
-            return !stack.IsEmpty && (Refines ? bashing.CanRefine(stack) : bashing.CanKnap(stack));
+            switch (chosen)
+            {
+                case Job.Refine: return bashing.CanRefine(stack);
+                case Job.Knap: return bashing.CanKnap(stack);
+                default: return bashing.CanCrush(stack);
+            }
         }
 
         private bool HasOutputs()
@@ -195,10 +203,10 @@ namespace Clube.Game
             GameUi.Apply();
             if (!IsOpen || inventory == null || inventory.Inventory == null)
             {
-                if (refineHeld)
+                if (workHeld)
                 {
-                    refineHeld = false;
-                    bashing.ReleaseRefine();
+                    workHeld = false;
+                    bashing.ReleaseHold();
                 }
                 return;
             }
@@ -250,10 +258,10 @@ namespace Clube.Game
             {
                 DrawGrid(new Vector2(x, y + 30f), panel, inputSlot, items);
             }
-            if (refineHeld)
+            if (workHeld)
             {
                 // The right-click path's bar and text (GL897), over the cursor holding the button.
-                bashing.DrawRefineBar(Event.current.mousePosition + new Vector2(0f, -46f), input[0]);
+                bashing.DrawHoldBar(Event.current.mousePosition + new Vector2(0f, -46f), input[0], chosen == Job.Crush);
             }
         }
 
@@ -264,16 +272,16 @@ namespace Clube.Game
             for (int i = 0; i < RecipeNames.Length; i++)
             {
                 var row = new Rect(area.x, area.y + 30f + i * (RowHeight + 4f), area.width, RowHeight);
-                if (GameUi.Button(row, (i == chosen ? "▶ " : "   ") + RecipeNames[i], recipeStyle))
+                if (GameUi.Button(row, (i == (int)chosen ? "▶ " : "   ") + RecipeNames[i], recipeStyle))
                 {
-                    Choose(i);
+                    Choose((Job)i);
                 }
             }
         }
 
         // Picks a recipe as a station does (GL896): what the last one made goes to the player's items, what the new one
         // can't use goes back, and the first stack of the player's that it can use moves into the input slot.
-        private void Choose(int recipe)
+        private void Choose(Job recipe)
         {
             chosen = recipe;
             lastResult = null;
@@ -295,13 +303,20 @@ namespace Clube.Game
                     return;
                 }
             }
-            lastResult = Refines ? "Nothing in your items to refine" : "You have no stone, bone or flint to knap";
+            lastResult = Pick("Nothing in your items to refine", "You have no stone, bone or flint to knap", "You have no ore to crush");
+        }
+
+        // The text for the chosen recipe.
+        private string Pick(string refine, string knap, string crush)
+        {
+            return chosen == Job.Refine ? refine : chosen == Job.Knap ? knap : crush;
         }
 
         // What the picked recipe does.
-        private string Detail => Refines
-            ? "Pick the impurities out of a mixed stack, a pass at a time. Hold Refine to keep going."
-            : "Knock one stone, bone or flint into a hand axe.";
+        private string Detail => Pick(
+            "Pick the impurities out of a mixed stack, a pass at a time. Hold Refine to keep going.",
+            "Knock one stone, bone or flint into a hand axe.",
+            $"Crush ore an item at a time: some of its stone comes off as crushed stone. Needs {bashing.CrushRequirement.Skill} {bashing.CrushRequirement.Level}. Hold Crush to keep going.");
 
         // The description's height at this width: as many lines as it wraps to, at least one row.
         private float DetailHeight(float width)
@@ -318,7 +333,7 @@ namespace Clube.Game
             float gap = InventoryGridGui.Gap;
             float x = area.x;
             float y = area.y;
-            GUI.Label(new Rect(x, y, area.width, 32f), Refines ? "Refine material" : "Hand axe", titleStyle);
+            GUI.Label(new Rect(x, y, area.width, 32f), Pick("Refine material", "Hand axe", "Crush ore"), titleStyle);
             y += 34f;
             float detailHeight = DetailHeight(area.width);
             GUI.Label(new Rect(x, y, area.width, detailHeight), Detail, detailStyle);
@@ -334,32 +349,42 @@ namespace Clube.Game
             }
             // Stacked as at a station (GL935): the input, the work button under it, then the outputs.
             var button = new Rect(x, y + slot + gap, 170f, RowHeight);
-            bool usable = Usable(input[0]);
+            bool lacksSkill = chosen == Job.Crush && !bashing.HasCrushSkill;
+            bool usable = Usable(input[0]) && !lacksSkill;
             GUI.enabled = usable;
-            if (Refines)
+            if (chosen == Job.Knap)
             {
-                // Held, it keeps refining at the right-click path's pace (GL897); only the repaint counts, once a frame.
-                bool held = GUI.RepeatButton(button, "Refine (hold)") && usable;
+                if (GameUi.Button(button, "Make"))
+                {
+                    bashing.KnapIn(input, 0, output);
+                }
+            }
+            else
+            {
+                // Held, it keeps working at the right-click path's pace (GL897, GL940); only the repaint counts, once a frame.
+                bool held = GUI.RepeatButton(button, chosen == Job.Refine ? "Refine (hold)" : "Crush (hold)") && usable;
                 if (Event.current.type == EventType.Repaint)
                 {
                     if (held)
                     {
-                        held = bashing.HoldRefineIn(input, 0, output);
+                        held = chosen == Job.Refine
+                            ? bashing.HoldRefineIn(input, 0, output)
+                            : bashing.HoldCrushIn(input, 0, output, boulder);
                     }
-                    else if (refineHeld)
+                    else if (workHeld)
                     {
-                        bashing.ReleaseRefine();
+                        bashing.ReleaseHold();
                     }
-                    refineHeld = held;
+                    workHeld = held;
                 }
-            }
-            else if (GameUi.Button(button, "Make"))
-            {
-                bashing.KnapIn(input, 0, output);
             }
             GUI.enabled = true;
             var note = new Rect(x + slot + 12f, y, area.xMax - x - slot - 12f, slot);
-            if (!input[0].IsEmpty && Refines)
+            if (lacksSkill)
+            {
+                GUI.Label(note, bashing.CrushSkillNeeded, noteStyle);
+            }
+            else if (!input[0].IsEmpty && chosen != Job.Knap)
             {
                 GUI.Label(note, $"{bashing.QualityOf(input[0])} now", noteStyle);
             }
@@ -396,7 +421,7 @@ namespace Clube.Game
             }
             if (!any)
             {
-                GUI.Label(new Rect(x, y, area.width, slot), Refines ? "What's picked out of the mix builds up here" : "The hand axe comes out here", noteStyle);
+                GUI.Label(new Rect(x, y, area.width, slot), Pick("What's picked out of the mix builds up here", "The hand axe comes out here", "The crushed ore and crushed stone come out here"), noteStyle);
             }
             return inputRect;
         }
@@ -439,7 +464,7 @@ namespace Clube.Game
             Inventory items = inventory.Inventory;
             float x = panel.xMax - Padding - ListWidth;
             float y = panel.y + Padding;
-            GUI.Label(new Rect(x, y, ListWidth, 28f), Refines ? "Your mixed stacks: click to load (Shift half, Ctrl one)" : "Your stones: click to load (Shift half, Ctrl one)");
+            GUI.Label(new Rect(x, y, ListWidth, 28f), Pick("Your mixed stacks", "Your stones", "Your ore") + ": click to load (Shift half, Ctrl one)");
             y += 32f;
             itemList.Equipped = inventory.IsEquippedSlot;
             ListResult picked = itemList.Draw(new Rect(x, y, ListWidth, panel.yMax - Padding - y), items);

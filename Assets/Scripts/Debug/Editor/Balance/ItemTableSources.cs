@@ -23,12 +23,14 @@ namespace Clube.Debug.Editor
 
     /// <summary>
     /// Everything the item table reads (GL922), loaded from the live assets: every <see cref="ItemDefinition"/>, every
-    /// <see cref="Recipe"/> with its derived variants, the master <see cref="PriceList"/>, the shops, the terrain materials
-    /// and which stations offer each recipe. Nothing here is typed by hand, so new items (knives, flutes) show up as they are added.
+    /// <see cref="Recipe"/> with its derived variants, the master <see cref="PriceList"/>, the shops, the terrain materials,
+    /// which stations offer each recipe and what is made on a boulder (<see cref="BoulderActionIndex"/>). Nothing here is typed by hand, so new items (knives, flutes) show up as they are added.
     /// </summary>
     public sealed class ItemTableSources
     {
         private readonly Dictionary<ItemDefinition, List<ItemRecipe>> recipesByOutput = new Dictionary<ItemDefinition, List<ItemRecipe>>();
+
+        private List<(ItemDefinition Item, ItemWay Way)> boulderWays;
 
         /// <summary>Every item asset, sorted by name.</summary>
         public IReadOnlyList<ItemDefinition> Items { get; private set; }
@@ -45,6 +47,12 @@ namespace Clube.Debug.Editor
         /// <summary>Which named stations offer each recipe.</summary>
         public StationRecipeIndex Stations { get; private set; }
 
+        /// <summary>The ways a boulder makes <paramref name="item"/> (knapping, crushing); empty when it doesn't.</summary>
+        public IEnumerable<ItemWay> BoulderWaysFor(ItemDefinition item)
+        {
+            return boulderWays.Where(made => made.Item == item).Select(made => made.Way);
+        }
+
         /// <summary>Loads everything from the project's assets.</summary>
         public static ItemTableSources Load()
         {
@@ -56,6 +64,8 @@ namespace Clube.Debug.Editor
                 Materials = LoadAll<VoxelMaterial>().OrderBy(material => material.DisplayName).ToList(),
                 Stations = StationRecipeIndex.Build(),
             };
+            // After the prices, which it values the inputs with.
+            sources.boulderWays = BoulderActionIndex.Build(sources);
             foreach (Recipe recipe in LoadAll<Recipe>().OrderBy(recipe => recipe.name))
             {
                 sources.AddRecipe(recipe, recipe);
