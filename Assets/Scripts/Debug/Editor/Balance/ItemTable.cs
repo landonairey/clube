@@ -9,8 +9,9 @@ namespace Clube.Debug.Editor
     /// <summary>
     /// The balance table of every item (GL922): one row per <see cref="ItemDefinition"/>, one column per fact, each read
     /// from the live definitions, recipes and prices in <see cref="ItemTableSources"/>. A column is a header and a
-    /// function of the item, so a new fact is one line in <see cref="Columns"/>. Where an item has several recipes, the
-    /// recipe columns list them in the same order, split by " | ".
+    /// function of the item, so a new fact is one line in <see cref="Columns"/>. Where an item is made in several ways
+    /// (station recipes, then work on a boulder: <see cref="ItemWay"/>), the recipe columns list them in the same order,
+    /// split by " | ".
     /// </summary>
     public sealed class ItemTable
     {
@@ -48,15 +49,15 @@ namespace Clube.Debug.Editor
                 ("Value (coins each)", item => sources.TryGetValue(item, out float each) ? CsvText.Number(each, "0.###") : ""),
                 ("Price list entry", PriceEntry),
                 ("Shop selling prices", ShopPrices),
-                ("Recipe inputs value (coins each)", InputsValue),
-                ("Recipe inputs", item => PerRecipe(item, use => Inputs(use.Recipe))),
-                ("Recipe output count", item => PerRecipe(item, use => use.Recipe.Output.Count.ToString())),
-                ("Station", item => PerRecipe(item, use => StationNames(use))),
-                ("Work", item => PerRecipe(item, use => Work(use.Recipe))),
-                ("Skill unlock", item => PerRecipe(item, use => Unlock(use.Recipe))),
-                ("Experience", item => PerRecipe(item, use => use.Recipe.ExperienceSkill == SkillType.None
-                    ? "" : $"{use.Recipe.ExperienceSkill} {CsvText.Number(use.Recipe.Experience)}")),
-                ("Recipe quality factor", item => PerRecipe(item, use => CsvText.Number(use.Recipe.QualityFactor))),
+                ("Recipe inputs value (coins each)", item => PerWay(item, way => way.InputsValue)),
+                ("Recipe inputs", item => PerWay(item, way => way.Inputs)),
+                ("Recipe output count", item => PerWay(item, way => way.OutputCount)),
+                ("Station", item => PerWay(item, way => way.Station)),
+                ("Work", item => PerWay(item, way => way.Work)),
+                ("Skill unlock", item => PerWay(item, way => way.Unlock)),
+                ("Experience", item => PerWay(item, way => way.Experience)),
+                ("Recipe quality factor", item => PerWay(item, way => way.QualityFactor)),
+                ("Starting durability", item => PerWay(item, way => way.StartingDurability)),
                 ("Gathered from", GatheredFrom),
                 ("Gathered quality", item => CsvText.Number(item.GatheredQuality)),
                 ("Durability (hits; bow: shots)", item => item is ToolDefinition tool ? Durability(tool) : ""),
@@ -115,28 +116,45 @@ namespace Clube.Debug.Editor
             return string.Join("; ", offers);
         }
 
-        // What the inputs of each recipe are worth at the price list, per item made: the cost side of the value.
-        private string InputsValue(ItemDefinition item)
+        // What the inputs of a recipe are worth at the price list, per item made: the cost side of the value.
+        private string InputsValue(Recipe recipe)
         {
-            return PerRecipe(item, use =>
+            float total = 0f;
+            foreach (ItemAmount input in recipe.Inputs)
             {
-                float total = 0f;
-                foreach (ItemAmount input in use.Recipe.Inputs)
+                ItemDefinition priced = input.Group != null ? input.Group.First : input.Item;
+                if (!sources.TryGetValue(priced, out float each))
                 {
-                    ItemDefinition priced = input.Group != null ? input.Group.First : input.Item;
-                    if (!sources.TryGetValue(priced, out float each))
-                    {
-                        return "?";
-                    }
-                    total += each * input.Count;
+                    return "?";
                 }
-                return CsvText.Number(total / Math.Max(1, use.Recipe.Output.Count), "0.###");
-            });
+                total += each * input.Count;
+            }
+            return CsvText.Number(total / Math.Max(1, recipe.Output.Count), "0.###");
         }
 
-        private string PerRecipe(ItemDefinition item, Func<ItemRecipe, string> cell)
+        // One cell listing every way the item is made; empty when none of them has anything to say.
+        private string PerWay(ItemDefinition item, Func<ItemWay, string> cell)
         {
-            return string.Join(RecipeSplit, sources.RecipesFor(item).Select(cell));
+            List<string> cells = sources.RecipesFor(item).Select(Way).Concat(sources.BoulderWaysFor(item))
+                .Select(way => cell(way) ?? "").ToList();
+            return cells.All(text => text.Length == 0) ? "" : string.Join(RecipeSplit, cells);
+        }
+
+        private ItemWay Way(ItemRecipe use)
+        {
+            Recipe recipe = use.Recipe;
+            return new ItemWay
+            {
+                Inputs = Inputs(recipe),
+                InputsValue = InputsValue(recipe),
+                OutputCount = recipe.Output.Count.ToString(),
+                Station = StationNames(use),
+                Work = Work(recipe),
+                Unlock = Unlock(recipe),
+                Experience = recipe.ExperienceSkill == SkillType.None
+                    ? "" : $"{recipe.ExperienceSkill} {CsvText.Number(recipe.Experience)}",
+                QualityFactor = CsvText.Number(recipe.QualityFactor),
+            };
         }
 
         private static string Inputs(Recipe recipe)
