@@ -4,6 +4,7 @@
     "references": [
         "Clube.Core",
         "Clube.Game",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
