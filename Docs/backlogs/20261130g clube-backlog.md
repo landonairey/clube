@@ -1,0 +1,22 @@
+# 2026-11-30 clube backlog, part g (feature requests and bugs in chat)
+Items in the user's own words, one per line.
+1. Add a UI DPI scalar under an Advanced dropdown graphics settings with presets that adjust the UI sizes between the 1080p/1440p/2160p resolution settings so that the layout of UI elements is roughly the same portion within each window.
+2. Do a test where you launch a game in 16:9 1080p and ensure that all menus, all tutorial UI, all HUD, all inventory, crafting UI etc has no cropped text and no overlapping UI.
+3. As part of this rework the Crafting UI needs adjustment in general, right now there are two input slots - Strike/Idle bar - Output Slot all in one line, break this into three vertical sections, Input slots on top, Strike/Idle bar in middle, Output slot(s) on bottom. Making this more vertical will help fitting UI left and right across the window.
+4. Update the mini map to rotate with the direction of the player. The Players arrow should always point up.
+5. Have the Right Alt key be recognized the same way as the Left Alt Key.
+6. Bug, pressing Alt to free the cursor hides on the F1 menu. The other F2 and F3 menus are unaffected. Have F1 menu unaffected by pressing Alt to free cursor
+7. bug, when attempting to cut a Pine Tree with a Stone Hand Axe the message says "Pine Wood needs a Stone tool". This message is confusing, update to say "Pine Wood needs a better tool"
+8. Add a gamma boost to the mini map to see at night.
+9. Add Leather straps as an item that can be crafted from Leather.
+10. Add "Gut" that has a chance to end up in a Carcass loot drop. This can be used as cordage in crafting recipes.
+11. Add a set of Carving Knifes to the game: Name - crafted ingredients, craft station; Flint Carving Knife - Flint+(String, Twine, Leather Straps, or Gut), Stump or Workbench; Copper Carving Knife - Copper Ingot +(String, Twine, Leather Straps, or Gut), Stump or Workbench; Bronze Carving Knife - Bronze Ingot +(String, Twine, Leather Straps, or Gut), Stump or Workbench; Iron Carving Knife - Iron Ingot +(String, Twine, Leather Straps, or Gut), Workbench; Steel Carving Knife - Steel Ingot +(String, Twine, Leather Straps, or Gut), Workbench
+12. Add a set of Flutes to the game. Flute takes one Carving Knife and One Stick as a recipe ingredient and actually consumes the knife and stick as part of the crafting process. Made in either the Stump or Workbench these can be made from any stick except the Common Stick and produce Birch Flute, Pine Flute, Maple Flute, Yew Flute. When equipped the player can press and hold the Left Mouse button and the character brings the flute up to the mouth (i.e. just the bottom of the screen) and they play a melodic flute tune that's different for each biome they are in.
+13. Playing a Flute has another mechanic, it flips a flag in code for that parcel the player is on to enable fireflies to come to at night. Also change the firefly location behavior so they they tend to hover over the X,Z locations of below Silver Ore deposits.
+14. If the user presses X on the game's application window have a popup happen that says are you sure you want to Close without Saving? Yes closes the game, No returns to the Game with the Esc Pause Menu open.
+15. Separately from all these items produce a csv file I can open in excel that lists all items in the game, their name, crafting recipe, durability, value, skill unlock level, type classifier, for tools: impact area, reach, damage dealt, hit/s, stack size, anything else needed. I'm going to rebalance the calculations behind all the valuations, tool material effectiveness, durability etc
+16. (Fireflies, answering the driver) No fireflies until a flute is played on a parcel; that parcel then has them every night (saved). They ONLY gather over Silver ore below, so if there is no Silver Ore then there is no Fireflies
+17. (UI scale, answering the driver) Auto (by window height: 1080p 100%, 1440p 133%, 2160p 200%), plus fixed 100% / 133% / 150% / 200%. Default Auto.
+18. (Straps and gut, answering the driver) Leather Straps: 1 Leather makes 4 at the Stump or Workbench. Gut: 30% chance of 1 Gut per carcass loot.
+19. (Close popup, answering the driver) Popup in WorldLab, MapGen, Tutorial and other play scenes; the main menu closes straight away.
+20. Also let's wire the Debug Lab scenes to play around with (Voxel, Chunk, Finite, Infinite) Throw this in last as we don't need to optimize UI in the Lab scenes
