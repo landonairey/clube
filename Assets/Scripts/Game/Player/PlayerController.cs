@@ -695,7 +695,8 @@ namespace Clube.Game
             }
 
             Vector3 current = velocity + Vector3.down * fallSpeed;
-            current = Vector3.MoveTowards(current, wish, swimAcceleration * Time.deltaTime);
+            // Speed carried in from a jump or fall is braked harder, so diving in carries about half as far (GL944).
+            current = SwimMotion.Step(current, wish, swimAcceleration, Mathf.Max(speed, swimRise), Time.deltaTime);
             CollisionFlags hits = Body.Move(current * Time.deltaTime);
             if (up && (hits & CollisionFlags.Sides) != 0 && submersion < 0.9f)
             {
