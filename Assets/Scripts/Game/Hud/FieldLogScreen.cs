@@ -231,7 +231,9 @@ namespace Clube.Game
             float y = book.y + 20f;
             foreach ((Page page, string label) in Tabs)
             {
-                var tab = new Rect(x, y, width, 54f);
+                // GL937: a label that wraps to two lines ("Tool journal") gets a taller tab instead of spilling out.
+                float height = Mathf.Max(54f, tabStyle.CalcHeight(new GUIContent(label), width) + 8f);
+                var tab = new Rect(x, y, width, height);
                 bool open = page == Current;
                 Color previous = GUI.color;
                 GUI.color = open ? JournalBook.PaperColor : new Color(0.62f, 0.6f, 0.54f, 1f);
@@ -241,7 +243,7 @@ namespace Clube.Game
                 {
                     Show(page);
                 }
-                y += 62f;
+                y += height + 8f;
             }
         }
 

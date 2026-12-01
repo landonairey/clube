@@ -82,8 +82,107 @@ namespace Clube.Game
             return Clicked(GUILayout.Button(content, style, fit.ToArray()), text);
         }
 
+        private static GUIStyle wrappedLabel;
+        private static GUIStyle wrappedSource;
+
+        /// <summary>
+        /// A label that wraps to as many lines as its text needs at this width, never cut off (GL937); returns its height,
+        /// so what goes under it can start below.
+        /// </summary>
+        public static float WrappedLabel(float x, float y, float width, string text, float minHeight = 30f)
+        {
+            float height = WrappedHeight(width, text, minHeight);
+            GUI.Label(new Rect(x, y, width, height), text, wrappedLabel);
+            return height;
+        }
+
+        /// <summary>The height <see cref="WrappedLabel"/> takes for this text at this width, to lay out before drawing.</summary>
+        public static float WrappedHeight(float width, string text, float minHeight = 30f)
+        {
+            if (wrappedSource != GUI.skin.label)
+            {
+                wrappedSource = GUI.skin.label;
+                wrappedLabel = new GUIStyle(GUI.skin.label) { wordWrap = true };
+            }
+            return Mathf.Max(minHeight, wrappedLabel.CalcHeight(new GUIContent(text), width));
+        }
+
+        private static GUIStyle fittedButton;
+        private static GUIStyle fittedButtonSource;
+        private static readonly string[] OneLabel = new string[1];
+
+        /// <summary>
+        /// A <see cref="Button(Rect, string)"/> whose text shrinks until it fits the button's width (GL937), for narrow cells
+        /// such as a dropdown's options, so a long word isn't cut off.
+        /// </summary>
+        public static bool FittedButton(Rect rect, string text)
+        {
+            GUIStyle style = GUI.skin.button;
+            if (fittedButtonSource != style)
+            {
+                fittedButtonSource = style;
+                fittedButton = new GUIStyle(style);
+            }
+            OneLabel[0] = text;
+            Shrink(fittedButton, style, OneLabel, rect.width);
+            return Button(rect, text, fittedButton);
+        }
+
         // Breathing room added to a button's measured text, on top of the style's own padding.
         private const float ButtonMargin = 8f;
+
+        // The smallest text a fitted toolbar shrinks to.
+        private const int MinToolbarFont = 12;
+
+        private static GUIStyle fittedToolbar;
+        private static GUIStyle fittedSource;
+
+        /// <summary>
+        /// An auto-laid-out toolbar as wide as the layout allows (GL937): its cells share the width equally, and when the
+        /// longest label doesn't fit a cell, the text shrinks until it does, so no label is cut off.
+        /// </summary>
+        public static int Toolbar(int selected, string[] labels, GUIStyle style, float height)
+        {
+            Rect rect = GUILayoutUtility.GetRect(0f, height, style, GUILayout.ExpandWidth(true), GUILayout.Height(height));
+            return GUI.Toolbar(rect, selected, labels, FitCells(style, labels, rect.width / Mathf.Max(1, labels.Length)));
+        }
+
+        // The style, or a copy with smaller text, so every label fits a cell this wide.
+        private static GUIStyle FitCells(GUIStyle style, string[] labels, float cellWidth)
+        {
+            if (Event.current.type == EventType.Layout || cellWidth <= 1f)
+            {
+                return style;
+            }
+            if (fittedSource != style)
+            {
+                fittedSource = style;
+                fittedToolbar = new GUIStyle(style);
+            }
+            Shrink(fittedToolbar, style, labels, cellWidth - style.margin.horizontal);
+            return fittedToolbar;
+        }
+
+        // Sets the copy's text to the style's size, then smaller (down to MinToolbarFont) until every label fits the room.
+        private static void Shrink(GUIStyle copy, GUIStyle style, string[] labels, float room)
+        {
+            int size = style.fontSize > 0 ? style.fontSize : Font(DefaultFontSize);
+            copy.fontSize = size;
+            while (size > MinToolbarFont && WidestLabel(copy, labels) > room)
+            {
+                copy.fontSize = --size;
+            }
+        }
+
+        private static float WidestLabel(GUIStyle style, string[] labels)
+        {
+            float widest = 0f;
+            foreach (string label in labels)
+            {
+                widest = Mathf.Max(widest, style.CalcSize(new GUIContent(label)).x);
+            }
+            return widest;
+        }
 
         private static bool Clicked(bool pressed, string text)
         {

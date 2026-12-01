@@ -95,6 +95,7 @@ namespace Clube.Game
                 HudCanvas.SetShown(noticeText.gameObject, false);
                 return;
             }
+            HudLayout.ReportTopRight(12f - 4f + Shown.Length * RowHeight + 8f);
             for (int i = 0; i < Shown.Length; i++)
             {
                 SkillType skill = Shown[i];

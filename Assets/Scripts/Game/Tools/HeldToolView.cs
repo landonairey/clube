@@ -640,7 +640,8 @@ namespace Clube.Game
                 fontSize = GameUi.Font(13),
                 normal = { textColor = new Color(1f, 0.85f, 0.45f) },
             };
-            GUI.Label(new Rect(UiScale.Width * 0.5f - 300f, UiScale.Height - GameUi.SlotSize - 80f, 600f, 30f), $"Early bird: tools 25% quicker until {Mathf.FloorToInt(toolUser.EarlyBirdEnds):00}:{Mathf.RoundToInt(toolUser.EarlyBirdEnds % 1f * 60f):00}", noteStyle);
+            // GL937: at the top centre, where nothing else sits, clear of the key list and the notices under the crosshair.
+            GameUi.OutlinedLabel(new Rect(UiScale.Width * 0.5f - 300f, 12f, 600f, 30f), $"Early bird: tools 25% quicker until {Mathf.FloorToInt(toolUser.EarlyBirdEnds):00}:{Mathf.RoundToInt(toolUser.EarlyBirdEnds % 1f * 60f):00}", noteStyle);
         }
     }
 }

@@ -212,7 +212,12 @@ namespace Clube.Game
             bool listed = inventory.UsesList;
             // Laid out as the Stump's screen (GL896): the recipes and the work on top, your items' grid under them.
             float stationWidth = listed ? Width : Mathf.Max(Width, InventoryGridGui.RowWidth + Padding * 2f);
-            float topHeight = 34f + 34f + 30f + slot + gap + RowHeight + 12f + 32f + 2f * (slot + gap);
+            float inner = stationWidth - Padding * 2f;
+            float left = Mathf.Floor(inner * 0.36f);
+            float workWidth = inner - left - 16f;
+            // GL937: the recipe's description wraps at a readable size, and the panel grows by its extra lines.
+            float detailHeight = DetailHeight(workWidth);
+            float topHeight = 34f + detailHeight + 2f + 30f + slot + gap + RowHeight + 12f + 32f + 2f * (slot + gap);
             float height = Padding * 2f + 34f + topHeight + 30f + 30f + InventoryGridGui.PlayerHeight(inventory);
             float width = stationWidth;
             if (listed)
@@ -224,14 +229,12 @@ namespace Clube.Game
             InventoryGridGui.SolidPanel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;
-            float inner = stationWidth - Padding * 2f;
             GUI.Label(new Rect(x, y, inner, 28f), "Boulder   (E to close)");
             y += 34f;
 
             // The recipes on the left, the work on the right, as at a station.
-            float left = Mathf.Floor(inner * 0.36f);
             DrawRecipes(new Rect(x, y, left, topHeight));
-            var work = new Rect(x + left + 16f, y, inner - left - 16f, topHeight);
+            var work = new Rect(x + left + 16f, y, workWidth, topHeight);
             Rect inputSlot = DrawWork(work);
             y += topHeight;
             if (lastResult != null)
@@ -295,6 +298,17 @@ namespace Clube.Game
             lastResult = Refines ? "Nothing in your items to refine" : "You have no stone, bone or flint to knap";
         }
 
+        // What the picked recipe does.
+        private string Detail => Refines
+            ? "Pick the impurities out of a mixed stack, a pass at a time. Hold Refine to keep going."
+            : "Knock one stone, bone or flint into a hand axe.";
+
+        // The description's height at this width: as many lines as it wraps to, at least one row.
+        private float DetailHeight(float width)
+        {
+            return Mathf.Max(32f, detailStyle.CalcHeight(new GUIContent(Detail), width));
+        }
+
         // The recipe's name and what it does, then the input slot, the button that does the work, and the output slots
         // under them with Take All. Returns where the input slot is, for stacks dragged onto it.
         private Rect DrawWork(Rect area)
@@ -306,10 +320,9 @@ namespace Clube.Game
             float y = area.y;
             GUI.Label(new Rect(x, y, area.width, 32f), Refines ? "Refine material" : "Hand axe", titleStyle);
             y += 34f;
-            JournalBook.FitLabel(new Rect(x, y, area.width, 32f), Refines
-                ? "Pick the impurities out of a mixed stack, a pass at a time. Hold Refine to keep going."
-                : "Knock one stone, bone or flint into a hand axe.", detailStyle);
-            y += 34f;
+            float detailHeight = DetailHeight(area.width);
+            GUI.Label(new Rect(x, y, area.width, detailHeight), Detail, detailStyle);
+            y += detailHeight + 2f;
 
             GUI.Label(new Rect(x, y, 120f, 28f), "Input");
             y += 30f;

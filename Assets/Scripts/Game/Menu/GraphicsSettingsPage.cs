@@ -58,7 +58,7 @@ namespace Clube.Game
 
             GUILayout.Label("Frame rate", label);
             int current = System.Array.IndexOf(Limits, GraphicsSettings.FrameRate);
-            int picked = GUILayout.Toolbar(current, limitLabels, button, GUILayout.Height(32f));
+            int picked = GameUi.Toolbar(current, limitLabels, button, 32f);
             if (picked != current && picked >= 0)
             {
                 GraphicsSettings.FrameRate = Limits[picked];
@@ -90,7 +90,7 @@ namespace Clube.Game
             GUILayout.Label($"Resolution  {Screen.width} × {Screen.height}", label);
             int aspect = DisplaySettings.AspectOf(Screen.width, Screen.height);
             shownAspect = shownAspect < 0 ? Mathf.Max(0, aspect) : shownAspect;
-            shownAspect = GUILayout.Toolbar(shownAspect, DisplaySettings.Aspects, button, GUILayout.Height(30f));
+            shownAspect = GameUi.Toolbar(shownAspect, DisplaySettings.Aspects, button, 30f);
             DisplaySettings.Preset[] presets = DisplaySettings.Presets[shownAspect];
             GUILayout.BeginHorizontal();
             foreach (DisplaySettings.Preset preset in presets)
@@ -104,7 +104,7 @@ namespace Clube.Game
             GUILayout.EndHorizontal();
             GUILayout.Space(6f);
 
-            int pickedMode = GUILayout.Toolbar(mode == DisplayMode.FullScreen ? 1 : 0, ModeLabels, button, GUILayout.Height(30f));
+            int pickedMode = GameUi.Toolbar(mode == DisplayMode.FullScreen ? 1 : 0, ModeLabels, button, 30f);
             DisplayMode wanted = pickedMode == 1 ? DisplayMode.FullScreen : mode == DisplayMode.FullScreen ? DisplayMode.Window : mode;
             if (wanted == DisplayMode.Window || wanted == DisplayMode.BorderlessWindow)
             {
@@ -140,7 +140,7 @@ namespace Clube.Game
             }
             GUILayout.Label($"UI scale  {UiScale.Factor * 100f:0}%", label);
             int current = System.Array.IndexOf(UiScale.Modes, GraphicsSettings.UiScaleMode);
-            int picked = GUILayout.Toolbar(current, scaleLabels, button, GUILayout.Height(30f));
+            int picked = GameUi.Toolbar(current, scaleLabels, button, 30f);
             if (picked != current && picked >= 0)
             {
                 GraphicsSettings.UiScaleMode = UiScale.Modes[picked];

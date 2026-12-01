@@ -79,6 +79,9 @@ namespace Clube.Game
             {
                 return;
             }
+            // The hands, their labels and the coins line under them (GL937).
+            Rect coins = CoinsRect();
+            HudLayout.ReportBottomRight(Mathf.Min(LeftRect.x - 10f, coins.x), LeftRect.y - LabelHeight);
             float since = Time.unscaledTime - hotbar.LastStepTime;
             float alpha = since < ShowSeconds ? 1f : 1f - Mathf.Clamp01((since - ShowSeconds) / FadeSeconds);
             if (stackLeft != hotbar.LastStepLeft)
