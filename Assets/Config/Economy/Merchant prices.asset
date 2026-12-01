@@ -713,6 +713,22 @@ MonoBehaviour:
     Coins: 88
     Units: 1
     ByVolume: 0
+  - Item: {fileID: 11400000, guid: b9d50c17778956f49a31bbfce522d6b5, type: 2}
+    Coins: 12
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: 82faf81f7f1cb4040a5614a6102b68d9, type: 2}
+    Coins: 12
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: cea4ae7a66071b74c94231c75d0c0500, type: 2}
+    Coins: 13
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: a60545a2a48da034cbac35ea23d026f1, type: 2}
+    Coins: 14
+    Units: 1
+    ByVolume: 0
   soldEverywhere:
   - {fileID: 11400000, guid: 2c26c5c4f4a60ca449a71671d88094ad, type: 2}
   - {fileID: 11400000, guid: ce1c9585acf5fc14f848a8b43eddc45d, type: 2}

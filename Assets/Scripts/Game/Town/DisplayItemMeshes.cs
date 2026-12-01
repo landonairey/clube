@@ -171,6 +171,15 @@ namespace Clube.Game
                     model.Prism(new Vector3(-0.12f, 0.02f, 0f), new Vector3(0.02f, 0.02f, 0f), 0.02f, 0.02f, 6, Wood);
                     model.Box(new Vector3(0.08f, 0.012f, 0f), new Vector3(0.12f, 0.012f, 0.035f), Quaternion.identity, head);
                     return;
+                case HeldShape.Flute:
+                    // GL932: lying along x, its finger holes up.
+                    Color fluteWood = ((FluteDefinition)tool).WoodTint;
+                    model.Prism(new Vector3(-0.23f, 0.016f, 0f), new Vector3(0.23f, 0.016f, 0f), 0.014f, 0.013f, 8, fluteWood);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        model.Box(new Vector3(-0.05f + i * 0.035f, 0.029f, 0f), new Vector3(0.008f, 0.004f, 0.008f), Quaternion.identity, new Color(0.12f, 0.11f, 0.1f));
+                    }
+                    return;
                 case HeldShape.CarvingKnife:
                     model.Prism(new Vector3(-0.1f, 0.02f, 0f), new Vector3(0.02f, 0.02f, 0f), 0.019f, 0.018f, 6, Wood);
                     model.Box(new Vector3(0.07f, 0.012f, 0f), new Vector3(0.1f, 0.01f, 0.035f), Quaternion.identity, head);
