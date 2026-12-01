@@ -125,7 +125,7 @@ namespace Clube.Game
         private static readonly Vector3 DrawnBowTurn = new Vector3(8f, 14f, -18f);
 
         // GL933: the flute raised to the mouth, against the rest pose: across the bottom of the view, the fist on the right.
-        private static readonly Vector3 RaisedFluteOffset = new Vector3(-0.2f, 0.07f, -0.15f);
+        private static readonly Vector3 RaisedFluteOffset = new Vector3(-0.21f, 0.05f, -0.07f);
         private static readonly Vector3 RaisedFluteTurn = new Vector3(8f, 6f, 80f);
         private WorldView worldView;
         private bool shownSet;

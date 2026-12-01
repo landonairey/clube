@@ -359,7 +359,7 @@ namespace Clube.Game
         // Copper weathers green at its edges (GL286): patina over the tips and the eye round the handle.
         /// <summary>
         /// GL932: a carved flute up the fist, in its wood's colour: a plain tube from y -0.12 to 0.34, a darker band at each
-        /// end, six finger holes up its +Z face and the mouth hole near the top.
+        /// end, six finger holes up its -Z face (toward the player) and the mouth hole near the top.
         /// </summary>
         public static void AddFlute(LowPolyMeshBuilder model, Color wood)
         {
@@ -371,9 +371,9 @@ namespace Clube.Game
             for (int i = 0; i < 6; i++)
             {
                 float y = 0.04f + i * 0.032f + (i >= 3 ? 0.02f : 0f);
-                model.Box(new Vector3(0f, y, 0.0125f), new Vector3(0.008f, 0.008f, 0.004f), Quaternion.identity, Charcoal);
+                model.Box(new Vector3(0f, y, -0.0125f), new Vector3(0.008f, 0.008f, 0.004f), Quaternion.identity, Charcoal);
             }
-            model.Box(new Vector3(0f, 0.3f, 0.0125f), new Vector3(0.011f, 0.008f, 0.004f), Quaternion.identity, Charcoal);
+            model.Box(new Vector3(0f, 0.3f, -0.0125f), new Vector3(0.011f, 0.008f, 0.004f), Quaternion.identity, Charcoal);
         }
 
         private static void AddPatina(LowPolyMeshBuilder model, HeldShape shape)
