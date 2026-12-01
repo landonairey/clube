@@ -8238,9 +8238,7 @@ MonoBehaviour:
   secondsPerVolume: 0.25
   crushSeconds: 0.6
   refineVolume: 1
-  refineExperience: 0.1
   refineProspectingExperience: 0.1
-  refineSmithingExperience: 0.02
 --- !u!114 &1697135593
 MonoBehaviour:
   m_ObjectHideFlags: 0
