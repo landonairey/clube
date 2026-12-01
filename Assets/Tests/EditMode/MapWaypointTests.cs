@@ -54,6 +54,26 @@ namespace Clube.Core.Tests
         }
 
         [Test]
+        public void TurnedToFacing_PutsWhatIsAheadAtTheTop()
+        {
+            // Facing east: a mark to the east is ahead, one to the north is on the left.
+            Vector2 ahead = MapWaypoint.TurnedToFacing(new Vector2(10f, 0f), 90f);
+            Assert.AreEqual(0f, ahead.x, 1e-4f);
+            Assert.AreEqual(10f, ahead.y, 1e-4f);
+            Vector2 left = MapWaypoint.TurnedToFacing(new Vector2(0f, 10f), 90f);
+            Assert.AreEqual(-10f, left.x, 1e-4f);
+            Assert.AreEqual(0f, left.y, 1e-4f);
+
+            // Facing south: north is behind and east is on the left. Facing north nothing turns.
+            Vector2 south = MapWaypoint.TurnedToFacing(new Vector2(3f, 4f), 180f);
+            Assert.AreEqual(-3f, south.x, 1e-4f);
+            Assert.AreEqual(-4f, south.y, 1e-4f);
+            Vector2 north = MapWaypoint.TurnedToFacing(new Vector2(3f, 4f), 0f);
+            Assert.AreEqual(3f, north.x, 1e-4f);
+            Assert.AreEqual(4f, north.y, 1e-4f);
+        }
+
+        [Test]
         public void Far_IsHeldOnTheRim_AlongTheBearing()
         {
             // Far to the east: on the right edge, level with the player.

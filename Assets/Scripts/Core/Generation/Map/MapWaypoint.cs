@@ -75,8 +75,20 @@ namespace Clube.Core
         }
 
         /// <summary>
-        /// Where a mark sits on a north-up square minimap (GL867): <paramref name="offset"/> is the mark's place from the
-        /// player in metres (x east, y north) and <paramref name="range"/> the metres from the middle to the map's edge.
+        /// A world offset (x east, y north) as the player sees it facing <paramref name="yawDegrees"/> (clockwise from
+        /// north): x to their right, y ahead of them. What a minimap that turns with the player draws (GL927).
+        /// </summary>
+        public static Vector2 TurnedToFacing(Vector2 offset, float yawDegrees)
+        {
+            float yaw = yawDegrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(yaw), sin = Mathf.Sin(yaw);
+            return new Vector2(offset.x * cos - offset.y * sin, offset.x * sin + offset.y * cos);
+        }
+
+        /// <summary>
+        /// Where a mark sits on a square minimap (GL867): <paramref name="offset"/> is the mark's place from the player
+        /// in metres (x to the map's right, y to its top: east and north on a north-up map, or
+        /// <see cref="TurnedToFacing"/>'s on one that turns) and<paramref name="range"/> the metres from the middle to the map's edge.
         /// Returns pixels from the map's middle (x right, y down) for a map <paramref name="halfSize"/> pixels from middle
         /// to edge. Inside the map's range the mark is at its real spot; further, it is held on the rim (the square's
         /// edge, <paramref name="inset"/> pixels in) along the bearing from the player, and <paramref name="onRim"/> is true.
