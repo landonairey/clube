@@ -69,6 +69,9 @@ namespace Clube.Core
                 case ItemIconShape.Bone:
                     Bone(model, tint);
                     break;
+                case ItemIconShape.Straps:
+                    Straps(model, tint);
+                    break;
                 case ItemIconShape.Coil:
                     Coil(model, tint);
                     break;
@@ -388,6 +391,18 @@ namespace Clube.Core
             var top = new Vector3(0.42f, 0.3f, 0f);
             model.Prism(top, new Vector3(0.52f, 0.12f, 0.05f), Cord * 0.9f, Cord * 0.9f, 5, Shade(rope, 0.95f));
             model.Prism(new Vector3(0.52f, 0.12f, 0.05f), new Vector3(0.68f, Cord * 0.9f, 0.18f), Cord * 0.9f, Cord * 0.7f, 5, Shade(rope, 1.05f));
+        }
+
+        // GL929: four flat straps lying fanned across one another, each a shade apart, with a stitched end.
+        private static void Straps(LowPolyMeshBuilder model, Color leather)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, -36f + i * 24f, 0f);
+                var centre = new Vector3(i % 2 == 0 ? 0.03f : -0.03f, 0.05f + i * 0.08f, 0f);
+                model.Box(centre, new Vector3(0.96f, 0.06f, 0.14f), turn, Shade(leather, i % 2 == 0 ? 1.12f : 0.84f));
+                model.Box(centre + turn * new Vector3(0.42f, 0.035f, 0f), new Vector3(0.04f, 0.02f, 0.1f), turn, Shade(leather, 0.55f));
+            }
         }
 
         // A stick with a kink in it and a twig stub.

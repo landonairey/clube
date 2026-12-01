@@ -19,7 +19,7 @@ MonoBehaviour:
     Group: {fileID: 0}
   - Item: {fileID: 11400000, guid: 68a003eaf529fe54699de4cbc1909219, type: 2}
     Count: 1
-    Group: {fileID: 0}
+    Group: {fileID: 11400000, guid: 3d1d56100f9b9774a82ded3ffba99b7f, type: 2}
   output:
     Item: {fileID: 11400000, guid: 1c67486249923aa42a397ee58fcf33fb, type: 2}
     Count: 1
@@ -35,11 +35,12 @@ MonoBehaviour:
   typicalGrade: 0.2
   takesIngotForms: 0
   swapsListedApart: 0
-  swapInput: {fileID: 11400000, guid: 68a003eaf529fe54699de4cbc1909219, type: 2}
-  swapFor:
-  - {fileID: 11400000, guid: bf5e4d3f655b82b49bed9b96ccff41a5, type: 2}
+  swapInput: {fileID: 0}
+  swapFor: []
   swapQualityFactors: []
   swapOutputs: []
   keepsWear: 0
   swapInput2: {fileID: 0}
   swapFor2: []
+  family: {fileID: 0}
+  familyChoices: []

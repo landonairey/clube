@@ -136,9 +136,9 @@ namespace Clube.Game
             else if (item is ToolDefinition tool && HeldToolMeshes.ShapeOf(tool) != HeldShape.Hand)
             {
                 mesh = HeldToolMeshes.Build(tool, withHand: false);
-                if (HeldToolMeshes.ShapeOf(tool) == HeldShape.Bow)
+                if (HeldToolMeshes.ShapeOf(tool) == HeldShape.Bow || HeldToolMeshes.ShapeOf(tool) == HeldShape.CarvingKnife)
                 {
-                    // GL904: the whole bow on the diagonal, its belly to the camera's side.
+                    // GL904, GL931: the whole bow or knife on the diagonal, its side to the camera.
                     return new ItemIconModel(mesh, null, null, Color.white, LongItemTurn * Quaternion.Euler(0f, 90f, 0f), ToolView, keep: 1f);
                 }
                 if (HeldToolMeshes.ShapeOf(tool) == HeldShape.HandAxe)

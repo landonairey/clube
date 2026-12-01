@@ -318,6 +318,7 @@ namespace Clube.Game
                     return Chop;
                 case HeldShape.Shovel:
                     return Dig;
+                case HeldShape.CarvingKnife:
                 case HeldShape.Chisel:
                     return Tap;
                 default:

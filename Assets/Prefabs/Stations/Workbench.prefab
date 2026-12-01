@@ -148,6 +148,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6f0c09732b162e94f829a28c6a13a83d, type: 2}
   - {fileID: 11400000, guid: 858243e25aa5d394eb4743d2beed26b5, type: 2}
   - {fileID: 11400000, guid: 91e97d390cb90b64d9725dc8456d1759, type: 2}
+  - {fileID: 11400000, guid: 1b8c87bb3c36acc44a18e8c7ae36ed1e, type: 2}
+  - {fileID: 11400000, guid: a8af804d2e7654c4aadaaf62cb876316, type: 2}
+  - {fileID: 11400000, guid: 0366684aa5d65d9468a80ba4cdd56e10, type: 2}
+  - {fileID: 11400000, guid: 16591a45f3ad36e4788eb63d072fbf3f, type: 2}
+  - {fileID: 11400000, guid: 55230ca38af97564d8878956f552c958, type: 2}
+  - {fileID: 11400000, guid: 04b3c5a16d6a00546a75e71624e8dc62, type: 2}
   burnsFuel: 0
   heat: 1
   recovery: 0.75

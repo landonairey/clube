@@ -15,6 +15,7 @@ namespace Clube.Game
         Chisel,
         Spear,
         Bow,
+        CarvingKnife,
     }
 
     /// <summary>
@@ -56,6 +57,10 @@ namespace Clube.Game
                 return HeldShape.Bow; // GL904: by kind, not name
             }
             string name = tool != null ? tool.DisplayName.ToLowerInvariant() : "hand";
+            if (name.Contains("carving knife"))
+            {
+                return HeldShape.CarvingKnife; // GL931
+            }
             if (name.Contains("hand axe"))
             {
                 return HeldShape.HandAxe;
@@ -305,6 +310,21 @@ namespace Clube.Game
                     model.Blade(new Vector3(0f, 0.235f, 0.06f), new Vector3(0f, 0.255f, 0.063f), 0.044f, 0.046f, 0.007f, 0.0015f, head * 1.3f);
                     Notch(model, new Vector3(0.012f, 0.253f, 0.063f), new Vector3(0.005f, 0.006f, 0.004f), head);
                     break;
+                case HeldShape.CarvingKnife:
+                    // GL931: a short wooden grip bound with cord, and a stubby single-edged blade, its point forward.
+                    model.Surface = new Vector2(LowPolyMeshBuilder.WoodSurface, 0f);
+                    model.Prism(new Vector3(0f, -0.1f, 0f), new Vector3(0f, 0.07f, 0.012f), 0.019f, 0.017f, 6, Wood);
+                    model.Surface = Vector2.zero;
+                    model.Prism(new Vector3(0f, 0.05f, 0.01f), new Vector3(0f, 0.085f, 0.015f), 0.022f, 0.022f, 6, Cord);
+                    model.Surface = headSurface;
+                    model.Blade(new Vector3(0f, 0.082f, 0.015f), new Vector3(0f, 0.17f, 0.03f), 0.009f, 0.006f, 0.036f, 0.042f, head);
+                    model.Blade(new Vector3(0f, 0.17f, 0.03f), new Vector3(0f, 0.235f, 0.052f), 0.006f, 0.0015f, 0.042f, 0.006f, head * 1.2f);
+                    Notch(model, new Vector3(0f, 0.13f, 0.042f), new Vector3(0.005f, 0.007f, 0.005f), head);
+                    if (flaws > 2)
+                    {
+                        Crack(model, new Vector3(0f, 0.13f, 0.023f), new Vector3(0.01f, 0.0025f, 0.036f), new Vector3(22f, 0f, 0f), head);
+                    }
+                    break;
                 case HeldShape.Bow:
                     // GL904: gripped at its middle, limbs up and down, the string toward the player.
                     ArcheryMeshes.AddBow(model, ((BowDefinition)tool).WoodTint);
@@ -333,6 +353,9 @@ namespace Clube.Game
         {
             switch (shape)
             {
+                case HeldShape.CarvingKnife:
+                    model.Box(new Vector3(0f, 0.095f, 0.017f), new Vector3(0.012f, 0.022f, 0.038f), Quaternion.identity, Patina * 0.9f);
+                    break;
                 case HeldShape.Pick:
                     model.Prism(new Vector3(0f, 0.394f, 0.2f), new Vector3(0f, 0.39f, 0.245f), 0.0085f, 0.0035f, 4, Patina);
                     model.Prism(new Vector3(0f, 0.415f, -0.14f), new Vector3(0f, 0.41f, -0.175f), 0.0095f, 0.004f, 4, Patina);
