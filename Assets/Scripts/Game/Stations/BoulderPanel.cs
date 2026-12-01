@@ -212,15 +212,15 @@ namespace Clube.Game
             bool listed = inventory.UsesList;
             // Laid out as the Stump's screen (GL896): the recipes and the work on top, your items' grid under them.
             float stationWidth = listed ? Width : Mathf.Max(Width, InventoryGridGui.RowWidth + Padding * 2f);
-            float topHeight = 34f + 34f + 30f + slot + 12f + 32f + 2f * (slot + gap);
+            float topHeight = 34f + 34f + 30f + slot + gap + RowHeight + 12f + 32f + 2f * (slot + gap);
             float height = Padding * 2f + 34f + topHeight + 30f + 30f + InventoryGridGui.PlayerHeight(inventory);
             float width = stationWidth;
             if (listed)
             {
-                height = Mathf.Max(Padding * 2f + 34f + topHeight + 30f, Mathf.Min(Screen.height - 280f, 900f));
+                height = Mathf.Max(Padding * 2f + 34f + topHeight + 30f, Mathf.Min(UiScale.Height - 280f, 900f));
                 width += ListWidth + Padding;
             }
-            var panel = new Rect((Screen.width - width) * 0.5f, Mathf.Max(0f, (Screen.height - height) * 0.5f), width, height);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(0f, (UiScale.Height - height) * 0.5f), width, height);
             InventoryGridGui.SolidPanel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;
@@ -319,7 +319,8 @@ namespace Clube.Game
             {
                 ReturnAll(input);
             }
-            var button = new Rect(x + slot + 12f, y + (slot - RowHeight) * 0.5f, 170f, RowHeight);
+            // Stacked as at a station (GL935): the input, the work button under it, then the outputs.
+            var button = new Rect(x, y + slot + gap, 170f, RowHeight);
             bool usable = Usable(input[0]);
             GUI.enabled = usable;
             if (Refines)
@@ -344,7 +345,7 @@ namespace Clube.Game
                 bashing.KnapIn(input, 0, output);
             }
             GUI.enabled = true;
-            var note = new Rect(button.xMax + 12f, y, area.xMax - button.xMax - 12f, slot);
+            var note = new Rect(x + slot + 12f, y, area.xMax - x - slot - 12f, slot);
             if (!input[0].IsEmpty && Refines)
             {
                 GUI.Label(note, $"{bashing.QualityOf(input[0])} now", noteStyle);
@@ -353,7 +354,7 @@ namespace Clube.Game
             {
                 GUI.Label(note, HasOutputs() ? "Take the outputs to start on something new" : "Click one of your items to load it", noteStyle);
             }
-            y += slot + 12f;
+            y += slot + gap + RowHeight + 12f;
 
             // The outputs: one slot per material picked out, wrapping into rows; a click takes one stack.
             GUI.Label(new Rect(x, y, 160f, 28f), "Output");
