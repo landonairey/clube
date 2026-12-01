@@ -68,7 +68,7 @@ namespace Clube.Game
         {
             float side = GameUi.SlotSize;
             float width = side * 2f + GameUi.SlotGap;
-            return new Rect(Screen.width - Margin - width - 60f, Screen.height - Margin - CoinsHeight, width + 60f, CoinsHeight);
+            return new Rect(UiScale.Width - Margin - width - 60f, UiScale.Height - Margin - CoinsHeight, width + 60f, CoinsHeight);
         }
 
         /// <summary>Shows what the hands hold, and while a hand was just stepped, its other slots.</summary>
@@ -123,8 +123,8 @@ namespace Clube.Game
         private void Layout()
         {
             float side = GameUi.SlotSize, gap = GameUi.SlotGap;
-            float y = Screen.height - Margin - CoinsHeight - side;
-            float rightX = Screen.width - Margin - side;
+            float y = UiScale.Height - Margin - CoinsHeight - side;
+            float rightX = UiScale.Width - Margin - side;
             float leftX = rightX - gap - side;
             LeftRect = new Rect(leftX, y, side, side);
             RightRect = new Rect(rightX, y, side, side);

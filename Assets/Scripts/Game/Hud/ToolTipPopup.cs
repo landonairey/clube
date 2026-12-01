@@ -71,7 +71,7 @@ namespace Clube.Game
             style ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = GameUi.Font(17), padding = new RectOffset(14, 14, 8, 8), normal = { textColor = new Color(1f, 0.85f, 0.5f), background = GUI.skin.box.normal.background } };
             var content = new GUIContent(message);
             Vector2 size = style.CalcSize(content);
-            var box = new Rect((Screen.width - size.x) * 0.5f, Screen.height * 0.5f - 36f - size.y, size.x, size.y);
+            var box = new Rect((UiScale.Width - size.x) * 0.5f, UiScale.Height * 0.5f - 36f - size.y, size.x, size.y);
             Color previous = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, 1f - Mathf.Clamp01((age - HoldSeconds) / FadeSeconds));
             GUI.Box(box, content, style);

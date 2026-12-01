@@ -85,8 +85,8 @@ namespace Clube.Game
                 return;
             }
             // Above the right end of the 9-slot hotbar.
-            float hotbarRight = Screen.width * 0.5f + (9 * GameUi.SlotSize + 8 * GameUi.SlotGap) * 0.5f;
-            HudCanvas.Place(text.rectTransform, hotbarRight - 260f, Screen.height - GameUi.SlotSize - 12f - 34f, 260f, 32f);
+            float hotbarRight = UiScale.Width * 0.5f + (9 * GameUi.SlotSize + 8 * GameUi.SlotGap) * 0.5f;
+            HudCanvas.Place(text.rectTransform, hotbarRight - 260f, UiScale.Height - GameUi.SlotSize - 12f - 34f, 260f, 32f);
         }
     }
 }

@@ -29,9 +29,9 @@ namespace Clube.Game
         {
             get
             {
-                float width = Mathf.Min(Screen.width - 60f - TabWidth, 1120f);
-                float height = Mathf.Min(Screen.height - 60f, 700f);
-                return new Rect(TabWidth + (Screen.width - TabWidth - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+                float width = Mathf.Min(UiScale.Width - 60f - TabWidth, 1120f);
+                float height = Mathf.Min(UiScale.Height - 60f, 700f);
+                return new Rect(TabWidth + (UiScale.Width - TabWidth - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
             }
         }
 
@@ -188,8 +188,8 @@ namespace Clube.Game
         {
             var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Italic };
             // As wide as the text needs (a quest title can be long, GL216), at least 400.
-            float width = Mathf.Min(Screen.width - 20f, Mathf.Max(400f, style.CalcSize(new GUIContent(notice)).x + 40f));
-            var area = new Rect((Screen.width - width) * 0.5f, 70f, width, 30f);
+            float width = Mathf.Min(UiScale.Width - 20f, Mathf.Max(400f, style.CalcSize(new GUIContent(notice)).x + 40f));
+            var area = new Rect((UiScale.Width - width) * 0.5f, 70f, width, 30f);
             InventoryGridGui.Panel(area);
             GUI.Label(area, notice, style);
         }

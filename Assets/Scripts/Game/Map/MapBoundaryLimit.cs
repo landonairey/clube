@@ -128,10 +128,10 @@ namespace Clube.Game
             Color before = GUI.color;
             // The view dims as the limit closes in, and the side's own words come up over it.
             GUI.color = new Color(0f, 0f, 0f, 0.35f * MapLimit.Resistance(Limit));
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), shade);
+            GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), shade);
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(Limit * 3f));
-            float width = Mathf.Min(Screen.width * 0.7f, 900f);
-            GameUi.OutlinedLabel(new Rect((Screen.width - width) * 0.5f, Screen.height * 0.22f, width, 80f), Message, style);
+            float width = Mathf.Min(UiScale.Width * 0.7f, 900f);
+            GameUi.OutlinedLabel(new Rect((UiScale.Width - width) * 0.5f, UiScale.Height * 0.22f, width, 80f), Message, style);
             GUI.color = before;
         }
 

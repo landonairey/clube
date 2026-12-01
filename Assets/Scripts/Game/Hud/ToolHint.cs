@@ -91,7 +91,7 @@ namespace Clube.Game
                 return;
             }
             style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.5f) } };
-            var area = new Rect(0f, Screen.height * 0.5f + 48f, Screen.width, 30f);
+            var area = new Rect(0f, UiScale.Height * 0.5f + 48f, UiScale.Width, 30f);
             // Each message pops and then fades (GL441), so a repeat of the same words (a refining pass) still shows as new.
             float age = Time.time - shownAt;
             float pop = 1f + 0.25f * Mathf.Clamp01(1f - age / 0.15f);

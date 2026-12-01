@@ -193,7 +193,7 @@ namespace Clube.Game
             {
                 return;
             }
-            var button = new Rect((Screen.width - 300f) * 0.5f, Mathf.Min(tradePanel.yMax + 16f, Screen.height - RowHeight - 8f), 300f, RowHeight + 8f);
+            var button = new Rect((UiScale.Width - 300f) * 0.5f, Mathf.Min(tradePanel.yMax + 16f, UiScale.Height - RowHeight - 8f), 300f, RowHeight + 8f);
             if (GameUi.Button(button, "Purchase Parcel"))
             {
                 // The disposition the screen shows (with the outfit), taken before closing, which drops the outfit's part.
@@ -221,7 +221,7 @@ namespace Clube.Game
                 + (disposition != null ? 30f : 0f);
             ITraderDeal deal = Current.Deal != null && Current.Deal.IsOffered(wallet.Wallet) ? Current.Deal : null;
             height += deal != null ? RowHeight + 6f : 0f;
-            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
             InventoryGridGui.Panel(panel);
             tradePanel = panel;
             float x = panel.x + Padding;
@@ -794,10 +794,10 @@ namespace Clube.Game
             {
                 RefreshStock(shelf);
             }
-            float width = Mathf.Min(Screen.width - 40f, 2000f);
+            float width = Mathf.Min(UiScale.Width - 40f, 2000f);
             float half = (width - Padding * 3f) * 0.5f;
-            float height = Mathf.Clamp(Screen.height - 280f, 600f, 1150f);
-            var panel = new Rect((Screen.width - width) * 0.5f, Mathf.Max(10f, (Screen.height - height) * 0.5f - 60f), width, height);
+            float height = Mathf.Clamp(UiScale.Height - 280f, 600f, 1150f);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(10f, (UiScale.Height - height) * 0.5f - 60f), width, height);
             InventoryGridGui.SolidPanel(panel);
             tradePanel = panel;
             float top = panel.y + Padding;

@@ -324,12 +324,12 @@ namespace Clube.Game
             Rect area = session.Layout.Bounds;
             this.area = area;
 
-            float side = Mathf.Min(Screen.height * 0.9f, Screen.width * 0.9f);
-            view = new Rect((Screen.width - side) * 0.5f, (Screen.height - side) * 0.5f, side, side);
+            float side = Mathf.Min(UiScale.Height * 0.9f, UiScale.Width * 0.9f);
+            view = new Rect((UiScale.Width - side) * 0.5f, (UiScale.Height - side) * 0.5f, side, side);
             HandleInput(session);
 
             GUI.color = new Color(0f, 0f, 0f, 0.75f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
             GUI.color = Color.white;
             float span = 1f / zoom;
             GUI.DrawTextureWithTexCoords(view, picture, new Rect(centre.x - span * 0.5f, centre.y - span * 0.5f, span, span));
@@ -340,7 +340,7 @@ namespace Clube.Game
                 legendHasHome = !legendHasHome;
                 legend = MapLegend.For(session.Plan, legendHasHome);
             }
-            legendBox = MapLegend.Place(view, legend.Count, Screen.width, ui);
+            legendBox = MapLegend.Place(view, legend.Count, UiScale.Width, ui);
             GUI.color = new Color(0f, 0f, 0f, 0.7f);
             GUI.DrawTexture(legendBox, Texture2D.whiteTexture);
             GUI.color = Color.white;
@@ -458,7 +458,7 @@ namespace Clube.Game
             }
             shapes.SetPass(0);
             GL.PushMatrix();
-            GL.LoadPixelMatrix(0f, Screen.width, Screen.height, 0f);
+            GL.LoadPixelMatrix(0f, UiScale.Width, UiScale.Height, 0f);
             GL.Begin(GL.TRIANGLES);
             float scale = view.width / 750f;
             clip = view;
@@ -515,7 +515,7 @@ namespace Clube.Game
                 HomeBadge(ToScreen(area, home), HomeIconSize * scale, 2f * scale);
             }
             DrawPlayer(session, area, scale);
-            clip = new Rect(0f, 0f, Screen.width, Screen.height);
+            clip = new Rect(0f, 0f, UiScale.Width, UiScale.Height);
             DrawLegendSymbols(scale, ui);
             GL.End();
             GL.PopMatrix();
@@ -908,7 +908,7 @@ namespace Clube.Game
         private void DrawNotes(MapSession session, PlannedSettlement hovered)
         {
             float hintHeight = noteStyle.lineHeight + 8f;
-            var hint = new Rect(view.xMin, Mathf.Min(view.yMax + 2f, Screen.height - hintHeight), view.width, hintHeight);
+            var hint = new Rect(view.xMin, Mathf.Min(view.yMax + 2f, UiScale.Height - hintHeight), view.width, hintHeight);
             noteStyle.alignment = TextAnchor.UpperCenter;
             GUI.Label(hint, "M or Esc: close  ·  wheel: zoom  ·  drag: pan  ·  left click: waypoint  ·  right click: clear it", noteStyle);
             noteStyle.alignment = TextAnchor.UpperLeft;
@@ -958,7 +958,7 @@ namespace Clube.Game
             float width = labLayer ? 420f : 280f;
             float height = noteStyle.CalcHeight(content, width - 16f) + 12f;
             Vector2 pointer = Event.current.mousePosition;
-            var box = new Rect(Mathf.Min(pointer.x + 18f, Screen.width - width - 4f), Mathf.Min(pointer.y + 18f, Screen.height - height - 4f), width, height);
+            var box = new Rect(Mathf.Min(pointer.x + 18f, UiScale.Width - width - 4f), Mathf.Min(pointer.y + 18f, UiScale.Height - height - 4f), width, height);
             GUI.color = new Color(0f, 0f, 0f, 0.85f);
             GUI.DrawTexture(box, Texture2D.whiteTexture);
             GUI.color = Color.white;

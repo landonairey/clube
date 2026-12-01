@@ -113,7 +113,7 @@ namespace Clube.Game
                 ends = $" until {Mathf.FloorToInt(hour):00}:{Mathf.FloorToInt(hour % 1f * 60f):00}";
             }
             // Over the early bird's line (HeldToolView), so both show at dawn.
-            GameUi.OutlinedLabel(new Rect(Screen.width * 0.5f - 300f, Screen.height - GameUi.SlotSize - 112f, 600f, 30f), $"{active.EffectName}: tools {percent:0}% quicker{ends}", noteStyle);
+            GameUi.OutlinedLabel(new Rect(UiScale.Width * 0.5f - 300f, UiScale.Height - GameUi.SlotSize - 112f, 600f, 30f), $"{active.EffectName}: tools {percent:0}% quicker{ends}", noteStyle);
         }
 
         public void SaveValues(IDictionary<string, string> values)

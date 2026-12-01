@@ -958,18 +958,18 @@ namespace Clube.Game
             GameUi.Apply();
             if (Time.time < brokenUntil)
             {
-                GUI.Label(new Rect(Screen.width * 0.5f - 150f, Screen.height * 0.5f + 48f, 300f, 28f), $"Your {brokenName.ToLowerInvariant()} broke!");
+                GUI.Label(new Rect(UiScale.Width * 0.5f - 150f, UiScale.Height * 0.5f + 48f, 300f, 28f), $"Your {brokenName.ToLowerInvariant()} broke!");
             }
             if (Time.time < lockHintUntil && lockHint != null)
             {
-                GUI.Label(new Rect(Screen.width * 0.5f - 250f, Screen.height * 0.5f + 48f, 500f, 28f), lockHint);
+                GUI.Label(new Rect(UiScale.Width * 0.5f - 250f, UiScale.Height * 0.5f + 48f, 500f, 28f), lockHint);
             }
             ToolDefinition tool = Current;
             if (tool == null || !player.enabled || player.IsCursorFree)
             {
                 return;
             }
-            var centre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            var centre = new Vector2(UiScale.Width * 0.5f, UiScale.Height * 0.5f);
             string wear = tool.MaxHits > 0 && hotbar != null && hotbar.ToolStack.Item == tool
                 ? $" ({hotbar.ToolStack.MaxHits - hotbar.ToolStack.Wear}/{hotbar.ToolStack.MaxHits})"
                 : "";

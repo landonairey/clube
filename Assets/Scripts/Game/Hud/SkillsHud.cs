@@ -162,8 +162,8 @@ namespace Clube.Game
             {
                 return;
             }
-            HudCanvas.Place(panel, Screen.width - Width - 12f - 6f, 12f - 4f, Width + 12f, Shown.Length * RowHeight + 8f);
-            HudCanvas.Place(noticeText.rectTransform, 0f, Screen.height * 0.25f, Screen.width, 44f);
+            HudCanvas.Place(panel, UiScale.Width - Width - 12f - 6f, 12f - 4f, Width + 12f, Shown.Length * RowHeight + 8f);
+            HudCanvas.Place(noticeText.rectTransform, 0f, UiScale.Height * 0.25f, UiScale.Width, 44f);
         }
 
         private void OnDestroy()

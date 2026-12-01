@@ -79,7 +79,7 @@ namespace Clube.Game
         private Vector2 CursorPoint()
         {
             bool locked = Cursor.lockState == CursorLockMode.Locked || (player != null && !player.IsInMenu);
-            return locked ? new Vector2(Screen.width * 0.5f, Screen.height * 0.5f) : lastMouse;
+            return locked ? new Vector2(UiScale.Width * 0.5f, UiScale.Height * 0.5f) : lastMouse;
         }
 
         int IGuiDrawer.GuiDepth => -60;

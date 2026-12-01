@@ -704,11 +704,11 @@ namespace Clube.Game
         {
             Event e = Event.current;
             bool closeKey = e.type == EventType.KeyDown && (e.keyCode == KeyCode.E || e.keyCode == KeyCode.Escape);
-            float width = Mathf.Min(Screen.width - 32f, 420f * GameUi.FontScale);
+            float width = Mathf.Min(UiScale.Width - 32f, 420f * GameUi.FontScale);
             float row = GameUi.Font(17) + 14f;
             bool offerOre = OfferDiscussOre();
             float height = 70f + row * (offerOre ? 3 : 2);
-            var panel = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.5f - height * 0.5f, width, height);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, UiScale.Height * 0.5f - height * 0.5f, width, height);
             GUI.Box(panel, "", cardStyle);
             GUI.Label(new Rect(panel.x + 14f, panel.y + 10f, width - 28f, 28f), "The crew lead");
             float y = panel.y + 44f;
@@ -1010,10 +1010,10 @@ namespace Clube.Game
                 if (!LoadCurtainView.IsUp)
                 {
                     GUI.color = new Color(0f, 0f, 0f, fade);
-                    GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
                 }
                 GUI.color = new Color(1f, 1f, 1f, fade);
-                var middle = new Rect(Screen.width * 0.15f, Screen.height * 0.3f, Screen.width * 0.7f, Screen.height * 0.4f);
+                var middle = new Rect(UiScale.Width * 0.15f, UiScale.Height * 0.3f, UiScale.Width * 0.7f, UiScale.Height * 0.4f);
                 GUI.Label(middle, StoryText(), storyStyle);
                 GUI.color = before;
             }
@@ -1034,7 +1034,7 @@ namespace Clube.Game
             string text = $"<b>Quota, day {QuotaDay}</b>\nStone handed in today: {StoneDelivered} / {QuotaToday}\nDue by {due}";
             float width = 230f * GameUi.FontScale;
             float height = quotaStyle.CalcHeight(new GUIContent(text), width);
-            GUI.Box(new Rect(Screen.width - width - 14f, 14f, width, height), text, quotaStyle);
+            GUI.Box(new Rect(UiScale.Width - width - 14f, 14f, width, height), text, quotaStyle);
         }
 
         // The card at the top: what's said, the task, a note, and the name box at the name step.
@@ -1045,11 +1045,11 @@ namespace Clube.Game
             {
                 text += $"\n<size={GameUi.Font(14)}>{note}</size>";
             }
-            float width = Mathf.Min(Screen.width - 32f, 680f * GameUi.FontScale);
+            float width = Mathf.Min(UiScale.Width - 32f, 680f * GameUi.FontScale);
             var content = new GUIContent(text);
             float height = cardStyle.CalcHeight(content, width);
             float field = step == Step.Name ? GameUi.Font(17) + 22f : 0f;
-            var card = new Rect((Screen.width - width) * 0.5f, 18f, width, height + field);
+            var card = new Rect((UiScale.Width - width) * 0.5f, 18f, width, height + field);
             GUI.Box(card, content, cardStyle);
             if (step != Step.Name)
             {

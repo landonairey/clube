@@ -137,12 +137,12 @@ namespace Clube.Game
             style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = GameUi.Font(16) };
             Color previous = GUI.color;
             // Below the interact prompt (+24) and the build hint (+46).
-            float y = Screen.height * 0.5f + 72f;
+            float y = UiScale.Height * 0.5f + 72f;
             foreach (Notice notice in notices)
             {
                 float left = showSeconds - (Time.time - notice.LastTime);
                 GUI.color = new Color(1f, 1f, 1f, fadeSeconds > 0f ? Mathf.Clamp01(left / fadeSeconds) : 1f);
-                GUI.Label(new Rect(0f, y, Screen.width, LineHeight), Text(notice), style);
+                GUI.Label(new Rect(0f, y, UiScale.Width, LineHeight), Text(notice), style);
                 y += LineHeight;
             }
             GUI.color = previous;

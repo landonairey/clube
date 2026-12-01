@@ -131,7 +131,7 @@ namespace Clube.Game
             }
             float width = InventoryGridGui.RowWidth + Padding * 2f;
             float height = Padding * 2f + 32f + InventoryGridGui.GridHeight(chest) + 16f + 30f + InventoryGridGui.PlayerHeight(inventory);
-            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
             InventoryGridGui.Panel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;
@@ -210,10 +210,10 @@ namespace Clube.Game
         // collection's row moves every stack of it), as does a drag onto the other list; off the screen drops it.
         private void DrawLists(Inventory chest, Inventory items)
         {
-            float half = Mathf.Min(900f, (Screen.width - 60f - Padding * 3f) * 0.5f);
+            float half = Mathf.Min(900f, (UiScale.Width - 60f - Padding * 3f) * 0.5f);
             float width = half * 2f + Padding * 3f;
-            float height = Mathf.Min(Screen.height - 280f, 1000f);
-            var panel = new Rect((Screen.width - width) * 0.5f, Mathf.Max(10f, (Screen.height - height) * 0.5f - 60f), width, height);
+            float height = Mathf.Min(UiScale.Height - 280f, 1000f);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(10f, (UiScale.Height - height) * 0.5f - 60f), width, height);
             InventoryGridGui.SolidPanel(panel);
             float y = panel.y + Padding;
             var left = new Rect(panel.x + Padding, y + 36f, half, panel.height - Padding * 2f - 36f);

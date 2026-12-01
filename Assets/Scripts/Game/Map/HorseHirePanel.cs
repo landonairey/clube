@@ -101,7 +101,7 @@ namespace Clube.Game
             int others = Mathf.Max(1, hire.Stands.Count - 1);
             float width = 560f;
             float height = Padding * 2f + 34f + Mathf.Min(others, 8) * Row + 44f;
-            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
             InventoryGridGui.Panel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;

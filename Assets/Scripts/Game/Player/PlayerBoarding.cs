@@ -189,7 +189,7 @@ namespace Clube.Game
             }
             GameUi.Apply();
             promptStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = GameUi.Font(16) };
-            GameUi.OutlinedLabel(new Rect(0f, Screen.height * 0.5f + 52f, Screen.width, 28f), "Space  Climb aboard", promptStyle);
+            GameUi.OutlinedLabel(new Rect(0f, UiScale.Height * 0.5f + 52f, UiScale.Width, 28f), "Space  Climb aboard", promptStyle);
         }
     }
 }

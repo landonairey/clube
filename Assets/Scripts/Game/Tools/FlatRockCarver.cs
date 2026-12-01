@@ -93,7 +93,7 @@ namespace Clube.Game
             {
                 return;
             }
-            var area = new Rect(Screen.width * 0.5f - 220f, 100f, 440f, 30f);
+            var area = new Rect(UiScale.Width * 0.5f - 220f, 100f, 440f, 30f);
             InventoryGridGui.Panel(area);
             GUI.Label(area, notice, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter });
         }

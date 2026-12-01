@@ -125,7 +125,7 @@ namespace Clube.Game
             style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.85f, 1f, 0.7f) } };
             shadow ??= new GUIStyle(style) { normal = { textColor = Color.black } };
             string text = $"{(tools.AimedBush.IsReeds ? "Reeds" : Describe(tools.AimedBush.Size))}: left click to pick";
-            var area = new Rect(0f, Screen.height * 0.5f + 24f, Screen.width, 24f);
+            var area = new Rect(0f, UiScale.Height * 0.5f + 24f, UiScale.Width, 24f);
             GUI.Label(new Rect(area.x + 1f, area.y + 1f, area.width, area.height), text, shadow);
             GUI.Label(area, text, style);
         }

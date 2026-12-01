@@ -530,12 +530,12 @@ namespace Clube.Game
             if (black > 0f && !LoadCurtainView.IsUp)
             {
                 GUI.color = new Color(0f, 0f, 0f, black);
-                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
             }
             if (IsPlaying && phase != Phase.Waiting)
             {
                 GUI.color = new Color(1f, 1f, 1f, 0.5f);
-                GUI.Label(new Rect(Screen.width - 220f, Screen.height - 30f, 210f, 24f), "Space: skip");
+                GUI.Label(new Rect(UiScale.Width - 220f, UiScale.Height - 30f, 210f, 24f), "Space: skip");
             }
             GUI.color = previous;
         }

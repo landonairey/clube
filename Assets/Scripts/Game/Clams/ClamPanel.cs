@@ -134,7 +134,7 @@ namespace Clube.Game
             {
                 return;
             }
-            var box = new Rect(Screen.width * 0.5f - 130f, Screen.height * 0.5f - 95f, 260f, 190f);
+            var box = new Rect(UiScale.Width * 0.5f - 130f, UiScale.Height * 0.5f - 95f, 260f, 190f);
             GUI.Box(box, "Clam");
             GUILayout.BeginArea(new Rect(box.x + 12f, box.y + 28f, box.width - 24f, box.height - 40f));
             string id = ClamPearls.IdOf(clam.Contents);

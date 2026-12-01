@@ -49,7 +49,7 @@ namespace Clube.Game
                 shownKey = null;
                 return;
             }
-            string key = id + "|" + title + "|" + top.ToString("0") + "|" + Screen.width;
+            string key = id + "|" + title + "|" + top.ToString("0") + "|" + UiScale.Width;
             if (key == shownKey)
             {
                 return;

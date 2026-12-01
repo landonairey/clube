@@ -99,9 +99,13 @@ namespace Clube.Game
             return text != null && (text.Contains("Back") || text.Contains("Cancel") || text.Contains("Close"));
         }
 
-        /// <summary>Sets the current skin's default text size, once per skin. Call at the start of OnGUI.</summary>
+        /// <summary>
+        /// Sets the UI scale (GL936, <see cref="UiScale"/>) and the current skin's default text size, once per skin. Call at
+        /// the start of OnGUI; lay out against <see cref="UiScale.Width"/> and <see cref="UiScale.Height"/>, not the screen's size.
+        /// </summary>
         public static void Apply()
         {
+            UiScale.ApplyToGui();
             GUISkin skin = GUI.skin;
             if (skin == applied)
             {
