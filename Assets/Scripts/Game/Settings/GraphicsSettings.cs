@@ -253,7 +253,7 @@ namespace Clube.Game
             freezeDay = PlayerPrefs.GetInt(FreezeDayKey, 0) != 0;
             frozenHour = Mathf.Clamp(PlayerPrefs.GetFloat(FrozenHourKey, DefaultFrozenHour), 0f, 23.5f);
             int savedScale = PlayerPrefs.GetInt(UiScaleKey, (int)UiScaleMode.Auto);
-            uiScaleMode = Enum.IsDefined(typeof(UiScaleMode), savedScale) ? (UiScaleMode)savedScale : UiScaleMode.Auto;
+            uiScaleMode = UiScale.FromSaved(savedScale);
         }
     }
 }

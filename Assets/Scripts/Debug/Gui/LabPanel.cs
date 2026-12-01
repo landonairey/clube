@@ -19,8 +19,11 @@ namespace Clube.Debug
     /// <see cref="WorldConfig.NotifyChanged"/>, corner edits the chunk's edit path (A7).
     /// The frame (scrolling, click blocking, styles) is <see cref="LabPanelFrame"/>.
     /// </remarks>
-    public class LabPanel : MonoBehaviour
+    public class LabPanel : MonoBehaviour, ISavedValues
     {
+        // The save's key for which sections are open (GL950).
+        private const string SaveKey = "labPanel.open";
+
         [Tooltip("Show the panel when Play mode starts. F2 toggles it. A lab opened from the menu's Labs page starts with it open.")]
         [SerializeField]
         private bool startOpen = false;
@@ -143,6 +146,11 @@ namespace Clube.Debug
             frame = new LabPanelFrame(this, width, background);
             help = DescribeKeys();
             open = startOpen || GameScenes.InLab;
+            // A game from the menu starts with every section shut (GL950); a loaded save reopens the ones left open.
+            if (GameSession.IsActive && !GameScenes.InLab)
+            {
+                VisitSections((key, wasOpen) => false);
+            }
         }
 
         /// <summary>
@@ -188,6 +196,60 @@ namespace Clube.Debug
             mapSession = FindFirstObjectByType<MapSession>();
             mapMarkers = FindFirstObjectByType<MapMarkers>();
             mapScreen = FindFirstObjectByType<WorldMapScreen>(FindObjectsInactive.Include);
+        }
+
+        /// <summary>Keeps which sections are open in the save (GL950), as their keys separated by commas.</summary>
+        public void SaveValues(IDictionary<string, string> values)
+        {
+            var opened = new List<string>();
+            VisitSections((key, wasOpen) =>
+            {
+                if (wasOpen)
+                {
+                    opened.Add(key);
+                }
+                return wasOpen;
+            });
+            values[SaveKey] = string.Join(",", opened);
+        }
+
+        /// <summary>Opens the sections the save left open and shuts the rest; an older save keeps them as they are.</summary>
+        public void RestoreValues(IReadOnlyDictionary<string, string> values)
+        {
+            if (!values.TryGetValue(SaveKey, out string saved))
+            {
+                return;
+            }
+            var opened = new HashSet<string>(saved.Split(','));
+            VisitSections((key, wasOpen) => opened.Contains(key));
+        }
+
+        // Every section's open flag under a save key: visit gets the key and the flag and returns the new flag.
+        private void VisitSections(System.Func<string, bool, bool> visit)
+        {
+            worldOpen = visit("world", worldOpen);
+            terrainOpen = visit("terrain", terrainOpen);
+            brushOpen = visit("brush", brushOpen);
+            meshingOpen = visit("meshing", meshingOpen);
+            chunkOpen = visit("chunk", chunkOpen);
+            cornersOpen = visit("corners", cornersOpen);
+            caseOpen = visit("case", caseOpen);
+            presetsOpen = visit("presets", presetsOpen);
+            volumeOpen = visit("volume", volumeOpen);
+            stepThroughOpen = visit("stepThrough", stepThroughOpen);
+            cameraOpen = visit("camera", cameraOpen);
+            playerOpen = visit("player", playerOpen);
+            cheatsOpen = visit("cheats", cheatsOpen);
+            collectingOpen = visit("collecting", collectingOpen);
+            soundOpen = visit("sound", soundOpen);
+            displayOpen = visit("display", displayOpen);
+            buildGridOpen = visit("buildGrid", buildGridOpen);
+            storageOpen = visit("storage", storageOpen);
+            oresOpen = visit("ores", oresOpen);
+            farTerrainOpen = visit("farTerrain", farTerrainOpen);
+            coarseTerrainOpen = visit("coarseTerrain", coarseTerrainOpen);
+            distantTreesOpen = visit("distantTrees", distantTreesOpen);
+            mapOpen = visit("map", mapOpen);
         }
 
         private void OnDisable()

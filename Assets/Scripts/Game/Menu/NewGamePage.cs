@@ -75,11 +75,20 @@ namespace Clube.Game
             }
         }
 
+        /// <summary>The page's height in UI units, with the menu's margins.</summary>
+        public const float Height = 860f;
+
+        // The menu panel's margins above and below the page's area.
+        private const float Margins = 32f;
+
+        // Scrolls when the window is too short for the page (GL949).
+        private readonly ScrollingArea pageArea = new ScrollingArea();
+
         /// <summary>Draws the page in an area; returns what the player chose this frame.</summary>
         public Choice Draw(Rect area, MenuStyles styles)
         {
             Choice choice = Choice.None;
-            GUILayout.BeginArea(area);
+            pageArea.Begin(area, Height - Margins);
             GUILayout.FlexibleSpace();
             GUILayout.Label("New game", styles.Heading);
             GUILayout.Space(18f);
@@ -159,7 +168,7 @@ namespace Clube.Game
             }
             GUILayout.EndHorizontal();
             GUILayout.FlexibleSpace();
-            GUILayout.EndArea();
+            pageArea.End();
 
             // Enter starts, Esc goes back (the text field takes keys, so read them from the event).
             Event current = Event.current;
