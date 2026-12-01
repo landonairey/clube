@@ -182,7 +182,7 @@ namespace Clube.Game
             if (!shown)
             {
                 string help = helpAction != null ? helpAction.action.GetBindingDisplayString(InputBinding.MaskByGroup(BindingGroup)) : "F1";
-                GUI.Label(new Rect(12f, Screen.height - 150f, 200f, 28f), $"{help}  Keys", labelStyle);
+                GUI.Label(new Rect(12f, UiScale.Height - 150f, 200f, 28f), $"{help}  Keys", labelStyle);
                 return;
             }
 
@@ -198,7 +198,7 @@ namespace Clube.Game
             }
             // Above the axes gizmo in the corner.
             float height = lines.Count * rowHeight + 10f;
-            var box = new Rect(8f, Screen.height - 130f - height, keyWidth + labelWidth + 16f, height);
+            var box = new Rect(8f, UiScale.Height - 130f - height, keyWidth + labelWidth + 16f, height);
             GUI.Box(box, GUIContent.none);
             float y = box.y + 5f;
             foreach ((string keys, string label) in lines)

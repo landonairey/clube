@@ -85,10 +85,10 @@ namespace Clube.Game
             styles ??= new MenuStyles();
             DrawBackground();
 
-            float width = Mathf.Min(Screen.width - 32f, settingsOpen ? 640f : newGame != null ? 460f : loadGame != null ? LoadPageWidth : 520f);
+            float width = Mathf.Min(UiScale.Width - 32f, settingsOpen ? 640f : newGame != null ? 460f : loadGame != null ? LoadPageWidth : 520f);
             // Beside the diorama (GL480): the column on the left, the cut-open parcel on the right.
-            float left = HasDiorama ? Mathf.Max(28f, Screen.width * 0.07f) : (Screen.width - width) * 0.5f;
-            var column = new Rect(left, 16f, width, Screen.height - 48f);
+            float left = HasDiorama ? Mathf.Max(28f, UiScale.Width * 0.07f) : (UiScale.Width - width) * 0.5f;
+            var column = new Rect(left, 16f, width, UiScale.Height - 48f);
             if (newGame != null)
             {
                 DrawNewGame(column);
@@ -105,7 +105,7 @@ namespace Clube.Game
             {
                 DrawTitle(column);
             }
-            GUI.Label(new Rect(16f, Screen.height - 30f, Screen.width - 32f, 28f), BuildInfo.Version, styles.Corner);
+            GUI.Label(new Rect(16f, UiScale.Height - 30f, UiScale.Width - 32f, 28f), BuildInfo.Version, styles.Corner);
         }
 
         private void DrawTitle(Rect column)
@@ -222,7 +222,7 @@ namespace Clube.Game
             {
                 return;
             }
-            float side = Mathf.Min(520f, Screen.width - panel.xMax - 40f, Screen.height - 120f);
+            float side = Mathf.Min(520f, UiScale.Width - panel.xMax - 40f, UiScale.Height - 120f);
             if (side < 160f)
             {
                 return;
@@ -313,12 +313,12 @@ namespace Clube.Game
 
         private void DrawBackground()
         {
-            var screen = new Rect(0f, 0f, Screen.width, Screen.height);
+            var screen = new Rect(0f, 0f, UiScale.Width, UiScale.Height);
             if (HasDiorama)
             {
                 // The diorama is the picture: only a shade fading in from the left, under the column.
-                float reach = Mathf.Min(Screen.width, Mathf.Max(620f, Screen.width * 0.48f));
-                shade.Draw(new Rect(0f, 0f, reach, Screen.height));
+                float reach = Mathf.Min(UiScale.Width, Mathf.Max(620f, UiScale.Width * 0.48f));
+                shade.Draw(new Rect(0f, 0f, reach, UiScale.Height));
                 return;
             }
             if (splash != null)

@@ -67,10 +67,10 @@ namespace Clube.Game
                 fontSize = GameUi.Font(20),
                 padding = new RectOffset(20, 20, 14, 14),
             };
-            float width = Mathf.Min(Screen.width - 32f, 620f * GameUi.FontScale);
+            float width = Mathf.Min(UiScale.Width - 32f, 620f * GameUi.FontScale);
             var content = new GUIContent($"<color=#ffcc66>{text}</color>");
             float height = style.CalcHeight(content, width);
-            var box = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.3f, width, height);
+            var box = new Rect((UiScale.Width - width) * 0.5f, UiScale.Height * 0.3f, width, height);
             // Twice: the skin's box is see-through, and the warning must read over bright ground.
             GUI.Box(box, content, style);
             GUI.Box(box, content, style);

@@ -191,7 +191,7 @@ namespace Clube.Game
             Inventory items = inventory.Inventory;
             float width = InventoryGridGui.RowWidth + Padding * 2f;
             float height = Padding * 2f + 32f + InventoryGridGui.PlayerHeight(inventory) + InventoryGridGui.RowGap + InventoryGridGui.SlotSize;
-            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
             InventoryGridGui.Panel(panel);
             string title = inventory.UsesToolSlot
                 ? "Inventory (E to close): tool slot, then items; click a tool to equip it, drag to place"
@@ -226,9 +226,9 @@ namespace Clube.Game
         private void DrawListScreen()
         {
             Inventory items = inventory.Inventory;
-            float width = Mathf.Min(Screen.width - 40f, 2200f);
-            float height = Mathf.Clamp(Screen.height - 280f, EquipmentPanelGui.PreferredHeight + Padding * 2f, 1150f);
-            var panel = new Rect((Screen.width - width) * 0.5f, Mathf.Max(10f, (Screen.height - height) * 0.5f - 60f), width, height);
+            float width = Mathf.Min(UiScale.Width - 40f, 2200f);
+            float height = Mathf.Clamp(UiScale.Height - 280f, EquipmentPanelGui.PreferredHeight + Padding * 2f, 1150f);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(10f, (UiScale.Height - height) * 0.5f - 60f), width, height);
             InventoryGridGui.SolidPanel(panel);
 
             float equipmentWidth = Mathf.Clamp(width * 0.34f, 560f, 740f), detailsWidth = Mathf.Clamp(width * 0.18f, 280f, 400f);

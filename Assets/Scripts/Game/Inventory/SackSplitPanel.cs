@@ -112,7 +112,7 @@ namespace Clube.Game
                 return;
             }
 
-            var box = new Rect((Screen.width - Width) * 0.5f, (Screen.height - Height) * 0.5f, Width, Height);
+            var box = new Rect((UiScale.Width - Width) * 0.5f, (UiScale.Height - Height) * 0.5f, Width, Height);
             InventoryGridGui.Panel(box);
             float x = box.x + 20f, y = box.y + 14f, w = box.width - 40f;
             var title = new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(18), fontStyle = FontStyle.Bold };

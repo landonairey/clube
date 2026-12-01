@@ -447,7 +447,7 @@ namespace Clube.Game
                 return;
             }
             noticeStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = GameUi.Font(16), fontStyle = FontStyle.Bold, wordWrap = true };
-            GameUi.OutlinedLabel(new Rect(Screen.width * 0.2f, Screen.height * 0.16f, Screen.width * 0.6f, 60f), notice, noticeStyle);
+            GameUi.OutlinedLabel(new Rect(UiScale.Width * 0.2f, UiScale.Height * 0.16f, UiScale.Width * 0.6f, 60f), notice, noticeStyle);
         }
     }
 }

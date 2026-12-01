@@ -14,7 +14,7 @@ namespace Clube.Game
 
     /// <summary>
     /// The player's graphics settings (GL209, first pass of P10): field of view, the frame rate limit, render
-    /// distance (GL211) and a frozen time of day (GL227). Kept on the player's machine with
+    /// distance (GL211), a frozen time of day (GL227) and the UI scale (GL936). Kept on the player's machine with
     /// <see cref="PlayerPrefs"/>, so they last between runs of the exe, unlike the <see cref="PlayerSettings"/>
     /// asset, which a build can't save. <see cref="GraphicsSettingsApplier"/> puts them on the game; the frame
     /// rate is set here (<see cref="ApplyFrameRate"/>).
@@ -39,6 +39,7 @@ namespace Clube.Game
         private const string RenderDistanceKey = "graphics.renderDistance";
         private const string FreezeDayKey = "graphics.freezeDay";
         private const string FrozenHourKey = "graphics.frozenHour";
+        private const string UiScaleKey = "graphics.uiScale";
         private const int MenuFrameRate = 60;
 
         private static bool loaded;
@@ -47,6 +48,7 @@ namespace Clube.Game
         private static int renderDistance = DefaultRenderDistance;
         private static bool freezeDay;
         private static float frozenHour = DefaultFrozenHour;
+        private static UiScaleMode uiScaleMode = UiScaleMode.Auto;
 
         /// <summary>Raised when a setting changes.</summary>
         public static event Action Changed;
@@ -163,6 +165,28 @@ namespace Clube.Game
             }
         }
 
+        /// <summary>How big the game's screens and HUD are drawn (GL936, <see cref="UiScale"/>); Auto by default.</summary>
+        public static UiScaleMode UiScaleMode
+        {
+            get
+            {
+                Load();
+                return uiScaleMode;
+            }
+            set
+            {
+                Load();
+                if (value == uiScaleMode)
+                {
+                    return;
+                }
+                uiScaleMode = value;
+                PlayerPrefs.SetInt(UiScaleKey, (int)uiScaleMode);
+                PlayerPrefs.Save();
+                Changed?.Invoke();
+            }
+        }
+
         /// <summary>An hour of the day as a clock time, e.g. "06:30".</summary>
         public static string ClockTime(float hour)
         {
@@ -228,6 +252,8 @@ namespace Clube.Game
             renderDistance = Mathf.Clamp(PlayerPrefs.GetInt(RenderDistanceKey, DefaultRenderDistance), MinRenderDistance, MaxRenderDistance);
             freezeDay = PlayerPrefs.GetInt(FreezeDayKey, 0) != 0;
             frozenHour = Mathf.Clamp(PlayerPrefs.GetFloat(FrozenHourKey, DefaultFrozenHour), 0f, 23.5f);
+            int savedScale = PlayerPrefs.GetInt(UiScaleKey, (int)UiScaleMode.Auto);
+            uiScaleMode = Enum.IsDefined(typeof(UiScaleMode), savedScale) ? (UiScaleMode)savedScale : UiScaleMode.Auto;
         }
     }
 }

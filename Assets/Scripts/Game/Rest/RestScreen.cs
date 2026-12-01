@@ -181,7 +181,7 @@ namespace Clube.Game
             }
             titleStyle ??= new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(18), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             centredStyle ??= new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(14), alignment = TextAnchor.MiddleCenter };
-            var panel = new Rect((Screen.width - Width) * 0.5f, (Screen.height - Height) * 0.5f, Width, Height);
+            var panel = new Rect((UiScale.Width - Width) * 0.5f, (UiScale.Height - Height) * 0.5f, Width, Height);
             InventoryGridGui.Panel(panel);
             float x = panel.x + 20f, y = panel.y + 16f, inner = Width - 40f;
             GUI.Label(new Rect(x, y, inner, 26f), resting ? "Resting" : "Rest", titleStyle);

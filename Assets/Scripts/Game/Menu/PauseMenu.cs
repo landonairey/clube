@@ -278,7 +278,7 @@ namespace Clube.Game
             // Lighter under the graphics popup, so a change to the field of view shows behind it.
             Color previous = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, graphics != null || audioPage != null ? 0.15f : 0.45f);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
             GUI.color = previous;
 
             if (IsAskingToClose)
@@ -352,8 +352,8 @@ namespace Clube.Game
             }
             GUILayout.EndArea();
             // The game's version just under the box (GL429), for playtest reports.
-            float boxBottom = (Screen.height + height) * 0.5f;
-            GUI.Label(new Rect(0f, boxBottom + 6f, Screen.width, 30f), BuildInfo.Version, versionStyle);
+            float boxBottom = (UiScale.Height + height) * 0.5f;
+            GUI.Label(new Rect(0f, boxBottom + 6f, UiScale.Width, 30f), BuildInfo.Version, versionStyle);
         }
 
         // The window's close button was pressed (GL926).
@@ -363,7 +363,7 @@ namespace Clube.Game
             // Sized to the question in the typeface (GL747: Uncial Antiqua is wide), so it never pushes the buttons out.
             var question = new GUIContent(Question);
             float width = Mathf.Max(Width, titleStyle.CalcSize(question).x + 64f);
-            float titleHeight = titleStyle.CalcHeight(question, Mathf.Min(width, Screen.width - 32f) - 40f);
+            float titleHeight = titleStyle.CalcHeight(question, Mathf.Min(width, UiScale.Width - 32f) - 40f);
             float height = titleHeight + ButtonHeight + 64f;
             BeginPopup(width, height);
             GUILayout.Label(question, titleStyle);
@@ -443,9 +443,9 @@ namespace Clube.Game
         // A dark panel in the middle of the screen, with a layout area inside it (end it with GUILayout.EndArea).
         private static void BeginPopup(float width, float height)
         {
-            width = Mathf.Min(width, Screen.width - 32f);
-            height = Mathf.Min(height, Screen.height - 16f);
-            var area = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            width = Mathf.Min(width, UiScale.Width - 32f);
+            height = Mathf.Min(height, UiScale.Height - 16f);
+            var area = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
             InventoryGridGui.Panel(area);
             GUILayout.BeginArea(new Rect(area.x + 20f, area.y + 12f, area.width - 40f, area.height - 24f));
         }

@@ -22,6 +22,10 @@ namespace Clube.Game
     {
         private const float Padding = 12f;
         private const float WorkWidth = 150f;
+        // The Strike / Idle row between the input and output slots (GL935): a button, or the status line over its bar.
+        private const float WorkRowHeight = 56f;
+        // The width of the recipe being made, beside the list inventory (GL935): its title, detail and stacked slots.
+        private const float ListedActiveWidth = 500f;
 
         [Tooltip("Closes the panel (E).")]
         [SerializeField]
@@ -188,7 +192,8 @@ namespace Clube.Game
             // Two halves over your items (GL448): the recipes on the left, the one being made on the right.
             float listWidth = Mathf.Floor(inner * 0.42f);
             float fuelRow = station.BurnsFuel || station.Upgrades != null ? slot + gap * 2f : 0f;
-            float rightHeight = 34f + 34f + slot + 8f + 60f + fuelRow;
+            // Title, detail, then inputs, the work and the output stacked (GL935), the missing line, then fuel.
+            float rightHeight = 34f + 34f + slot + gap + WorkRowHeight + slot + 8f + 60f + fuelRow;
             // The trash slot (GL224) sits in a row under your items.
             float height = Padding * 2f + 32f + rightHeight + 12f + 30f + InventoryGridGui.PlayerHeight(inventory) + InventoryGridGui.RowGap + slot;
             bool listed = inventory.UsesList;
@@ -196,10 +201,13 @@ namespace Clube.Game
             {
                 // The station on the left, your items' list on the right: no grid under the station.
                 height = Padding * 2f + 32f + rightHeight + 12f;
-                height = Mathf.Max(height, Mathf.Min(Screen.height - 280f, 900f));
-                width += ListWidth + Padding;
+                height = Mathf.Max(height, Mathf.Min(UiScale.Height - 280f, 900f));
+                // With nothing under it, the station half is only as wide as its stacked slots and text need (GL935),
+                // so the station and your items' list fit across a 1080p window.
+                inner = listWidth + 16f + ListedActiveWidth;
+                width = inner + Padding * 2f + ListWidth + Padding;
             }
-            var panel = new Rect((Screen.width - width) * 0.5f, Mathf.Max(0f, (Screen.height - height) * 0.5f), width, height);
+            var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(0f, (UiScale.Height - height) * 0.5f), width, height);
             panelRect = panel;
             carriedDrag = null;
             carriedRow = null;
@@ -549,18 +557,20 @@ namespace Clube.Game
             JournalBook.FitLabel(new Rect(x, y, area.width, 32f), detail, detailStyle);
             y += 34f;
 
-            // Input slots, the work in the middle, the output slot. Where the input slots are, for stacks dragged onto
-            // them (GL195).
-            inputSlots = new Rect(x, y, station.Input.SlotCount * (slot + gap), slot);
+            // Three stacked sections (GL935): the input slots on top, the work (Strike / Idle) in the middle, the output
+            // slot(s) at the bottom, so the station is narrow. Where the input slots are, for stacks dragged onto them (GL195).
+            float inputWidth = station.Input.SlotCount * (slot + gap) - gap;
+            inputSlots = new Rect(x, y, inputWidth + gap, slot);
             fuelSlots = Rect.zero;
             upgradeSlot = Rect.zero;
             StationRow(new Vector2(x, y), station.Input, inputDrag, items);
             InventoryGridGui.PullHalf(station.Input, items, true);
             string missing = !CraftingCheats.Free && shown != null && station.Chosen == shown ? DrawMissing(new Vector2(x, y), station, shown) : null;
-            float workX = x + station.Input.SlotCount * (slot + gap) + 8f;
-            float workWidth = Mathf.Max(80f, area.xMax - workX - slot - 8f);
-            DrawWork(new Rect(workX, y, workWidth, slot), station);
-            var outputAt = new Vector2(area.xMax - slot, y);
+            y += slot + gap;
+            float workWidth = Mathf.Min(area.width, Mathf.Max(inputWidth, 2f * slot + gap));
+            DrawWork(new Rect(x, y, workWidth, WorkRowHeight), station);
+            y += WorkRowHeight;
+            var outputAt = new Vector2(x, y);
             StationRow(outputAt, station.Output, outputDrag, items);
             InventoryGridGui.PullHalf(station.Output, items, true);
             // What it's about to make, greyed out in the empty output slot (GL58).

@@ -78,8 +78,8 @@ namespace Clube.Game
             int count = slots.Length;
             float side = GameUi.SlotSize, gap = GameUi.SlotGap;
             float width = count * side + (count - 1) * gap;
-            float x = (Screen.width - width) * 0.5f;
-            float y = Screen.height - side - BottomMargin;
+            float x = (UiScale.Width - width) * 0.5f;
+            float y = UiScale.Height - side - BottomMargin;
             for (int i = 0; i < count; i++)
             {
                 slots[i].Place(x + i * (side + gap), y, side);

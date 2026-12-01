@@ -63,7 +63,7 @@ namespace Clube.Game
             Color before = GUI.color;
             float wave = 0.92f + 0.08f * Mathf.Sin(Time.time * 1.7f);
             GUI.color = new Color(1f, 1f, 1f, shown * wave);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), shade, ScaleMode.StretchToFill, true);
+            GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), shade, ScaleMode.StretchToFill, true);
             GUI.color = before;
         }
 

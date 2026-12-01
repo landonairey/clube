@@ -243,7 +243,7 @@ namespace Clube.Game
             {
                 return;
             }
-            var centre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            var centre = new Vector2(UiScale.Width * 0.5f, UiScale.Height * 0.5f);
             // A bow in hand draws its own reticle instead (GL905).
             if (bow == null)
             {

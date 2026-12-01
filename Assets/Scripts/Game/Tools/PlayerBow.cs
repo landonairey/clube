@@ -196,7 +196,7 @@ namespace Clube.Game
                 return;
             }
             GameUi.Apply();
-            var centre = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            var centre = new Vector2(UiScale.Width * 0.5f, UiScale.Height * 0.5f);
             if (!hotbar.TryGetBowPair(out _, out int slot))
             {
                 string hint = hotbar.BowHint;
@@ -210,7 +210,7 @@ namespace Clube.Game
             float spread = ArcheryShot.SpreadDegrees(HeldSeconds);
             Camera view = Camera.main;
             float halfFov = (view != null ? view.fieldOfView : 60f) * 0.5f * Mathf.Deg2Rad;
-            float radius = Mathf.Tan(spread * Mathf.Deg2Rad) / Mathf.Tan(halfFov) * Screen.height * 0.5f;
+            float radius = Mathf.Tan(spread * Mathf.Deg2Rad) / Mathf.Tan(halfFov) * UiScale.Height * 0.5f;
             Color was = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, 0.9f);
             if (radius < DotSize)

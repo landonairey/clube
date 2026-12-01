@@ -295,7 +295,7 @@ namespace Clube.Game
             float width = 240f;
             float height = tooltipStyle.CalcHeight(content, width);
             Vector2 mouse = Event.current.mousePosition;
-            var rect = new Rect(Mathf.Min(mouse.x + 16f, Screen.width - width), Mathf.Min(mouse.y + 16f, Screen.height - height), width, height);
+            var rect = new Rect(Mathf.Min(mouse.x + 16f, UiScale.Width - width), Mathf.Min(mouse.y + 16f, UiScale.Height - height), width, height);
             Panel(rect);
             GUI.Label(rect, content, tooltipStyle);
         }

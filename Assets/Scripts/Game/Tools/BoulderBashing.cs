@@ -413,7 +413,7 @@ namespace Clube.Game
             }
             // Above the crosshair (GL244): under it are the tool hint and the pickup notices, which wrote over this.
             float cycle = crushingHeld ? crushSeconds : secondsPerVolume;
-            DrawWorkBar(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f - 52f), crushingHeld ? "Crushing" : "Refining", stack, refineProgress / cycle);
+            DrawWorkBar(new Vector2(UiScale.Width * 0.5f, UiScale.Height * 0.5f - 52f), crushingHeld ? "Crushing" : "Refining", stack, refineProgress / cycle);
         }
 
         // The white bar and its line of text over it ("Refining dirt (poor)"), centred on a point: at the crosshair for

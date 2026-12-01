@@ -4,8 +4,9 @@ using UnityEngine.UI;
 namespace Clube.Game
 {
     /// <summary>
-    /// The one canvas the always-on HUD lives on (GL777): a screen-space overlay at one canvas unit to the pixel, so the
-    /// layout numbers of the old IMGUI drawing (pixels from the top-left corner) carry over. Parts are built once and only
+    /// The one canvas the always-on HUD lives on (GL777): a screen-space overlay at one canvas unit to the UI unit (pixels
+    /// times <see cref="UiScale.Factor"/>, GL936), so the layout numbers of the old IMGUI drawing (from the top-left
+    /// corner) carry over; views lay out against <see cref="UiScale.Width"/> and <see cref="UiScale.Height"/>. Parts are built once and only
     /// touched when what they show changes, which is what keeps the HUD off the per-frame IMGUI path. Player screens still
     /// draw with IMGUI, and IMGUI is drawn over a canvas, so they cover the HUD as before.
     /// </summary>
@@ -29,7 +30,7 @@ namespace Clube.Game
                     canvas.sortingOrder = 0;
                     var scaler = go.AddComponent<CanvasScaler>();
                     scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-                    scaler.scaleFactor = 1f;
+                    scaler.scaleFactor = UiScale.Factor;
                     go.AddComponent<SizeWatch>();
                 }
                 return (RectTransform)canvas.transform;
@@ -114,16 +115,23 @@ namespace Clube.Game
             }
         }
 
+        // Lays the HUD out again when the window's size or the UI scale (GL936) changes; the scaler follows the scale.
         private sealed class SizeWatch : MonoBehaviour
         {
             private int width, height;
+            private float factor;
+            private CanvasScaler scaler;
 
             private void Update()
             {
-                if (Screen.width != width || Screen.height != height)
+                float now = UiScale.Factor;
+                if (Screen.width != width || Screen.height != height || now != factor)
                 {
                     width = Screen.width;
                     height = Screen.height;
+                    factor = now;
+                    scaler ??= GetComponent<CanvasScaler>();
+                    scaler.scaleFactor = factor;
                     Resized?.Invoke();
                 }
             }
