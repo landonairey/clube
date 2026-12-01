@@ -1,16 +1,22 @@
+using System.Collections.Generic;
 using Clube.Core;
 using UnityEngine;
 
 namespace Clube.Game
 {
     /// <summary>
-    /// Fireflies at dusk (GL465): a small fixed crowd of glowing specks drifting and blinking a metre or two over the
-    /// grass close to the camera, only while the evening's light is going (a little before the sun is down until well
-    /// after, fading in and out) and never by day or deep night. Cheap: a pool of <see cref="count"/> specks, each
-    /// re-seated on grass in a ring round the camera when it falls out of range, drawn instanced as camera-facing quads.
+    /// Fireflies over silver (GL934, in place of GL465's dusk crowd round the camera). None come until a flute has been
+    /// played on a parcel (<see cref="FireflyLand"/>); that parcel then has them every night, and only over the X,Z of the
+    /// silver ore deposits below it (<see cref="FireflySpots"/>, from the ore field's nodes), so a parcel with no silver has
+    /// none. Each deposit gets a little swarm drifting and blinking a metre or two over the ground above it, fading in as the
+    /// sun sets and out before dawn (<see cref="DuskLight.Night"/>). Only marked parcels near the camera are looked at, and
+    /// their deposits are found once and kept. Drawn instanced as camera-facing quads.
     /// </summary>
     public class Fireflies : MonoBehaviour
     {
+        // Seconds between looks at which marked parcels are near and where their deposits are.
+        private const float RefreshSeconds = 1f;
+
         [Tooltip("An unlit, bright yellow-green material with GPU instancing on.")]
         [SerializeField]
         private Material material;
@@ -21,17 +27,25 @@ namespace Clube.Game
         [SerializeField]
         private DayNightCycle dayNight;
 
-        [Tooltip("The grass material: fireflies keep to ground that shows it. Found in the world's registry as 'Grass' when empty.")]
+        [Tooltip("The ore they gather over. Found in the world's registry as 'Silver' when empty.")]
         [SerializeField]
-        private VoxelMaterial grass;
+        private VoxelMaterial silver;
 
-        [Tooltip("How many fireflies there can be.")]
-        [SerializeField, Range(0, 200)]
-        private int count = 60;
+        [Tooltip("How many fireflies there can be in all.")]
+        [SerializeField, Range(0, 400)]
+        private int count = 120;
 
-        [Tooltip("How near and far from the camera one is seated, in metres.")]
-        [SerializeField]
-        private Vector2 ring = new Vector2(3f, 20f);
+        [Tooltip("How many gather over one deposit.")]
+        [SerializeField, Range(1, 40)]
+        private int perDeposit = 10;
+
+        [Tooltip("How far from a deposit's X,Z one drifts, in metres.")]
+        [SerializeField, Min(0f)]
+        private float spread = 2.5f;
+
+        [Tooltip("Marked parcels whose middle is further than this from the camera are left dark, in metres.")]
+        [SerializeField, Min(1f)]
+        private float viewRange = 90f;
 
         [Tooltip("How high over the ground they drift, in metres.")]
         [SerializeField]
@@ -48,7 +62,6 @@ namespace Clube.Game
             public Vector3 Rate;
             public float Blink;
             public float BlinkRate;
-            public bool Seated;
         }
 
         private static readonly Vector3[] QuadCorners =
@@ -56,25 +69,49 @@ namespace Clube.Game
             new Vector3(-0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(0.5f, -0.5f, 0f),
         };
 
-        private Firefly[] flies;
+        // Each marked parcel's deposits (local X,Z), found once: the ore field is seeded, so they never change.
+        private readonly Dictionary<Vector2Int, List<Vector2>> deposits = new Dictionary<Vector2Int, List<Vector2>>();
+        private readonly List<OreNode> scratch = new List<OreNode>();
+        private readonly List<Vector2> nearSpots = new List<Vector2>();
+        private readonly List<Firefly> flies = new List<Firefly>();
         private readonly InstanceBatches batch = new InstanceBatches();
         private Mesh quad;
         private System.Random random;
+        private FireflyLand land;
         private int drawnFrame = -1;
-        private byte grassId;
-        private bool grassKnown;
+        private float nextRefresh;
+        private int silverId = -1;
 
-        /// <summary>How much the fireflies are out now, 0 by day to 1 at dusk.</summary>
+        /// <summary>How much of night it is now, 0 by day to 1 (how bright the fireflies are).</summary>
         public float Glow { get; private set; }
 
         /// <summary>Fireflies showing now.</summary>
         public int ShownCount { get; private set; }
 
+        /// <summary>Silver deposits under the marked parcels near the camera, as last looked at.</summary>
+        public int DepositCount => nearSpots.Count;
+
+        /// <summary>Where the fireflies are seated (world space), as last looked at.</summary>
+        public IEnumerable<Vector3> Homes
+        {
+            get
+            {
+                foreach (Firefly fly in flies)
+                {
+                    yield return fly.Home;
+                }
+            }
+        }
+
+        /// <summary>Looks again at once (after a parcel is marked or a save restored), instead of within a second.</summary>
+        public void Refresh()
+        {
+            nextRefresh = 0f;
+        }
 
         private void Awake()
         {
             random = new System.Random(System.Environment.TickCount);
-            flies = new Firefly[count];
             quad = new Mesh { name = "Firefly" };
             quad.vertices = QuadCorners;
             quad.triangles = new[] { 0, 1, 2, 0, 2, 3 };
@@ -93,24 +130,15 @@ namespace Clube.Game
         private void Update()
         {
             float sunHeight = dayNight != null ? dayNight.SunDirection.y : 1f;
-            bool evening = dayNight != null && dayNight.Hour >= 12f;
-            Glow = DuskLight.Glow(sunHeight, evening);
+            Glow = dayNight != null ? DuskLight.Night(sunHeight) : 0f;
             if (Glow <= 0.01f || worldView == null || !worldView.IsReady || Camera.main == null)
             {
-                ShownCount = 0;
                 return;
             }
-            Vector3 viewer = Camera.main.transform.position;
-            int reseats = 0;
-            for (int i = 0; i < flies.Length; i++)
+            if (Time.time >= nextRefresh)
             {
-                Firefly fly = flies[i];
-                bool far = (fly.Home - viewer).sqrMagnitude > ring.y * ring.y * 1.2f;
-                if ((!fly.Seated || far) && reseats < 6)
-                {
-                    reseats++;
-                    flies[i] = TrySeat(viewer);
-                }
+                nextRefresh = Time.time + RefreshSeconds;
+                Reseat(Camera.main.transform.position);
             }
         }
 
@@ -129,14 +157,10 @@ namespace Clube.Game
             {
                 Quaternion facing = view.transform.rotation;
                 float time = Time.time;
-                for (int i = 0; i < flies.Length; i++)
+                for (int i = 0; i < flies.Count; i++)
                 {
                     Firefly fly = flies[i];
-                    if (!fly.Seated)
-                    {
-                        continue;
-                    }
-                    // Blinks: on for about a third of each cycle, easing in and out, and the dusk's fade scales all.
+                    // Blinks: on for about a third of each cycle, easing in and out, and the night's fade scales all.
                     float cycle = Mathf.Repeat(time * fly.BlinkRate + fly.Blink, 1f);
                     float on = Mathf.Sin(Mathf.Clamp01(cycle * 3f) * Mathf.PI);
                     float scale = size * on * Glow;
@@ -164,61 +188,111 @@ namespace Clube.Game
             }
         }
 
-        // A firefly over grass at a random spot in the ring round the viewer; unseated when the spot isn't grass.
-        private Firefly TrySeat(Vector3 viewer)
+        // Finds the deposits under the marked parcels near the viewer and seats the swarms over them, keeping swarms that
+        // are still where they were.
+        private void Reseat(Vector3 viewer)
         {
-            var fly = new Firefly();
-            float angle = Range(0f, Mathf.PI * 2f);
-            float distance = Mathf.Lerp(ring.x, ring.y, Mathf.Sqrt((float)random.NextDouble()));
-            float x = viewer.x + Mathf.Cos(angle) * distance;
-            float z = viewer.z + Mathf.Sin(angle) * distance;
-            if (worldView.Generator == null)
+            if (land == null)
             {
-                return fly;
+                land = FindAnyObjectByType<FireflyLand>();
             }
-            float top = worldView.World.Grid.ChunkWorldSize.y * worldView.Config.WorldHeightInChunks;
-            float ground = TerrainSurface.HeightAt(worldView.Generator, x, z, 0f, top);
-            if (!IsGrass(new Vector3(x, ground - 0.15f, z)) || ground < viewer.y - 25f || ground > viewer.y + 25f)
+            var previous = new List<Vector2>(nearSpots);
+            nearSpots.Clear();
+            OreField ores = worldView.Ores;
+            if (land != null && ores != null && SilverId() >= 0)
             {
-                return fly;
+                Vector3 local = worldView.transform.InverseTransformPoint(viewer);
+                var at = new Vector2(local.x, local.z);
+                foreach (Vector2Int parcel in land.Marked.All)
+                {
+                    Rect area = land.AreaOf(parcel);
+                    if (Vector2.Distance(area.center, at) > viewRange + area.width * 0.71f)
+                    {
+                        continue;
+                    }
+                    nearSpots.AddRange(DepositsOf(parcel, area, ores));
+                }
             }
-            fly.Home = new Vector3(x, ground + Range(height.x, height.y), z);
-            fly.Phase = new Vector3(Range(0f, 6.3f), Range(0f, 6.3f), Range(0f, 6.3f));
-            fly.Rate = new Vector3(Range(0.3f, 0.8f), Range(0.5f, 1.1f), Range(0.3f, 0.8f));
-            fly.Blink = Range(0f, 1f);
-            fly.BlinkRate = Range(0.25f, 0.5f);
-            fly.Seated = true;
-            return fly;
+            if (SameSpots(previous, nearSpots))
+            {
+                return;
+            }
+            flies.Clear();
+            for (int s = 0; s < nearSpots.Count && flies.Count < count; s++)
+            {
+                for (int i = 0; i < perDeposit && flies.Count < count; i++)
+                {
+                    flies.Add(Seat(nearSpots[s]));
+                }
+            }
         }
 
-        private bool IsGrass(Vector3 point)
+        private List<Vector2> DepositsOf(Vector2Int parcel, Rect area, OreField ores)
         {
-            if (!grassKnown)
+            if (!deposits.TryGetValue(parcel, out List<Vector2> spots))
             {
-                grassKnown = true;
+                spots = new List<Vector2>();
+                float top = worldView.World.Grid.ChunkWorldSize.y * worldView.Config.WorldHeightInChunks;
+                FireflySpots.Collect(ores, (byte)silverId, area, 0f, top, scratch, spots);
+                deposits[parcel] = spots;
+            }
+            return spots;
+        }
+
+        // A firefly drifting over the ground near a deposit's X,Z (local), seated in world space.
+        private Firefly Seat(Vector2 spot)
+        {
+            float angle = Range(0f, Mathf.PI * 2f);
+            float distance = spread * Mathf.Sqrt((float)random.NextDouble());
+            float x = spot.x + Mathf.Cos(angle) * distance;
+            float z = spot.y + Mathf.Sin(angle) * distance;
+            float ground = 0f;
+            if (worldView.Generator != null)
+            {
+                float top = worldView.World.Grid.ChunkWorldSize.y * worldView.Config.WorldHeightInChunks;
+                ground = TerrainSurface.HeightAt(worldView.Generator, x, z, 0f, top);
+            }
+            return new Firefly
+            {
+                Home = worldView.transform.TransformPoint(new Vector3(x, ground + Range(height.x, height.y), z)),
+                Phase = new Vector3(Range(0f, 6.3f), Range(0f, 6.3f), Range(0f, 6.3f)),
+                Rate = new Vector3(Range(0.3f, 0.8f), Range(0.5f, 1.1f), Range(0.3f, 0.8f)),
+                Blink = Range(0f, 1f),
+                BlinkRate = Range(0.25f, 0.5f),
+            };
+        }
+
+        private int SilverId()
+        {
+            if (silverId < 0)
+            {
                 MaterialRegistry registry = worldView.Config.Materials;
-                if (grass == null && registry != null)
+                if (silver == null && registry != null)
                 {
-                    grass = registry.Find("Grass");
+                    silver = registry.Find("Silver");
                 }
-                if (grass != null && registry != null)
+                if (silver != null)
                 {
-                    for (int id = 0; id < MaterialRegistry.MaxMaterials; id++)
-                    {
-                        if (registry.Get((byte)id) == grass)
-                        {
-                            grassId = (byte)id;
-                        }
-                    }
+                    silverId = silver.Id;
                 }
             }
-            if (grass == null)
+            return silverId;
+        }
+
+        private static bool SameSpots(List<Vector2> a, List<Vector2> b)
+        {
+            if (a.Count != b.Count)
             {
                 return false;
             }
-            Vector3Int sample = worldView.World.Grid.WorldToNearestSample(point);
-            byte? found = worldView.World.GetMaterial(sample);
-            return found.HasValue && found.Value == grassId;
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (a[i] != b[i])
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private float Range(float min, float max)

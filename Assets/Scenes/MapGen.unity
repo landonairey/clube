@@ -6146,9 +6146,11 @@ MonoBehaviour:
   material: {fileID: 2100000, guid: 43f8b17a1675f6241ad706816e36ffec, type: 2}
   worldView: {fileID: 1350119460}
   dayNight: {fileID: 1350119474}
-  grass: {fileID: 0}
+  silver: {fileID: 0}
   count: 60
-  ring: {x: 3, y: 20}
+  perDeposit: 10
+  spread: 2.5
+  viewRange: 90
   height: {x: 0.5, y: 2.2}
   size: 0.12
 --- !u!114 &1350119486
@@ -7827,6 +7829,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a8af804d2e7654c4aadaaf62cb876316, type: 2}
   - {fileID: 11400000, guid: 0366684aa5d65d9468a80ba4cdd56e10, type: 2}
   - {fileID: 11400000, guid: 16591a45f3ad36e4788eb63d072fbf3f, type: 2}
+  - {fileID: 11400000, guid: 8351d3af3a1948f4fb1b192e9a266025, type: 2}
+  - {fileID: 11400000, guid: 5d8c611339375ae438496ab49f8d36ad, type: 2}
+  - {fileID: 11400000, guid: 7319b2d4cb9202c48b6c9361297cec7e, type: 2}
+  - {fileID: 11400000, guid: 18dc139ccfacf644db7a8add852d23d2, type: 2}
   kinds:
   - Material: {fileID: 11400000, guid: a7a179311785ad14bab47c68162a300f, type: 2}
     Name: Flat Rock
@@ -8126,6 +8132,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 16591a45f3ad36e4788eb63d072fbf3f, type: 2}
   - {fileID: 11400000, guid: 55230ca38af97564d8878956f552c958, type: 2}
   - {fileID: 11400000, guid: 04b3c5a16d6a00546a75e71624e8dc62, type: 2}
+  - {fileID: 11400000, guid: 8351d3af3a1948f4fb1b192e9a266025, type: 2}
+  - {fileID: 11400000, guid: 5d8c611339375ae438496ab49f8d36ad, type: 2}
+  - {fileID: 11400000, guid: 7319b2d4cb9202c48b6c9361297cec7e, type: 2}
+  - {fileID: 11400000, guid: 18dc139ccfacf644db7a8add852d23d2, type: 2}
 --- !u!114 &1697135589
 MonoBehaviour:
   m_ObjectHideFlags: 0

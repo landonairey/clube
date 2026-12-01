@@ -401,6 +401,14 @@ namespace Clube.Game
             {
                 gameObject.AddComponent<PlayerBow>(); // draws and looses a held bow (GL905)
             }
+            if (!TryGetComponent(out FireflyLand _))
+            {
+                gameObject.AddComponent<FireflyLand>(); // the parcels a flute brought fireflies to, saved (GL934)
+            }
+            if (TryGetComponent(out PlayerToolUser _) && !TryGetComponent(out PlayerFlute _))
+            {
+                gameObject.AddComponent<PlayerFlute>(); // plays a held flute (GL933)
+            }
         }
 
         private void OnEnable()
