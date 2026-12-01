@@ -102,11 +102,13 @@ namespace Clube.Game
         private void OnEnable()
         {
             skills.Skills.LevelReached += OnLevelReached;
+            skills.Skills.Changed += ShowReached;
         }
 
         private void OnDisable()
         {
             skills.Skills.LevelReached -= OnLevelReached;
+            skills.Skills.Changed -= ShowReached;
         }
 
         private void Update()
@@ -115,10 +117,17 @@ namespace Clube.Game
             if (registry == null && worldView != null && worldView.IsReady)
             {
                 registry = worldView.Config.Materials;
-                foreach (HiddenOres group in groups)
-                {
-                    SetHidden(group, !Reached(group));
-                }
+                ShowReached();
+            }
+        }
+
+        // Every group shown or hidden by the skill's level now (GL946, GL947): after any change, up or down, so the cheats'
+        // sliders and Reset all skills show and hide ore as levelling does. A group already right is left alone.
+        private void ShowReached()
+        {
+            foreach (HiddenOres group in groups)
+            {
+                SetHidden(group, !Reached(group));
             }
         }
 

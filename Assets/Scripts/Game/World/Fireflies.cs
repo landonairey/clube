@@ -74,6 +74,10 @@ namespace Clube.Game
         private readonly List<OreNode> scratch = new List<OreNode>();
         private readonly List<Vector2> nearSpots = new List<Vector2>();
         private readonly List<Firefly> flies = new List<Firefly>();
+
+        // The swarm over each seated deposit (local X,Z), kept while the deposit stays among the nearest (GL945).
+        private readonly Dictionary<Vector2, List<Firefly>> swarms = new Dictionary<Vector2, List<Firefly>>();
+        private readonly HashSet<Vector2> seatedNow = new HashSet<Vector2>();
         private readonly InstanceBatches batch = new InstanceBatches();
         private Mesh quad;
         private System.Random random;
@@ -196,13 +200,12 @@ namespace Clube.Game
             {
                 land = FindAnyObjectByType<FireflyLand>();
             }
-            var previous = new List<Vector2>(nearSpots);
             nearSpots.Clear();
             OreField ores = worldView.Ores;
+            Vector3 local = worldView.transform.InverseTransformPoint(viewer);
+            var at = new Vector2(local.x, local.z);
             if (land != null && ores != null && SilverId() >= 0)
             {
-                Vector3 local = worldView.transform.InverseTransformPoint(viewer);
-                var at = new Vector2(local.x, local.z);
                 foreach (Vector2Int parcel in land.Marked.All)
                 {
                     Rect area = land.AreaOf(parcel);
@@ -213,16 +216,43 @@ namespace Clube.Game
                     nearSpots.AddRange(DepositsOf(parcel, area, ores));
                 }
             }
-            if (SameSpots(previous, nearSpots))
+            // The nearest deposits get the swarms first (GL945): with every swarm going to the parcel marked first, a second
+            // marked parcel (often one the player doesn't own) had none once the first filled the count.
+            nearSpots.Sort((a, b) => (a - at).sqrMagnitude.CompareTo((b - at).sqrMagnitude));
+            int seatable = Mathf.Min(nearSpots.Count, Mathf.CeilToInt(count / (float)Mathf.Max(1, perDeposit)));
+            seatedNow.Clear();
+            for (int s = 0; s < seatable; s++)
+            {
+                seatedNow.Add(nearSpots[s]);
+            }
+            if (seatedNow.SetEquals(swarms.Keys))
             {
                 return;
             }
-            flies.Clear();
-            for (int s = 0; s < nearSpots.Count && flies.Count < count; s++)
+            // A swarm whose deposit is still among the nearest keeps its flies; the others are seated anew.
+            foreach (Vector2 gone in new List<Vector2>(swarms.Keys))
             {
-                for (int i = 0; i < perDeposit && flies.Count < count; i++)
+                if (!seatedNow.Contains(gone))
                 {
-                    flies.Add(Seat(nearSpots[s]));
+                    swarms.Remove(gone);
+                }
+            }
+            flies.Clear();
+            for (int s = 0; s < seatable && flies.Count < count; s++)
+            {
+                Vector2 spot = nearSpots[s];
+                if (!swarms.TryGetValue(spot, out List<Firefly> swarm))
+                {
+                    swarm = new List<Firefly>();
+                    for (int i = 0; i < perDeposit; i++)
+                    {
+                        swarm.Add(Seat(spot));
+                    }
+                    swarms[spot] = swarm;
+                }
+                for (int i = 0; i < swarm.Count && flies.Count < count; i++)
+                {
+                    flies.Add(swarm[i]);
                 }
             }
         }
@@ -277,22 +307,6 @@ namespace Clube.Game
                 }
             }
             return silverId;
-        }
-
-        private static bool SameSpots(List<Vector2> a, List<Vector2> b)
-        {
-            if (a.Count != b.Count)
-            {
-                return false;
-            }
-            for (int i = 0; i < a.Count; i++)
-            {
-                if (a[i] != b[i])
-                {
-                    return false;
-                }
-            }
-            return true;
         }
 
         private float Range(float min, float max)

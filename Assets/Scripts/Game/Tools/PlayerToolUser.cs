@@ -135,8 +135,7 @@ namespace Clube.Game
             : hand;
 
         /// <summary>
-        /// True when a real tool is in hand (a pick, axe, shovel, chisel...), not the bare hand or a non-tool item: then a
-        /// right click on an unclaimed stump or boulder leaves it alone (backlog 2026-11-24b item 1).
+        /// True when a real tool is in hand (a pick, axe, shovel, chisel...), not the bare hand or a non-tool item.
         /// </summary>
         public bool HoldsTool => Current != null && Current != hand;
 

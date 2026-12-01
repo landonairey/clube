@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Clube.Debug
 {
     /// <summary>
-    /// WorldLab's ore view (O7, O8): marks every ore node near the loaded chunks (a cross at
+    /// WorldLab's ore view (O7, O8): marks every ore node within 3 parcels of the viewer (GL948; a cross at
     /// the centroid, and rings at 1σ, 2σ and 3σ in each axis plane, in the ore's debug colour),
     /// and an X-ray mode that hides the terrain and shows each solid ore sample as a small
     /// cube. Also counts solid samples per material in every loaded chunk for the panel's ore
@@ -19,14 +19,14 @@ namespace Clube.Debug
     [RequireComponent(typeof(WorldView))]
     public class OreDebugView : MonoBehaviour
     {
-        private const int RingSegments = 32;
-        private const float CrossSize = 0.5f;
-
         // Frames the counts keep updating after the panel last read them.
         private const int ScanWhileReadFrames = 30;
 
         // Milliseconds a frame may spend counting chunks (GL74): a whole world at once stalled 0.6 s.
         private const double ScanBudgetMilliseconds = 2.0;
+
+        // A parcel's width where the scene has no land grid: PlayerParcels' default 8 chunks of 4 m.
+        private const float FallbackParcelSize = 32f;
 
         [Tooltip("Mark each ore node: a cross at its centroid.")]
         [SerializeField]
@@ -52,7 +52,6 @@ namespace Clube.Debug
         private readonly HashSet<Vector3Int> dirty = new HashSet<Vector3Int>();
         private readonly List<Vector3Int> scanned = new List<Vector3Int>();
         private readonly System.Diagnostics.Stopwatch scanClock = new System.Diagnostics.Stopwatch();
-        private readonly List<OreNode> nodes = new List<OreNode>();
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Color32> colors = new List<Color32>();
         private readonly List<int> indices = new List<int>();
@@ -60,11 +59,13 @@ namespace Clube.Debug
         private readonly bool[] wanted = new bool[MaterialRegistry.MaxMaterials];
 
         private WorldView worldView;
-        private LabMeshObject nodeLines;
+        private OreNodeRings rings;
         private LabMeshObject oreCubes;
         private bool nodesChanged = true;
         private bool cubesChanged = true;
         private bool terrainHidden;
+        private Clube.Game.PlayerParcels parcels;
+        private bool parcelsLookedUp;
 
         // The last frame something read the counts; scanning stops a while after nobody does.
         private int countsReadFrame = -ScanWhileReadFrames;
@@ -97,8 +98,8 @@ namespace Clube.Debug
             set => Set(ref xRay, value);
         }
 
-        /// <summary>The ore nodes reaching the loaded area, as last drawn.</summary>
-        public int NodeCount => nodes.Count;
+        /// <summary>The ore nodes within 3 parcels of the viewer (GL948), as last drawn.</summary>
+        public int NodeCount => rings != null ? rings.NodeCount : 0;
 
         /// <summary>Loaded chunks still waiting to be counted; the counts are partial until this is 0.</summary>
         public int ChunksToCount => dirty.Count;
@@ -137,10 +138,7 @@ namespace Clube.Debug
             scans.Clear();
             dirty.Clear();
             SetTerrainHidden(false);
-            if (nodeLines != null)
-            {
-                nodeLines.Visible = false;
-            }
+            rings?.Clear();
             if (oreCubes != null)
             {
                 oreCubes.Visible = false;
@@ -149,7 +147,7 @@ namespace Clube.Debug
 
         private void OnDestroy()
         {
-            nodeLines?.Dispose();
+            rings?.Dispose();
             oreCubes?.Dispose();
         }
 
@@ -175,11 +173,19 @@ namespace Clube.Debug
                 // The X-ray cubes are rebuilt once the pass is through, not every frame of it.
                 cubesChanged |= dirty.Count == 0;
             }
-            // Collecting nodes walks the cells under the whole loaded area: only while they show or are counted.
-            if (nodesChanged && (showNodes || scanning))
+            // Node marks, only while they show or are counted, and only near the viewer (GL948).
+            if (nodesChanged)
             {
                 nodesChanged = false;
-                RebuildNodes();
+                rings?.Clear();
+            }
+            if ((showNodes || scanning) && worldView.World.LoadedCount > 0)
+            {
+                UpdateNodes();
+            }
+            else if (!showNodes && !scanning)
+            {
+                rings?.Clear();
             }
             if (cubesChanged)
             {
@@ -193,7 +199,6 @@ namespace Clube.Debug
         private void OnChunkLoaded(Vector3Int coord)
         {
             dirty.Add(coord);
-            nodesChanged = true;
         }
 
         // A rebuilt mesh means the chunk may have been edited: count it again.
@@ -210,7 +215,6 @@ namespace Clube.Debug
                 scans.Remove(coord);
             }
             dirty.Remove(coord);
-            nodesChanged = true;
             cubesChanged = true;
         }
 
@@ -277,58 +281,21 @@ namespace Clube.Debug
             }
         }
 
-        // Crosses at the centroids and rings at 1σ, 2σ, 3σ, as one line mesh.
-        private void RebuildNodes()
+        // The node marks round the viewer (GL948): only the 7 x 7 parcels near the camera, built a few parcels a frame.
+        private void UpdateNodes()
         {
-            OreField ores = worldView.Ores;
-            nodes.Clear();
-            if (ores != null && worldView.World.LoadedCount > 0)
+            Camera viewer = Camera.main;
+            if (viewer == null)
             {
-                ores.CollectNodes(LoadedBounds(), nodes);
-            }
-
-            if (!showNodes || nodes.Count == 0)
-            {
-                if (nodeLines != null)
-                {
-                    nodeLines.Visible = false;
-                }
                 return;
             }
-
-            nodeLines ??= new LabMeshObject(transform, "Ore Nodes", vertexColorMaterial);
-            vertices.Clear();
-            colors.Clear();
-            indices.Clear();
-            MaterialRegistry registry = worldView.Config.Materials;
-            foreach (OreNode node in nodes)
-            {
-                Color32 color = ColorOf(registry, node.Material);
-                for (int axis = 0; axis < 3; axis++)
-                {
-                    Vector3 direction = Vector3.zero;
-                    direction[axis] = CrossSize;
-                    AddLine(node.Centre - direction, node.Centre + direction, color);
-                }
-                if (showSpread)
-                {
-                    for (int sigmas = 1; sigmas <= 3; sigmas++)
-                    {
-                        Color32 ringColor = color;
-                        ringColor.a = (byte)(255 / sigmas);
-                        AddRings(node.Centre, node.Spread * sigmas, ringColor);
-                    }
-                }
-            }
-
-            Mesh mesh = nodeLines.Mesh;
-            mesh.Clear();
-            mesh.indexFormat = vertices.Count > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            mesh.SetVertices(vertices);
-            mesh.SetColors(colors);
-            mesh.SetIndices(indices, MeshTopology.Lines, 0);
-            mesh.RecalculateBounds();
-            nodeLines.Visible = true;
+            rings ??= new OreNodeRings(transform, vertexColorMaterial);
+            Vector3 local = worldView.transform.InverseTransformPoint(viewer.transform.position);
+            // The world's whole height: nodes are seeded, not loaded, so this never changes while playing.
+            var heights = new Bounds();
+            heights.SetMinMax(Vector3.zero, new Vector3(0f, worldView.World.Grid.ChunkWorldSize.y * worldView.Config.WorldHeightInChunks, 0f));
+            rings.Update(worldView.Ores, worldView.Config.Materials, new Vector2(local.x, local.z), ParcelSize(), heights,
+                showNodes, showSpread);
         }
 
         // A cube at every solid ore sample, as one triangle mesh.
@@ -370,58 +337,15 @@ namespace Clube.Debug
             oreCubes.Visible = true;
         }
 
-        private Bounds LoadedBounds()
+        // The player's land grid width, or PlayerParcels' default (8 chunks of 4 m) where the scene has none.
+        private float ParcelSize()
         {
-            var bounds = new Bounds();
-            bool first = true;
-            Vector3 size = worldView.World.Grid.ChunkWorldSize;
-            foreach (Vector3Int coord in worldView.World.Chunks.Keys)
+            if (parcels == null && !parcelsLookedUp)
             {
-                var chunkBounds = new Bounds(worldView.World.Grid.ChunkOrigin(coord) + size * 0.5f, size);
-                if (first)
-                {
-                    bounds = chunkBounds;
-                    first = false;
-                }
-                else
-                {
-                    bounds.Encapsulate(chunkBounds);
-                }
+                parcelsLookedUp = true;
+                parcels = FindAnyObjectByType<Clube.Game.PlayerParcels>();
             }
-            return bounds;
-        }
-
-        private void AddLine(Vector3 from, Vector3 to, Color32 color)
-        {
-            indices.Add(vertices.Count);
-            vertices.Add(from);
-            colors.Add(color);
-            indices.Add(vertices.Count);
-            vertices.Add(to);
-            colors.Add(color);
-        }
-
-        // An ellipse in each axis plane, with the node's σ per axis as radii.
-        private void AddRings(Vector3 centre, Vector3 radii, Color32 color)
-        {
-            for (int plane = 0; plane < 3; plane++)
-            {
-                int a = plane;
-                int b = (plane + 1) % 3;
-                Vector3 previous = Vector3.zero;
-                for (int i = 0; i <= RingSegments; i++)
-                {
-                    float angle = i * Mathf.PI * 2f / RingSegments;
-                    Vector3 point = centre;
-                    point[a] += Mathf.Cos(angle) * radii[a];
-                    point[b] += Mathf.Sin(angle) * radii[b];
-                    if (i > 0)
-                    {
-                        AddLine(previous, point, color);
-                    }
-                    previous = point;
-                }
-            }
+            return parcels != null && parcels.Parcels != null ? parcels.Parcels.Size : FallbackParcelSize;
         }
 
         private void AddCube(Vector3 centre, float half, Color32 color)
@@ -449,7 +373,7 @@ namespace Clube.Debug
             2, 6, 7, 2, 7, 3, // +y
         };
 
-        private static Color32 ColorOf(MaterialRegistry registry, byte id)
+        internal static Color32 ColorOf(MaterialRegistry registry, byte id)
         {
             VoxelMaterial material = registry != null ? registry.Get(id) : null;
             return material != null ? material.DebugColor : Color.magenta;
