@@ -95,9 +95,9 @@ namespace Clube.Core.Tests
             foreach (string guid in AssetDatabase.FindAssets("t:Recipe", new[] { Config + "Recipes" }))
             {
                 var recipe = AssetDatabase.LoadAssetAtPath<Recipe>(AssetDatabase.GUIDToAssetPath(guid));
-                if (recipe.Output.Item is BowDefinition || recipe.Output.Item is ArrowDefinition)
+                if (recipe.Output.Item is BowDefinition || recipe.Output.Item is ArrowDefinition || recipe.Output.Item is FluteDefinition)
                 {
-                    continue; // GL904: a bow and an arrow's shaft are one species (ArcheryTests)
+                    continue; // GL904, GL932: a bow, an arrow's shaft and a flute are one species (ArcheryTests, FluteFireflyTests)
                 }
                 foreach (ItemAmount input in recipe.Inputs)
                 {
