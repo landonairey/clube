@@ -82,6 +82,52 @@ namespace Clube.Game
             return Clicked(GUILayout.Button(content, style, fit.ToArray()), text);
         }
 
+        private static GUIStyle wrappedLabel;
+        private static GUIStyle wrappedSource;
+
+        /// <summary>
+        /// A label that wraps to as many lines as its text needs at this width, never cut off (GL937); returns its height,
+        /// so what goes under it can start below.
+        /// </summary>
+        public static float WrappedLabel(float x, float y, float width, string text, float minHeight = 30f)
+        {
+            float height = WrappedHeight(width, text, minHeight);
+            GUI.Label(new Rect(x, y, width, height), text, wrappedLabel);
+            return height;
+        }
+
+        /// <summary>The height <see cref="WrappedLabel"/> takes for this text at this width, to lay out before drawing.</summary>
+        public static float WrappedHeight(float width, string text, float minHeight = 30f)
+        {
+            if (wrappedSource != GUI.skin.label)
+            {
+                wrappedSource = GUI.skin.label;
+                wrappedLabel = new GUIStyle(GUI.skin.label) { wordWrap = true };
+            }
+            return Mathf.Max(minHeight, wrappedLabel.CalcHeight(new GUIContent(text), width));
+        }
+
+        private static GUIStyle fittedButton;
+        private static GUIStyle fittedButtonSource;
+        private static readonly string[] OneLabel = new string[1];
+
+        /// <summary>
+        /// A <see cref="Button(Rect, string)"/> whose text shrinks until it fits the button's width (GL937), for narrow cells
+        /// such as a dropdown's options, so a long word isn't cut off.
+        /// </summary>
+        public static bool FittedButton(Rect rect, string text)
+        {
+            GUIStyle style = GUI.skin.button;
+            if (fittedButtonSource != style)
+            {
+                fittedButtonSource = style;
+                fittedButton = new GUIStyle(style);
+            }
+            OneLabel[0] = text;
+            Shrink(fittedButton, style, OneLabel, rect.width);
+            return Button(rect, text, fittedButton);
+        }
+
         // Breathing room added to a button's measured text, on top of the style's own padding.
         private const float ButtonMargin = 8f;
 
@@ -113,14 +159,19 @@ namespace Clube.Game
                 fittedSource = style;
                 fittedToolbar = new GUIStyle(style);
             }
-            float room = cellWidth - style.margin.horizontal;
-            int size = style.fontSize > 0 ? style.fontSize : Font(DefaultFontSize);
-            fittedToolbar.fontSize = size;
-            while (size > MinToolbarFont && WidestLabel(fittedToolbar, labels) > room)
-            {
-                fittedToolbar.fontSize = --size;
-            }
+            Shrink(fittedToolbar, style, labels, cellWidth - style.margin.horizontal);
             return fittedToolbar;
+        }
+
+        // Sets the copy's text to the style's size, then smaller (down to MinToolbarFont) until every label fits the room.
+        private static void Shrink(GUIStyle copy, GUIStyle style, string[] labels, float room)
+        {
+            int size = style.fontSize > 0 ? style.fontSize : Font(DefaultFontSize);
+            copy.fontSize = size;
+            while (size > MinToolbarFont && WidestLabel(copy, labels) > room)
+            {
+                copy.fontSize = --size;
+            }
         }
 
         private static float WidestLabel(GUIStyle style, string[] labels)

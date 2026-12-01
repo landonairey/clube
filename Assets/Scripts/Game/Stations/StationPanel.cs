@@ -26,6 +26,10 @@ namespace Clube.Game
         private const float WorkRowHeight = 56f;
         // The width of the recipe being made, beside the list inventory (GL935): its title, detail and stacked slots.
         private const float ListedActiveWidth = 500f;
+        // Room kept above and below the panel (GL937).
+        private const float ScreenMargin = 20f;
+        // Between the input slots and an output slot beside them (GL937).
+        private const float BesideGap = 24f;
 
         [Tooltip("Closes the panel (E).")]
         [SerializeField]
@@ -46,7 +50,10 @@ namespace Clube.Game
         private GUIStyle missingStyle;
         private GUIStyle xStyle;
         private GUIStyle countStyle;
+        private GUIStyle fittedNoteStyle;
         private Vector2 listScroll;
+        // Whether the output slot sits beside the inputs this frame instead of under the work row (GL937).
+        private bool outputBeside;
 
         // The family dropdown that is open (GL920): its listed recipe and axis; -1 for none.
         private Recipe openFamily;
@@ -206,6 +213,15 @@ namespace Clube.Game
                 // so the station and your items' list fit across a 1080p window.
                 inner = listWidth + 16f + ListedActiveWidth;
                 width = inner + Padding * 2f + ListWidth + Padding;
+            }
+            // GL937: where the stacked station would push the panel past the window (a furnace over the grid at 1080p), the
+            // output slot moves up beside the inputs, when the station half is wide enough for both.
+            float besideWidth = SlotsWidth(station.Input.SlotCount) + BesideGap + SlotsWidth(station.Output.SlotCount);
+            outputBeside = height > UiScale.Height - 2f * ScreenMargin && besideWidth <= inner - listWidth - 16f;
+            if (outputBeside)
+            {
+                rightHeight -= slot;
+                height -= slot;
             }
             var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(0f, (UiScale.Height - height) * 0.5f), width, height);
             panelRect = panel;
@@ -462,8 +478,13 @@ namespace Clube.Game
             var members = FamilyMembers(station, listed);
             Recipe current = station.Chosen;
             const float indent = 18f;
-            const float labelWidth = 96f;
             var axes = listed.Family.Axes;
+            // GL937: the axis names' column as wide as the longest ("Material:"), so none is cut.
+            float labelWidth = 96f;
+            foreach (string axisName in axes)
+            {
+                labelWidth = Mathf.Max(labelWidth, GUI.skin.label.CalcSize(new GUIContent(axisName + ":")).x + 6f);
+            }
             for (int axis = 0; axis < axes.Count; axis++)
             {
                 y += rowHeight;
@@ -499,7 +520,8 @@ namespace Clube.Game
                     }
                     GUI.enabled = !locked;
                     string label = (pick == current ? "● " : "") + options[i];
-                    if (GameUi.Button(cell, label) && pick != null)
+                    // The text shrinks to the narrow cell rather than being cut ("● Copper", GL937).
+                    if (GameUi.FittedButton(cell, label) && pick != null)
                     {
                         Choose(station, pick, items);
                         openAxis = -1;
@@ -570,7 +592,8 @@ namespace Clube.Game
             float workWidth = Mathf.Min(area.width, Mathf.Max(inputWidth, 2f * slot + gap));
             DrawWork(new Rect(x, y, workWidth, WorkRowHeight), station);
             y += WorkRowHeight;
-            var outputAt = new Vector2(x, y);
+            // Under the work, or beside the inputs when the window is short (GL937).
+            var outputAt = outputBeside ? new Vector2(x + inputWidth + BesideGap, inputSlots.y) : new Vector2(x, y);
             StationRow(outputAt, station.Output, outputDrag, items);
             InventoryGridGui.PullHalf(station.Output, items, true);
             // What it's about to make, greyed out in the empty output slot (GL58).
@@ -579,7 +602,7 @@ namespace Clube.Game
             {
                 ItemSlotGui.Ghost(new Rect(outputAt.x, outputAt.y, slot, slot), upcoming.Output.Item, upcoming.Output.Count, station.ResultPreview(upcoming).IconTint);
             }
-            y += slot + 8f;
+            y += (outputBeside ? 0f : slot) + 8f;
             // Why it can't start: ingredients missing (GL449), or a different result in the output slot (GL61).
             string blocked = missing ?? Blocked(station);
             if (blocked != null)
@@ -592,23 +615,37 @@ namespace Clube.Game
             y += 60f;
             if (station.BurnsFuel)
             {
-                GUI.Label(new Rect(x, y + 18f, 40f, 28f), "Fuel");
-                fuelSlots = new Rect(x + 44f, y, slot, slot);
-                StationRow(new Vector2(x + 44f, y), station.Fuel, fuelDrag, items);
+                // GL937: the label as wide as its word in the typeface, so "Fuel" isn't cut to "Fue".
+                float labelWidth = GUI.skin.label.CalcSize(new GUIContent("Fuel")).x + 4f;
+                GUI.Label(new Rect(x, y + 18f, labelWidth, 28f), "Fuel");
+                float fuelX = x + labelWidth + 4f;
+                fuelSlots = new Rect(fuelX, y, slot, slot);
+                StationRow(new Vector2(fuelX, y), station.Fuel, fuelDrag, items);
                 InventoryGridGui.PullHalf(station.Fuel, items, true);
-                float burnX = x + 44f + slot + 12f;
+                float burnX = fuelX + slot + 12f;
                 DrawBurn(new Rect(burnX, y, Mathf.Min(WorkWidth, area.xMax - burnX), slot), station);
             }
             else if (station.Upgrades != null)
             {
                 // What's fitted to the station (GL703): a hammer on the flat rock cuts the strikes.
-                GUI.Label(new Rect(x, y + 18f, 60f, 28f), "Fitted");
-                upgradeSlot = new Rect(x + 64f, y, slot, slot);
-                StationRow(new Vector2(x + 64f, y), station.Upgrades, upgradeDrag, items);
+                float labelWidth = GUI.skin.label.CalcSize(new GUIContent("Fitted")).x + 4f;
+                GUI.Label(new Rect(x, y + 18f, labelWidth, 28f), "Fitted");
+                float fittedX = x + labelWidth + 4f;
+                upgradeSlot = new Rect(fittedX, y, slot, slot);
+                StationRow(new Vector2(fittedX, y), station.Upgrades, upgradeDrag, items);
                 ItemStack upgrade = station.Upgrades[0];
                 string note = upgrade.IsEmpty ? "A hammer fitted here cuts the strikes" : $"{upgrade.Item.DisplayName}: {upgrade.Item.Upgrade.StrikePower:0.#}x strikes";
-                GUI.Label(new Rect(x + 64f + slot + 12f, y + 18f, Mathf.Max(60f, area.xMax - x - slot - 76f), 28f), note);
+                float noteX = fittedX + slot + 12f;
+                var noteRect = new Rect(noteX, y, Mathf.Max(60f, area.xMax - noteX), slot);
+                fittedNoteStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.MiddleLeft };
+                GUI.Label(noteRect, note, fittedNoteStyle);
             }
+        }
+
+        // The width of a row of this many station slots.
+        private static float SlotsWidth(int count)
+        {
+            return count * (InventoryGridGui.SlotSize + InventoryGridGui.Gap) - InventoryGridGui.Gap;
         }
 
         // The height of an input slot's have / need strip: over the slot's own count (24 px bold, bottom right).

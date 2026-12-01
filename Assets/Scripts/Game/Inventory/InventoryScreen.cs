@@ -190,15 +190,17 @@ namespace Clube.Game
 
             Inventory items = inventory.Inventory;
             float width = InventoryGridGui.RowWidth + Padding * 2f;
-            float height = Padding * 2f + 32f + InventoryGridGui.PlayerHeight(inventory) + InventoryGridGui.RowGap + InventoryGridGui.SlotSize;
-            var panel = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
-            InventoryGridGui.Panel(panel);
             string title = inventory.UsesToolSlot
                 ? "Inventory (E to close): tool slot, then items; click a tool to equip it, drag to place"
                 : "Inventory (E to close): click to send to the hotbar or back, drag to place (Shift half, Ctrl one), right-click to split";
-            GUI.Label(new Rect(panel.x + Padding, panel.y + Padding, width - Padding * 2f, 28f), title);
+            // GL937: the title wraps, and the grid starts under however many lines it takes.
+            float header = GameUi.WrappedHeight(width - Padding * 2f, title, 28f) + 4f;
+            float height = Padding * 2f + header + InventoryGridGui.PlayerHeight(inventory) + InventoryGridGui.RowGap + InventoryGridGui.SlotSize;
+            var panel = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
+            InventoryGridGui.Panel(panel);
+            GameUi.WrappedLabel(panel.x + Padding, panel.y + Padding, width - Padding * 2f, title, 28f);
 
-            var gridTopLeft = new Vector2(panel.x + Padding, panel.y + Padding + 32f);
+            var gridTopLeft = new Vector2(panel.x + Padding, panel.y + Padding + header);
             float bottom = gridTopLeft.y + InventoryGridGui.PlayerHeight(inventory) + InventoryGridGui.RowGap;
             trashSlot = new Rect(panel.xMax - Padding - InventoryGridGui.SlotSize, bottom, InventoryGridGui.SlotSize, InventoryGridGui.SlotSize);
             DrawSortAndTrash(items, new Rect(gridTopLeft.x, bottom + (InventoryGridGui.SlotSize - 36f) * 0.5f, 190f, 36f));
@@ -238,9 +240,9 @@ namespace Clube.Game
             // The details window shows only once an item is clicked (closed with its button, or a second click).
             bool showDetails = list.Selected != null;
             float listWidth = (showDetails ? detailsArea.x - Padding : panel.xMax - Padding) - listX;
-            GUI.Label(new Rect(listX, panel.y + Padding, listWidth, 30f), "Inventory (E to close): click for details, right-click to hold in your right hand or wear clothing, drag to a hand or body slot, onto a stack to combine, or off the screen to drop");
+            float header = GameUi.WrappedLabel(listX, panel.y + Padding, listWidth, "Inventory (E to close): click for details, right-click to hold in your right hand or wear clothing, drag to a hand or body slot, onto a stack to combine, or off the screen to drop") + 6f;
             const float trashHeight = 56f;
-            var listArea = new Rect(listX, panel.y + Padding + 36f, listWidth, panel.height - Padding * 2f - 36f - trashHeight - 8f);
+            var listArea = new Rect(listX, panel.y + Padding + header, listWidth, panel.height - Padding * 2f - header - trashHeight - 8f);
             var trash = new Rect(listX, listArea.yMax + 8f, listWidth, trashHeight);
 
             equipment ??= new EquipmentPanelGui();

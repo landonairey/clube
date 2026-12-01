@@ -785,6 +785,15 @@ namespace Clube.Game
             return one > 0f ? Current.Prices.PriceOf(stack, one) / one : 0f;
         }
 
+        // A name on the left and coins on the right of one line (GL937): the coins keep their measured width and the name takes
+        // what is left, so a long name and a big purse never draw over each other.
+        private static void HeaderLine(Rect line, string name, string coins, GUIStyle nameStyle, GUIStyle coinStyle)
+        {
+            float coinWidth = Mathf.Min(line.width * 0.5f, coinStyle.CalcSize(new GUIContent(coins)).x + 4f);
+            GUI.Label(new Rect(line.xMax - coinWidth, line.y, coinWidth, line.height), coins, coinStyle);
+            GUI.Label(new Rect(line.x, line.y, line.width - coinWidth - 12f, line.height), name, nameStyle);
+        }
+
         // Left: your name and coins in bold over your list, and the sale of what's picked under it. Right: the trader's
         // name and coins over what they sell (and what you sold them today), buying under it, then their lessons.
         private void DrawListTrade(Inventory items, PriceList prices)
@@ -808,25 +817,22 @@ namespace Clube.Game
             var gold = new GUIStyle(bold) { alignment = TextAnchor.MiddleRight };
             gold.normal.textColor = new Color(1f, 0.85f, 0.35f);
             string me = playerName != null && !string.IsNullOrEmpty(playerName.Name) ? playerName.Name : "You";
-            GUI.Label(new Rect(left.x, top, half * 0.6f, 36f), me, bold);
-            GUI.Label(new Rect(left.x + half * 0.4f, top, half * 0.6f, 36f), $"{Wallet.Format(wallet.Wallet.Coins)} COINS", gold);
-            GUI.Label(new Rect(right.x, top, half * 0.6f, 36f), $"{Current.DisplayName}   (E to close)", bold);
-            GUI.Label(new Rect(right.x + half * 0.4f, top, half * 0.6f, 36f),
-                Current.Purse != null ? $"{Wallet.Format(Current.Purse.Coins)} COINS" : "Buys without limit", gold);
+            HeaderLine(new Rect(left.x, top, half, 36f), me, $"{Wallet.Format(wallet.Wallet.Coins)} COINS", bold, gold);
+            HeaderLine(new Rect(right.x, top, half, 36f), $"{Current.DisplayName}   (E to close)",
+                Current.Purse != null ? $"{Wallet.Format(Current.Purse.Coins)} COINS" : "Buys without limit", bold, gold);
             float y = top + 42f;
 
             string note = Time.unscaledTime < refusalUntil ? refusal : "Click your items to sell them; Val is what they pay for one.";
-            GUI.Label(new Rect(left.x, y, half, 28f), note);
+            float noteHeight = GameUi.WrappedLabel(left.x, y, half, note, 28f);
             float rightY = y;
             Disposition disposition = Current.Disposition;
             if (disposition != null)
             {
-                GUI.Label(new Rect(right.x, rightY, half, 28f), DispositionText(disposition));
-                rightY += 30f;
+                // GL937: these lines wrap rather than run past the panel (a long outfit list, big numbers).
+                rightY += GameUi.WrappedLabel(right.x, rightY, half, DispositionText(disposition), 28f) + 2f;
                 // Item 20: what the outfit adds while trading.
                 int outfitPoints = inventory.OutfitPoints;
-                GUI.Label(new Rect(right.x, rightY, half, 28f), $"Your outfit: +{OutfitBonus} disposition ({Outfit.Describe(outfitPoints)})");
-                rightY += 30f;
+                rightY += GameUi.WrappedLabel(right.x, rightY, half, $"Your outfit: +{OutfitBonus} disposition ({Outfit.Describe(outfitPoints)})", 28f) + 2f;
             }
             ITraderDeal deal = Current.Deal != null && Current.Deal.IsOffered(wallet.Wallet) ? Current.Deal : null;
             if (deal != null)
@@ -844,7 +850,7 @@ namespace Clube.Game
                 GUI.Label(new Rect(right.x, rightY, half, 28f), "Click something of theirs to buy it.");
                 rightY += 30f;
             }
-            y += 30f;
+            y += noteHeight + 2f;
 
             // Both lists over the one cart along the bottom: a click puts a stack (or every stack of a collection) in the cart,
             // and it leaves its list until it comes out of the cart or the trade is made.

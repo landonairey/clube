@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace Clube.Game
 {
     /// <summary>
-    /// A cheat sheet of the keys (GL29): a small list in the lower left of the screen while the
+    /// A cheat sheet of the keys (GL29): a small list on the right of the screen (under the skills, GL937) while the
     /// player is in control. Each row names an action in the input asset and shows its
     /// keyboard-and-mouse binding as the Input System spells it, so the sheet follows the
     /// bindings; a row can give its own key text where the binding is unwieldy (nine hotbar
@@ -62,6 +62,7 @@ namespace Clube.Game
         private PlayerController player;
         private GUIStyle keyStyle;
         private GUIStyle labelStyle;
+        private GUIStyle hintStyle;
         private bool linesBuilt;
 
         /// <summary>The sheet's rows as shown: the key text and what it does.</summary>
@@ -179,34 +180,60 @@ namespace Clube.Game
             }
             keyStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = GameUi.Font(12), alignment = TextAnchor.MiddleRight };
             labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(12), alignment = TextAnchor.MiddleLeft };
+            // GL937: on the right, under the skills and left of the hands and coins; the left side holds the minimap and
+            // the quest boxes, which leave no room for the list at 1080p.
+            Rect room = HudLayout.RightFree;
             if (!shown)
             {
                 string help = helpAction != null ? helpAction.action.GetBindingDisplayString(InputBinding.MaskByGroup(BindingGroup)) : "F1";
-                GUI.Label(new Rect(12f, UiScale.Height - 150f, 200f, 28f), $"{help}  Keys", labelStyle);
+                hintStyle ??= new GUIStyle(labelStyle) { alignment = TextAnchor.MiddleRight };
+                GUI.Label(new Rect(room.xMax - 200f, room.y, 200f, 28f), $"{help}  Keys", hintStyle);
                 return;
             }
 
             BuildLines();
-            // GL747: sized to the words in the typeface (Uncial Antiqua is wide), not to fixed numbers.
-            float rowHeight = Mathf.Max(25f, labelStyle.lineHeight + 8f);
-            float keyWidth = 130f;
+            // GL747: sized to the words in the typeface (Uncial Antiqua is wide), not to fixed numbers; a long label wraps.
+            labelStyle.wordWrap = true;
+            float keyWidth = 40f;
             float labelWidth = 300f;
             foreach ((string keys, string label) in lines)
             {
                 keyWidth = Mathf.Max(keyWidth, keyStyle.CalcSize(new GUIContent(keys)).x + 8f);
                 labelWidth = Mathf.Max(labelWidth, labelStyle.CalcSize(new GUIContent(label)).x + 8f);
             }
-            // Above the axes gizmo in the corner.
-            float height = lines.Count * rowHeight + 10f;
-            var box = new Rect(8f, UiScale.Height - 130f - height, keyWidth + labelWidth + 16f, height);
+            labelWidth = Mathf.Min(labelWidth, MaxLabelWidth);
+            // Rows tighten when the window is short, down to the text's own height.
+            float padding = 8f;
+            float textHeight = 0f;
+            foreach ((string _, string label) in lines)
+            {
+                textHeight += labelStyle.CalcHeight(new GUIContent(label), labelWidth);
+            }
+            padding = Mathf.Clamp((room.height - 10f - textHeight) / Mathf.Max(1, lines.Count), 1f, padding);
+            float height = 10f;
+            foreach ((string _, string label) in lines)
+            {
+                height += RowHeight(label, labelWidth, padding);
+            }
+            float width = keyWidth + labelWidth + 16f;
+            var box = new Rect(room.xMax - width, room.y, width, height);
             GUI.Box(box, GUIContent.none);
             float y = box.y + 5f;
             foreach ((string keys, string label) in lines)
             {
+                float rowHeight = RowHeight(label, labelWidth, padding);
                 GUI.Label(new Rect(box.x + 4f, y, keyWidth, rowHeight), keys, keyStyle);
                 GUI.Label(new Rect(box.x + keyWidth + 12f, y, labelWidth, rowHeight), label, labelStyle);
                 y += rowHeight;
             }
+        }
+
+        // A label longer than this wraps onto a second line, so the list stays narrow.
+        private const float MaxLabelWidth = 380f;
+
+        private float RowHeight(string label, float labelWidth, float padding)
+        {
+            return Mathf.Max(labelStyle.CalcHeight(new GUIContent(label), labelWidth), labelStyle.lineHeight) + padding;
         }
     }
 }

@@ -243,7 +243,10 @@ namespace Clube.Game
             }
             GameUi.Apply();
             Event e = Event.current;
-            panel = new Rect(16f, 16f, PanelWidth, Padding * 2f + 34f * 4f + RowHeight * 2f + 12f);
+            // GL937: the title and the note wrap (a long settlement or merchant name, a refusal), and the panel grows with them.
+            float inner = PanelWidth - Padding * 2f;
+            float grown = GameUi.WrappedHeight(inner, Title) - 30f + GameUi.WrappedHeight(inner, Note) - 30f;
+            panel = new Rect(16f, 16f, PanelWidth, Padding * 2f + 34f * 4f + RowHeight * 2f + 12f + grown);
             bool overPanel = panel.Contains(e.mousePosition);
             hovered = overPanel ? (Vector2Int?)null : ParcelUnder(e.mousePosition);
             if (e.type == EventType.Repaint)
@@ -370,11 +373,21 @@ namespace Clube.Game
             }
             int price = PriceOf(hovered.Value, out string why);
             string text = why ?? $"{price}c  (click to buy)";
-            var style = new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(18), fontStyle = FontStyle.Bold };
+            var style = new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(18), fontStyle = FontStyle.Bold, wordWrap = true };
             style.normal.textColor = why == null ? new Color(1f, 0.9f, 0.3f) : Color.white;
             GUI.color = Color.white;
-            GameUi.OutlinedLabel(new Rect(mouse.x + 18f, mouse.y - 8f, 420f, 32f), text, style);
+            // GL937: a long reason wraps, and the label stays on the screen near its right and bottom edges.
+            const float width = 420f;
+            float height = Mathf.Max(32f, style.CalcHeight(new GUIContent(text), width));
+            float x = Mathf.Min(mouse.x + 18f, UiScale.Width - width - 8f);
+            float y = Mathf.Min(mouse.y - 8f, UiScale.Height - height - 8f);
+            GameUi.OutlinedLabel(new Rect(x, y, width, height), text, style);
         }
+
+        // The panel's first line, and the line over Return: a message for a few seconds, else how the wheel sizes the grid.
+        private string Title => $"{land.Name} ({land.TypeName}): land from {merchant}";
+
+        private string Note => Time.unscaledTime < messageUntil ? message : $"Mouse wheel: {ParcelsAcross} x {ParcelsAcross} parcels (4, 6, 8)";
 
         private void DrawPanel()
         {
@@ -382,8 +395,7 @@ namespace Clube.Game
             float x = panel.x + Padding;
             float y = panel.y + Padding;
             float width = panel.width - Padding * 2f;
-            GUI.Label(new Rect(x, y, width, 30f), $"{land.Name} ({land.TypeName}): land from {merchant}");
-            y += 34f;
+            y += GameUi.WrappedLabel(x, y, width, Title) + 4f;
             GUI.Label(new Rect(x, y, width, 30f), $"Your coins: {Wallet.Format(wallet.Wallet.Coins)}");
             y += 34f;
             GUI.Label(new Rect(x, y, width, 30f), $"Disposition {disposition}: prices × {1f + disposition / 100f:0.##}");
@@ -401,9 +413,7 @@ namespace Clube.Game
             }
             y += RowHeight + 6f;
 
-            string note = Time.unscaledTime < messageUntil ? message : $"Mouse wheel: {ParcelsAcross} x {ParcelsAcross} parcels (4, 6, 8)";
-            GUI.Label(new Rect(x, y, width, 30f), note);
-            y += 34f;
+            y += GameUi.WrappedLabel(x, y, width, Note) + 4f;
             if (GameUi.Button(new Rect(x, y, width, RowHeight), "Return"))
             {
                 Return();
