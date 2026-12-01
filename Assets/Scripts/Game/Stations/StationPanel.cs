@@ -24,6 +24,8 @@ namespace Clube.Game
         private const float WorkWidth = 150f;
         // The Strike / Idle row between the input and output slots (GL935): a button, or the status line over its bar.
         private const float WorkRowHeight = 56f;
+        // The width of the recipe being made, beside the list inventory (GL935): its title, detail and stacked slots.
+        private const float ListedActiveWidth = 500f;
 
         [Tooltip("Closes the panel (E).")]
         [SerializeField]
@@ -200,7 +202,10 @@ namespace Clube.Game
                 // The station on the left, your items' list on the right: no grid under the station.
                 height = Padding * 2f + 32f + rightHeight + 12f;
                 height = Mathf.Max(height, Mathf.Min(UiScale.Height - 280f, 900f));
-                width += ListWidth + Padding;
+                // With nothing under it, the station half is only as wide as its stacked slots and text need (GL935),
+                // so the station and your items' list fit across a 1080p window.
+                inner = listWidth + 16f + ListedActiveWidth;
+                width = inner + Padding * 2f + ListWidth + Padding;
             }
             var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(0f, (UiScale.Height - height) * 0.5f), width, height);
             panelRect = panel;
