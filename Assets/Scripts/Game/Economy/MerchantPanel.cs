@@ -789,9 +789,11 @@ namespace Clube.Game
         // what is left, so a long name and a big purse never draw over each other.
         private static void HeaderLine(Rect line, string name, string coins, GUIStyle nameStyle, GUIStyle coinStyle)
         {
+            // The coins stop short of the line's end, so the left half's coins don't run into the right half's name.
+            const float inset = 12f;
             float coinWidth = Mathf.Min(line.width * 0.5f, coinStyle.CalcSize(new GUIContent(coins)).x + 4f);
-            GUI.Label(new Rect(line.xMax - coinWidth, line.y, coinWidth, line.height), coins, coinStyle);
-            GUI.Label(new Rect(line.x, line.y, line.width - coinWidth - 12f, line.height), name, nameStyle);
+            GUI.Label(new Rect(line.xMax - inset - coinWidth, line.y, coinWidth, line.height), coins, coinStyle);
+            GUI.Label(new Rect(line.x, line.y, line.width - inset - coinWidth - 12f, line.height), name, nameStyle);
         }
 
         // Left: your name and coins in bold over your list, and the sale of what's picked under it. Right: the trader's

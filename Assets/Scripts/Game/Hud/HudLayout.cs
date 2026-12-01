@@ -46,6 +46,8 @@ namespace Clube.Game
         private static int topRightFrame = -10;
         private static Vector2 bottomRightCorner;
         private static int bottomRightFrame = -10;
+        private static float bottomBandTop;
+        private static int bottomBandFrame = -10;
 
         /// <summary>The box in the top-right corner (the skills) reports its bottom each frame it shows (GL937).</summary>
         public static void ReportTopRight(float bottom)
@@ -63,6 +65,16 @@ namespace Clube.Game
             bottomRightFrame = Time.frameCount;
         }
 
+        /// <summary>
+        /// The band along the bottom (the grid inventory's hotbar, its item name and the coins over it) reports its top each
+        /// frame it shows (GL937), so the right side's free space stops above it.
+        /// </summary>
+        public static void ReportBottomBand(float top)
+        {
+            bottomBandTop = top;
+            bottomBandFrame = Time.frameCount;
+        }
+
         /// <summary>Where the right side's free space starts: under the top-right box, when it showed this frame or the last.</summary>
         public static float TopRightFree => Time.frameCount - topRightFrame <= 1 ? topRightBottom + 6f : Margin;
 
@@ -76,7 +88,8 @@ namespace Clube.Game
             {
                 float right = Time.frameCount - bottomRightFrame <= 1 ? bottomRightCorner.x - 6f : UiScale.Width - Margin;
                 float top = TopRightFree;
-                return new Rect(0f, top, right, UiScale.Height - Margin - top);
+                float bottom = Time.frameCount - bottomBandFrame <= 1 ? bottomBandTop - 6f : UiScale.Height - Margin;
+                return new Rect(0f, top, right, Mathf.Max(0f, bottom - top));
             }
         }
 

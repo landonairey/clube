@@ -42,6 +42,8 @@ namespace Clube.Game
             }
             HudCanvas.SetText(nameText, name);
             HudCanvas.SetShown(nameText.gameObject, name != null);
+            // GL937: the item name and the coins line sit just over the slots; the key list stops above them.
+            HudLayout.ReportBottomBand(UiScale.Height - GameUi.SlotSize - BottomMargin - 36f);
         }
 
         /// <summary>Takes the bar off the canvas.</summary>

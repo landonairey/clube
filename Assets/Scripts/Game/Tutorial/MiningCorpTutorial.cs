@@ -1035,6 +1035,8 @@ namespace Clube.Game
             float width = 230f * GameUi.FontScale;
             float height = quotaStyle.CalcHeight(new GUIContent(text), width);
             GUI.Box(new Rect(UiScale.Width - width - 14f, 14f, width, height), text, quotaStyle);
+            // GL937: the skills box is hidden here, so the quota is the top-right box; the key list goes under it.
+            HudLayout.ReportTopRight(14f + height);
         }
 
         // The card at the top: what's said, the task, a note, and the name box at the name step.
