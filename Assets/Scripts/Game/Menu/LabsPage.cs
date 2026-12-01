@@ -16,7 +16,7 @@ namespace Clube.Game
         }
 
         /// <summary>The height the page wants.</summary>
-        public const float Height = 520f;
+        public const float Height = 680f;
 
         private const string Keys =
             "F2 shows or hides the lab panel. Voxel and Chunk: Esc returns to this menu. " +
