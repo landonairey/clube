@@ -108,7 +108,7 @@ namespace Clube.Debug
             if (world == null || !world.IsReady || player == null)
             {
                 Write($"No world or player to measure (world {world != null}, player {player != null}).");
-                Application.Quit();
+                QuitGuard.Quit();
                 yield break;
             }
             // The first load, capped: the walk starts anyway after a minute and a half.
@@ -165,7 +165,7 @@ namespace Clube.Debug
             {
                 marker.Dispose();
             }
-            Application.Quit();
+            QuitGuard.Quit();
         }
 
         private IEnumerator Stand(Vector3 home, string name)

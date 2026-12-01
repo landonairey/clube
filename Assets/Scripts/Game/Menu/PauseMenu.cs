@@ -11,7 +11,8 @@ namespace Clube.Game
     /// <see cref="GraphicsSettingsPage"/>, GL209), Save and Exit, and Exit Without Saving. Esc first closes whatever player screen is open (inventory, journal, a station, the merchant);
     /// with none open it opens the popup, and Esc again goes back. Save and Exit first asks for the save's name
     /// (GL207), filled in with the default (world, mode, time); saving goes through <see cref="GameSessionHost"/>.
-    /// Both exits return to the main menu.
+    /// Both exits return to the main menu. The window's close button asks here first (GL926, <see cref="QuitGuard"/>):
+    /// Yes quits, No goes back to this popup. A scene with no host to save through has no Save and Exit.
     /// </summary>
     public class PauseMenu : MonoBehaviour, IGuiDrawer
     {
@@ -62,12 +63,56 @@ namespace Clube.Game
 
         public bool IsOpen { get; private set; }
 
+        /// <summary>True while the popup asks "Close without saving?" (GL926).</summary>
+        public bool IsAskingToClose { get; private set; }
+
         /// <summary>True while any pause menu is open: hotkeys that read the keyboard directly (the lab's F2 and F3) check it.</summary>
         public static bool IsPaused { get; private set; }
 
         private readonly PausedInput pausedInput = new PausedInput();
 
+        /// <summary>A pause menu for a scene that has none, with nothing to save through.</summary>
+        public static PauseMenu Create(PlayerController player)
+        {
+            var menu = new GameObject("Pause menu").AddComponent<PauseMenu>();
+            menu.player = player;
+            menu.FindScreens();
+            return menu;
+        }
+
+        /// <summary>Closes the player's screens, stops the game and asks "Close without saving?" (GL926).</summary>
+        public void AskToClose()
+        {
+            // Bounded, in case a screen stays open after being told to close.
+            for (int i = 0; i < 8 && !IsOpen && CloseOpenScreen(); i++)
+            {
+            }
+            if (!IsOpen)
+            {
+                SetOpen(true);
+            }
+            saveName = null;
+            problem = null;
+            graphics = null;
+            audioPage = null;
+            IsAskingToClose = true;
+        }
+
+        /// <summary>Closes the popup and lets the game run again.</summary>
+        public void Close()
+        {
+            if (IsOpen)
+            {
+                SetOpen(false);
+            }
+        }
+
         private void Awake()
+        {
+            FindScreens();
+        }
+
+        private void FindScreens()
         {
             if (player != null)
             {
@@ -84,20 +129,27 @@ namespace Clube.Game
         private void OnDisable()
         {
             GuiHost.Remove(this);
-            if (IsOpen)
-            {
-                SetOpen(false);
-            }
+            Close();
         }
 
         private void Update()
         {
+            // A player switched on under the popup (still spawning when it opened) would lock the cursor away from it.
+            if (IsOpen && player != null && player.isActiveAndEnabled && !player.IsInMenu)
+            {
+                player.IsInMenu = true;
+            }
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
             {
                 return;
             }
-            if (IsOpen && saveName != null)
+            if (IsAskingToClose)
+            {
+                // Esc is No.
+                IsAskingToClose = false;
+            }
+            else if (IsOpen && saveName != null)
             {
                 // Naming the save: back to the popup.
                 saveName = null;
@@ -167,6 +219,7 @@ namespace Clube.Game
         private void SetOpen(bool open)
         {
             IsOpen = open;
+            IsAskingToClose = false;
             problem = null;
             saveName = null;
             graphics = null;
@@ -228,7 +281,11 @@ namespace Clube.Game
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = previous;
 
-            if (saveName != null)
+            if (IsAskingToClose)
+            {
+                DrawConfirmClose();
+            }
+            else if (saveName != null)
             {
                 DrawNaming();
             }
@@ -258,7 +315,8 @@ namespace Clube.Game
 
         private void DrawPaused()
         {
-            float height = 96f + 4f * (ButtonHeight + 10f) + 16f;
+            int buttonRows = host != null ? 4 : 3;
+            float height = 96f + buttonRows * (ButtonHeight + 10f) + 16f;
             BeginPopup(Width, height);
             GUILayout.Label("Paused", titleStyle);
             GUILayout.Space(8f);
@@ -280,11 +338,14 @@ namespace Clube.Game
             }
             GUILayout.EndHorizontal();
             GUILayout.Space(10f);
-            if (GameUi.LayoutButton("Save and Exit", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+            if (host != null)
             {
-                StartNaming();
+                if (GameUi.LayoutButton("Save and Exit", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+                {
+                    StartNaming();
+                }
+                GUILayout.Space(10f);
             }
-            GUILayout.Space(10f);
             if (GameUi.LayoutButton("Exit Without Saving", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
             {
                 Exit();
@@ -293,6 +354,27 @@ namespace Clube.Game
             // The game's version just under the box (GL429), for playtest reports.
             float boxBottom = (Screen.height + height) * 0.5f;
             GUI.Label(new Rect(0f, boxBottom + 6f, Screen.width, 30f), BuildInfo.Version, versionStyle);
+        }
+
+        // The window's close button was pressed (GL926).
+        private void DrawConfirmClose()
+        {
+            float height = 96f + ButtonHeight + 16f;
+            BeginPopup(Width, height);
+            GUILayout.Label("Close without saving?", titleStyle);
+            GUILayout.Space(16f);
+            GUILayout.BeginHorizontal();
+            if (GameUi.LayoutButton("Yes", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+            {
+                QuitGuard.Quit();
+            }
+            GUILayout.Space(10f);
+            if (GameUi.LayoutButton("No", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+            {
+                IsAskingToClose = false;
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
         }
 
         // The save's name (GL207), filled in with the default: world, mode and the time.

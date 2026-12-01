@@ -66,7 +66,7 @@ namespace Clube.Game
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
-            Application.Quit();
+            QuitGuard.Quit();
 #endif
         }
     }
