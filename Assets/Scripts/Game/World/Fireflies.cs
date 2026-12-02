@@ -10,12 +10,23 @@ namespace Clube.Game
     /// silver ore deposits below it (<see cref="FireflySpots"/>, from the ore field's nodes), so a parcel with no silver has
     /// none. Each deposit gets a little swarm drifting and blinking a metre or two over the ground above it, fading in as the
     /// sun sets and out before dawn (<see cref="DuskLight.Night"/>). Only marked parcels near the camera are looked at, and
-    /// their deposits are found once and kept. Drawn instanced as camera-facing quads.
+    /// their deposits are found once and kept. Drawn instanced as camera-facing quads, never under a pixel or two wide, so
+    /// swarms show out to <see cref="viewRange"/> (GL957: 250 m). A swarm seated while a flute is played at night flies in
+    /// slowly from a way off, fly by fly, instead of being there at once (GL958).
     /// </summary>
     public class Fireflies : MonoBehaviour
     {
         // Seconds between looks at which marked parcels are near and where their deposits are.
         private const float RefreshSeconds = 1f;
+
+        // GL958: a swarm called by the flute at night comes in over this long: each fly sets off within the first
+        // ArriveSpread seconds and takes ArriveTravel (min, max) to fly in from a way off.
+        private const float ArriveSpread = 14f;
+        private static readonly Vector2 ArriveTravel = new Vector2(5f, 9f);
+        private static readonly Vector2 ArriveFrom = new Vector2(15f, 30f);
+
+        // GL957: far off a firefly is drawn at least this wide per metre away, so it stays a dot of a pixel or two.
+        private const float MinWidthPerMetre = 0.0015f;
 
         [Tooltip("An unlit, bright yellow-green material with GPU instancing on.")]
         [SerializeField]
@@ -33,7 +44,7 @@ namespace Clube.Game
 
         [Tooltip("How many fireflies there can be in all.")]
         [SerializeField, Range(0, 400)]
-        private int count = 120;
+        private int count = 300;
 
         [Tooltip("How many gather over one deposit.")]
         [SerializeField, Range(1, 40)]
@@ -45,7 +56,7 @@ namespace Clube.Game
 
         [Tooltip("Marked parcels whose middle is further than this from the camera are left dark, in metres.")]
         [SerializeField, Min(1f)]
-        private float viewRange = 90f;
+        private float viewRange = 250f;
 
         [Tooltip("How high over the ground they drift, in metres.")]
         [SerializeField]
@@ -62,6 +73,9 @@ namespace Clube.Game
             public Vector3 Rate;
             public float Blink;
             public float BlinkRate;
+            public Vector3 Start;
+            public float ArriveAt;
+            public float ArriveTime;
         }
 
         private static readonly Vector3[] QuadCorners =
@@ -84,6 +98,7 @@ namespace Clube.Game
         private FireflyLand land;
         private int drawnFrame = -1;
         private float nextRefresh;
+        private PlayerFlute flute;
         private int silverId = -1;
 
         /// <summary>How much of night it is now, 0 by day to 1 (how bright the fireflies are).</summary>
@@ -167,7 +182,16 @@ namespace Clube.Game
                     // Blinks: on for about a third of each cycle, easing in and out, and the night's fade scales all.
                     float cycle = Mathf.Repeat(time * fly.BlinkRate + fly.Blink, 1f);
                     float on = Mathf.Sin(Mathf.Clamp01(cycle * 3f) * Mathf.PI);
-                    float scale = size * on * Glow;
+                    // GL958: one still flying in (called by the flute) comes from its start and brightens as it nears.
+                    float arrived = fly.ArriveTime > 0f ? Mathf.Clamp01((time - fly.ArriveAt) / fly.ArriveTime) : 1f;
+                    if (arrived <= 0f)
+                    {
+                        continue;
+                    }
+                    Vector3 home = arrived < 1f ? Vector3.Lerp(fly.Start, fly.Home, Mathf.SmoothStep(0f, 1f, arrived)) : fly.Home;
+                    // GL957: never smaller than a pixel or two, so far swarms still show.
+                    float width = Mathf.Max(size, Vector3.Distance(view.transform.position, home) * MinWidthPerMetre);
+                    float scale = width * on * Glow * Mathf.Min(1f, arrived * 2f);
                     if (scale < 0.004f)
                     {
                         continue;
@@ -176,7 +200,7 @@ namespace Clube.Game
                         Mathf.Sin(time * fly.Rate.x + fly.Phase.x),
                         0.5f * Mathf.Sin(time * fly.Rate.y + fly.Phase.y),
                         Mathf.Sin(time * fly.Rate.z + fly.Phase.z)) * 0.9f;
-                    batch.Add(Matrix4x4.TRS(fly.Home + drift, facing, Vector3.one * scale));
+                    batch.Add(Matrix4x4.TRS(home + drift, facing, Vector3.one * scale));
                     ShownCount++;
                 }
             }
@@ -199,6 +223,10 @@ namespace Clube.Game
             if (land == null)
             {
                 land = FindAnyObjectByType<FireflyLand>();
+            }
+            if (flute == null)
+            {
+                flute = FindAnyObjectByType<PlayerFlute>();
             }
             nearSpots.Clear();
             OreField ores = worldView.Ores;
@@ -244,9 +272,11 @@ namespace Clube.Game
                 if (!swarms.TryGetValue(spot, out List<Firefly> swarm))
                 {
                     swarm = new List<Firefly>();
+                    // GL958: while the flute plays at night, a new swarm flies in slowly instead of being there at once.
+                    bool called = flute != null && flute.IsPlaying;
                     for (int i = 0; i < perDeposit; i++)
                     {
-                        swarm.Add(Seat(spot));
+                        swarm.Add(Seat(spot, called));
                     }
                     swarms[spot] = swarm;
                 }
@@ -270,7 +300,7 @@ namespace Clube.Game
         }
 
         // A firefly drifting over the ground near a deposit's X,Z (local), seated in world space.
-        private Firefly Seat(Vector2 spot)
+        private Firefly Seat(Vector2 spot, bool called)
         {
             float angle = Range(0f, Mathf.PI * 2f);
             float distance = spread * Mathf.Sqrt((float)random.NextDouble());
@@ -282,14 +312,24 @@ namespace Clube.Game
                 float top = worldView.World.Grid.ChunkWorldSize.y * worldView.Config.WorldHeightInChunks;
                 ground = TerrainSurface.HeightAt(worldView.Generator, x, z, 0f, top);
             }
-            return new Firefly
+            Vector3 home = worldView.transform.TransformPoint(new Vector3(x, ground + Range(height.x, height.y), z));
+            var fly = new Firefly
             {
-                Home = worldView.transform.TransformPoint(new Vector3(x, ground + Range(height.x, height.y), z)),
+                Home = home,
                 Phase = new Vector3(Range(0f, 6.3f), Range(0f, 6.3f), Range(0f, 6.3f)),
                 Rate = new Vector3(Range(0.3f, 0.8f), Range(0.5f, 1.1f), Range(0.3f, 0.8f)),
                 Blink = Range(0f, 1f),
                 BlinkRate = Range(0.25f, 0.5f),
             };
+            if (called)
+            {
+                float away = Range(0f, Mathf.PI * 2f);
+                float far = Range(ArriveFrom.x, ArriveFrom.y);
+                fly.Start = home + new Vector3(Mathf.Cos(away) * far, Range(3f, 8f), Mathf.Sin(away) * far);
+                fly.ArriveAt = Time.time + Range(0f, ArriveSpread);
+                fly.ArriveTime = Range(ArriveTravel.x, ArriveTravel.y);
+            }
+            return fly;
         }
 
         private int SilverId()
