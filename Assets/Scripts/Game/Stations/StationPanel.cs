@@ -58,6 +58,8 @@ namespace Clube.Game
         // The family dropdown that is open (GL920): its listed recipe and axis; -1 for none.
         private Recipe openFamily;
         private int openAxis = -1;
+        // GL966: the group input whose member dropdown is open (the stick's wood), or null.
+        private ItemGroup openGroup;
 
         // Options a family dropdown shows in a row when open.
         private const int OptionColumns = 4;
@@ -428,6 +430,10 @@ namespace Clube.Game
                             }
                         }
                     }
+                    if (chosen && station.Chosen != null)
+                    {
+                        y = DrawGroupDropdowns(station, station.Chosen, items, y, rowHeight, view.width);
+                    }
                 }
                 y += rowHeight;
             }
@@ -467,7 +473,7 @@ namespace Clube.Game
             }
             if (listed.Family == null)
             {
-                return station.Choices(listed).Count > 1 ? 1 : 0;
+                return (station.Choices(listed).Count > 1 ? 1 : 0) + GroupRows(station);
             }
             int rows = listed.Family.Axes.Count;
             if (openFamily == listed && openAxis >= 0 && openAxis < listed.Family.Axes.Count)
@@ -475,7 +481,7 @@ namespace Clube.Game
                 int options = RecipeFamily.Options(FamilyMembers(station, listed), openAxis).Count;
                 rows += (options + OptionColumns - 1) / OptionColumns;
             }
-            return rows;
+            return rows + GroupRows(station);
         }
 
         // GL920: under a chosen family entry, a dropdown for each axis ("Arrowhead: Steel ▾"); the open one lists its options,
@@ -539,6 +545,102 @@ namespace Clube.Game
                 }
             }
             return y;
+        }
+
+        // GL966: the chosen recipe's inputs that take any of a group (sticks, cordage), each with a dropdown of its members.
+        private static System.Collections.Generic.List<ItemGroup> PickableGroups(Recipe recipe)
+        {
+            var groups = new System.Collections.Generic.List<ItemGroup>();
+            if (recipe == null)
+            {
+                return groups;
+            }
+            foreach (ItemAmount input in recipe.Inputs)
+            {
+                if (input.Group != null && input.Group.Members.Count > 1 && !groups.Contains(input.Group))
+                {
+                    groups.Add(input.Group);
+                }
+            }
+            return groups;
+        }
+
+        // Rows the group dropdowns take under the chosen entry: one each, plus the open one's options.
+        private int GroupRows(CraftingStation station)
+        {
+            int rows = 0;
+            foreach (ItemGroup group in PickableGroups(station.Chosen))
+            {
+                rows++;
+                if (group == openGroup)
+                {
+                    rows += (group.Members.Count + 1 + OptionColumns - 1) / OptionColumns;
+                }
+            }
+            return rows;
+        }
+
+        // GL966: under the chosen entry, a dropdown for each group input ("Stick: Maple stick ▾"): Any, or one member, so the
+        // station loads only that one. Members the player has none of are greyed. Returns the y of the last row drawn.
+        private float DrawGroupDropdowns(CraftingStation station, Recipe recipe, Inventory items, float y, float rowHeight, float width)
+        {
+            const float indent = 18f;
+            var groups = PickableGroups(recipe);
+            float labelWidth = 96f;
+            foreach (ItemGroup group in groups)
+            {
+                labelWidth = Mathf.Max(labelWidth, GUI.skin.label.CalcSize(new GUIContent(GroupLabel(group) + ":")).x + 6f);
+            }
+            foreach (ItemGroup group in groups)
+            {
+                y += rowHeight;
+                bool open = openGroup == group;
+                ItemDefinition pick = station.GroupPick(group);
+                GUI.Label(new Rect(indent, y, labelWidth, rowHeight - 4f), GroupLabel(group) + ":");
+                var button = new Rect(indent + labelWidth, y, width - indent - labelWidth, rowHeight - 4f);
+                if (GameUi.Button(button, $"{(pick != null ? pick.DisplayName : "Any")}  {(open ? "▴" : "▾")}", recipeStyle))
+                {
+                    openGroup = open ? null : group;
+                }
+                if (!open)
+                {
+                    continue;
+                }
+                float cellWidth = (width - indent - labelWidth) / OptionColumns;
+                for (int i = 0; i <= group.Members.Count; i++)
+                {
+                    if (i % OptionColumns == 0)
+                    {
+                        y += rowHeight;
+                    }
+                    ItemDefinition option = i == 0 ? null : group.Members[i - 1];
+                    bool greyed = option != null && !CraftingCheats.Free && (items == null || items.Count(option) + station.Input.Count(option) == 0);
+                    var cell = new Rect(indent + labelWidth + (i % OptionColumns) * cellWidth, y, cellWidth - 2f, rowHeight - 4f);
+                    Color previous = GUI.color;
+                    if (greyed)
+                    {
+                        GUI.color = new Color(1f, 1f, 1f, 0.45f);
+                    }
+                    string label = (option == pick ? "● " : "") + (option != null ? option.DisplayName : "Any");
+                    if (GameUi.FittedButton(cell, label))
+                    {
+                        station.SetGroupPick(group, option);
+                        openGroup = null;
+                        if (!CraftingCheats.Free)
+                        {
+                            station.LoadFor(recipe, items);
+                        }
+                    }
+                    GUI.color = previous;
+                }
+            }
+            return y;
+        }
+
+        // A group's dropdown name: its display name ("Stick", "Cordage").
+        private static string GroupLabel(ItemGroup group)
+        {
+            return group.DisplayName;
         }
 
         // Picks a recipe (null: any may start) and, for a new pick, clears the output and loads one batch from the player's items.

@@ -16,12 +16,29 @@ MonoBehaviour:
   inputs:
   - Item: {fileID: 11400000, guid: 2c26c5c4f4a60ca449a71671d88094ad, type: 2}
     Count: 100
+    Group: {fileID: 0}
   output:
     Item: {fileID: 11400000, guid: 3bb600d34e85227419ea87cf67170804, type: 2}
     Count: 1
+    Group: {fileID: 0}
   work: 1
   amount: 6
   experienceSkill: 1
   experience: 30
   unlockSkill: 1
   unlockLevel: 3
+  qualityFactor: 1
+  extracts: {fileID: 0}
+  typicalGrade: 0.2
+  takesIngotForms: 0
+  swapsListedApart: 0
+  swapInput: {fileID: 0}
+  swapFor: []
+  swapQualityFactors: []
+  swapOutputs: []
+  keepsWear: 0
+  swapInput2: {fileID: 0}
+  swapFor2: []
+  family: {fileID: 11400000, guid: b593876a19b658b489a9599157a38822, type: 2}
+  familyChoices:
+  - Stone

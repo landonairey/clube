@@ -28,7 +28,7 @@ MonoBehaviour:
   amount: 5
   experienceSkill: 1
   experience: 6
-  unlockSkill: 0
+  unlockSkill: 1
   unlockLevel: 0
   qualityFactor: 1
   extracts: {fileID: 0}
@@ -42,5 +42,6 @@ MonoBehaviour:
   keepsWear: 0
   swapInput2: {fileID: 0}
   swapFor2: []
-  family: {fileID: 0}
-  familyChoices: []
+  family: {fileID: 11400000, guid: f11cea1ec0461a840a7639a2d6b19ad4, type: 2}
+  familyChoices:
+  - Birch

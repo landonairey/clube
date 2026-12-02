@@ -102,6 +102,11 @@ namespace Clube.Game
         private void Awake()
         {
             worldView = GetComponent<WorldView>();
+            // GL965: hurt animals' health bars.
+            if (GetComponent<AnimalHealthBars>() == null)
+            {
+                gameObject.AddComponent<AnimalHealthBars>();
+            }
         }
 
         private void OnDisable()

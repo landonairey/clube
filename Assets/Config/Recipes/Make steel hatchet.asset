@@ -16,17 +16,32 @@ MonoBehaviour:
   inputs:
   - Item: {fileID: 11400000, guid: 9b95ddb7870a07cd6171db16b357ea54, type: 2}
     Count: 2
+    Group: {fileID: 0}
   - Item: {fileID: 11400000, guid: 4f717f7cc0f3ec743b5f84c88baea32c, type: 2}
     Count: 1
     Group: {fileID: 11400000, guid: 0e3f100a2a624556b9107f2b7b0d30a9, type: 2}
   output:
     Item: {fileID: 11400000, guid: 7bf44395cc938b9666506a488e536999, type: 2}
     Count: 1
+    Group: {fileID: 0}
   work: 1
   amount: 12
   experienceSkill: 5
   experience: 32
   unlockSkill: 1
   unlockLevel: 6
+  qualityFactor: 1
   extracts: {fileID: 0}
   typicalGrade: 0.2
+  takesIngotForms: 0
+  swapsListedApart: 0
+  swapInput: {fileID: 0}
+  swapFor: []
+  swapQualityFactors: []
+  swapOutputs: []
+  keepsWear: 0
+  swapInput2: {fileID: 0}
+  swapFor2: []
+  family: {fileID: 11400000, guid: 0ecdd0dcc1202f94c9f33a24687ad1d1, type: 2}
+  familyChoices:
+  - Steel

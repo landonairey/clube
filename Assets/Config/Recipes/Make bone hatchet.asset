@@ -19,12 +19,29 @@ MonoBehaviour:
     Group: {fileID: 11400000, guid: 0e3f100a2a624556b9107f2b7b0d30a9, type: 2}
   - Item: {fileID: 11400000, guid: 1608d7cd1b7b4d6aa9b2c5a00c46f57e, type: 2}
     Count: 1
+    Group: {fileID: 0}
   output:
     Item: {fileID: 11400000, guid: 0ccf4994b50e4420922300a384d1c2e4, type: 2}
     Count: 1
+    Group: {fileID: 0}
   work: 1
   amount: 4
   experienceSkill: 1
   experience: 10
   unlockSkill: 1
   unlockLevel: 2
+  qualityFactor: 1
+  extracts: {fileID: 0}
+  typicalGrade: 0.2
+  takesIngotForms: 0
+  swapsListedApart: 0
+  swapInput: {fileID: 0}
+  swapFor: []
+  swapQualityFactors: []
+  swapOutputs: []
+  keepsWear: 0
+  swapInput2: {fileID: 0}
+  swapFor2: []
+  family: {fileID: 11400000, guid: 0ecdd0dcc1202f94c9f33a24687ad1d1, type: 2}
+  familyChoices:
+  - Bone

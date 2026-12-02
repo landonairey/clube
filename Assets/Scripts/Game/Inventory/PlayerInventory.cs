@@ -39,7 +39,7 @@ namespace Clube.Game
         [SerializeField]
         private bool listLayout = true;
 
-        [Tooltip("List inventory: slots in the bag, behind the hands. The list shows them all, so the number only caps how many different stacks fit.")]
+        [Tooltip("List inventory: slots the bag starts with, behind the hands. It grows when full (GL963), so this caps nothing.")]
         [SerializeField, Min(10)]
         private int bagSlots = 120;
 
@@ -163,6 +163,9 @@ namespace Clube.Game
                 // A body slot takes only what's worn there (items 18, 19).
                 Accepts = (slot, item) => slot < bagSlots + HandSlots * 2 || (int)item.WornOn == slot - (bagSlots + HandSlots * 2) + 1,
             };
+            // GL963: the bag has no cap; it grows when full, and new stacks never start in a hand or body slot.
+            listItems.GrowsAt = bagSlots;
+            listItems.Grew += (at, count) => bagSlots += count;
             int hand = 0;
             foreach (StartingItem start in startingItems)
             {
@@ -204,6 +207,34 @@ namespace Clube.Game
             {
                 tools.Collected -= OnCollected;
             }
+        }
+
+        /// <summary>The bag size saves made before GL963 had.</summary>
+        public const int OldBagSlots = 120;
+
+        /// <summary>
+        /// A saved list inventory's slots laid out for this one (GL963): the bag grows to the saved bag's size if that was bigger,
+        /// and the hand and body slots after a smaller saved bag move along to where they are now. <paramref name="savedBag"/> 0:
+        /// a save from before, with <see cref="OldBagSlots"/>.
+        /// </summary>
+        public IReadOnlyList<StackSave> MatchBag(IReadOnlyList<StackSave> saved, int savedBag)
+        {
+            savedBag = savedBag > 0 ? savedBag : OldBagSlots;
+            if (savedBag > bagSlots)
+            {
+                listItems.GrowBy(savedBag - bagSlots);
+            }
+            if (savedBag == bagSlots)
+            {
+                return saved;
+            }
+            var laid = new List<StackSave>(listItems.SlotCount);
+            for (int slot = 0; slot < listItems.SlotCount; slot++)
+            {
+                int from = slot < bagSlots ? (slot < savedBag ? slot : -1) : slot - bagSlots + savedBag;
+                laid.Add(from >= 0 && from < saved.Count ? saved[from] : default);
+            }
+            return laid;
         }
 
         /// <summary>Shows what came in some other way than the tools (GL387: crushing on a boulder) in the pickup notices.</summary>

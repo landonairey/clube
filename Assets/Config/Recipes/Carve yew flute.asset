@@ -42,5 +42,6 @@ MonoBehaviour:
   keepsWear: 0
   swapInput2: {fileID: 0}
   swapFor2: []
-  family: {fileID: 0}
-  familyChoices: []
+  family: {fileID: 11400000, guid: d29aabdc9ec91a44e8865d0719410447, type: 2}
+  familyChoices:
+  - Yew

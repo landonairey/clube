@@ -145,8 +145,9 @@ namespace Clube.Core
             {
                 return false;
             }
-            foreach (ItemAmount input in recipe.Inputs)
+            foreach (ItemAmount each in recipe.Inputs)
             {
+                ItemAmount input = Narrowed(each);
                 if (input.IsSet && (items != null ? items.Count(input) : 0) + Input.Count(input) < input.Count)
                 {
                     return false;
@@ -432,6 +433,53 @@ namespace Clube.Core
             return false;
         }
 
+        // GL966: the member of a group input the player picked (the stick's wood, the cordage); absent, any member does.
+        private readonly Dictionary<ItemGroup, ItemDefinition> groupPicks = new Dictionary<ItemGroup, ItemDefinition>();
+
+        /// <summary>The member of <paramref name="group"/> picked for its inputs here (GL966: Maple stick), or null for any.</summary>
+        public ItemDefinition GroupPick(ItemGroup group)
+        {
+            return group != null && groupPicks.TryGetValue(group, out ItemDefinition item) ? item : null;
+        }
+
+        /// <summary>Picks the member of <paramref name="group"/> its inputs here take (GL966); null takes any member again.</summary>
+        public void SetGroupPick(ItemGroup group, ItemDefinition item)
+        {
+            if (group == null)
+            {
+                return;
+            }
+            if (item == null || !group.Contains(item))
+            {
+                groupPicks.Remove(group);
+            }
+            else
+            {
+                groupPicks[group] = item;
+            }
+            Changed?.Invoke();
+        }
+
+        /// <summary>An input as loading reads it (GL966): a group input with a picked member takes only that member.</summary>
+        public ItemAmount Narrowed(ItemAmount input)
+        {
+            ItemDefinition pick = GroupPick(input.Group);
+            return pick != null ? new ItemAmount(pick, input.Count) : input;
+        }
+
+        // True when the recipe takes the item once group picks narrow its inputs (GL966: birch sticks leave for maple).
+        private bool TakesNarrowed(Recipe recipe, ItemDefinition item)
+        {
+            foreach (ItemAmount input in recipe.Inputs)
+            {
+                if (input.IsSet && Narrowed(input).Accepts(item))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>
         /// Loads a recipe from another inventory (the player's, GL80, GL140): whatever in the input slots
         /// the recipe doesn't take goes back there first, then each input gets one batch, and then each
@@ -447,14 +495,15 @@ namespace Clube.Core
             for (int slot = 0; slot < Input.SlotCount; slot++)
             {
                 ItemDefinition item = Input[slot].Item;
-                if (item != null && !recipe.Takes(item))
+                if (item != null && !TakesNarrowed(recipe, item))
                 {
                     Input.MoveTo(slot, from, keepApart: true);
                 }
             }
             int moved = 0;
-            foreach (ItemAmount input in recipe.Inputs)
+            foreach (ItemAmount each in recipe.Inputs)
             {
+                ItemAmount input = Narrowed(each);
                 int missing = input.Count - Input.Count(input);
                 if (input.IsSet && missing > 0)
                 {
@@ -463,8 +512,9 @@ namespace Clube.Core
             }
             // A full stack of each (GL140), onto what each input already holds so every input keeps its slot; only stacks
             // of the same quality, so a worse stack never tops up a refined one (GL256).
-            foreach (ItemAmount input in recipe.Inputs)
+            foreach (ItemAmount each in recipe.Inputs)
             {
+                ItemAmount input = Narrowed(each);
                 if (!input.IsSet)
                 {
                     continue;
