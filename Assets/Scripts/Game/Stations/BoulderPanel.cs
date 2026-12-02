@@ -33,7 +33,7 @@ namespace Clube.Game
         private const int OutputCapacity = 24;
 
         // The recipe rows, in the order of Job.
-        private static readonly string[] RecipeNames = { "Refine material", "Stone hand axe", "Crush ore" };
+        private static readonly string[] RecipeNames = { "Refine material", "Stone hand axe", "Crush material" };
 
         private enum Job { Refine, Knap, Crush }
 
@@ -324,7 +324,7 @@ namespace Clube.Game
         private string Detail => Pick(
             "Pick the impurities out of a mixed stack, a pass at a time. Hold Refine to keep going.",
             "Knock one stone, bone or flint into a hand axe.",
-            $"Crush ore an item at a time: some of its stone comes off as crushed stone. Needs {bashing.CrushRequirement.Skill} {bashing.CrushRequirement.Level}. Hold Crush to keep going.");
+            $"Crush material (stone or ore) an item at a time: some of its stone comes off as crushed stone. Needs {bashing.CrushRequirement.Skill} {bashing.CrushRequirement.Level}. Hold Crush to keep going.");
 
         // The description's height at this width: as many lines as it wraps to, at least one row.
         private float DetailHeight(float width)
@@ -341,7 +341,7 @@ namespace Clube.Game
             float gap = InventoryGridGui.Gap;
             float x = area.x;
             float y = area.y;
-            GUI.Label(new Rect(x, y, area.width, 32f), Pick("Refine material", "Hand axe", "Crush ore"), titleStyle);
+            GUI.Label(new Rect(x, y, area.width, 32f), Pick("Refine material", "Hand axe", "Crush material"), titleStyle);
             y += 34f;
             float detailHeight = DetailHeight(area.width);
             GUI.Label(new Rect(x, y, area.width, detailHeight), Detail, detailStyle);

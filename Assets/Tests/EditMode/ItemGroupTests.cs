@@ -127,5 +127,25 @@ namespace Clube.Core.Tests
             Object.DestroyImmediate(birchWood);
             Object.DestroyImmediate(yewWood);
         }
+
+        [Test]
+        public void APickedGroupMember_IsTheOnlyOneLoaded()
+        {
+            // GL966: the Stick dropdown set to maple loads maple sticks, and sends birch ones back.
+            var station = new CraftingStation(StationKind.Worktop, new[] { makePick });
+            var items = new Inventory(10);
+            items.Add(stone, 1);
+            items.Add(birch, 3);
+            items.Add(maple, 3);
+            station.LoadFor(makePick, items);
+            station.SetGroupPick(sticks, maple);
+
+            station.LoadFor(makePick, items);
+
+            Assert.AreEqual(3, station.Input.Count(maple));
+            Assert.AreEqual(0, station.Input.Count(birch));
+            Assert.AreEqual(3, items.Count(birch));
+            Assert.IsTrue(station.CanFill(makePick, items));
+        }
     }
 }

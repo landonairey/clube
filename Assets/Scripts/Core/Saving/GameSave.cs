@@ -86,6 +86,9 @@ namespace Clube.Core
         /// <summary>Every inventory slot in order, empty ones included.</summary>
         public List<StackSave> Slots = new List<StackSave>();
 
+        /// <summary>How many of <see cref="Slots"/> are the bag, before the hands and body (GL963: the bag grows). 0 in saves made before: 120.</summary>
+        public int BagSlots;
+
         public int HotbarSelected;
 
         public float Coins;

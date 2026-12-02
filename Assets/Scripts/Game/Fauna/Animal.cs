@@ -60,6 +60,9 @@ namespace Clube.Game
 
         public bool CanBeShot => CanBeStruck;
 
+        /// <summary>Raised on every hit that lands (GL965): the animal and the damage dealt, for its health bar.</summary>
+        public static event System.Action<Animal, float> Wounded;
+
         internal void Setup(AnimalHerds owner, AnimalHerds.Herd herd, AnimalSpecies species, int seed, string key, Material material)
         {
             this.owner = owner;
@@ -109,6 +112,7 @@ namespace Clube.Game
             Vector3 local = transform.parent != null ? transform.parent.InverseTransformPoint(from) : from;
             hopTimer = HopSeconds;
             bool killed = Brain.Hit(damage, new Vector2(local.x, local.z));
+            Wounded?.Invoke(this, damage);
             AnimalVoices.PlayHit(transform.position + Vector3.up * (Species.ShoulderHeight * 0.5f), killed);
             if (killed)
             {

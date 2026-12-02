@@ -16,12 +16,14 @@ MonoBehaviour:
   inputs:
   - Item: {fileID: 11400000, guid: 6942444238c904f45ae591e148df29a1, type: 2}
     Count: 2
+    Group: {fileID: 0}
   - Item: {fileID: 11400000, guid: 4f717f7cc0f3ec743b5f84c88baea32c, type: 2}
     Count: 1
     Group: {fileID: 11400000, guid: 0e3f100a2a624556b9107f2b7b0d30a9, type: 2}
   output:
     Item: {fileID: 11400000, guid: 75884212da9ef2040ac6fa7449e6da69, type: 2}
     Count: 1
+    Group: {fileID: 0}
   work: 1
   amount: 16
   experienceSkill: 5
@@ -31,3 +33,15 @@ MonoBehaviour:
   qualityFactor: 1
   extracts: {fileID: 0}
   typicalGrade: 0.2
+  takesIngotForms: 0
+  swapsListedApart: 0
+  swapInput: {fileID: 0}
+  swapFor: []
+  swapQualityFactors: []
+  swapOutputs: []
+  keepsWear: 0
+  swapInput2: {fileID: 0}
+  swapFor2: []
+  family: {fileID: 11400000, guid: 77802fa21eebb124f8b922dbe305d85e, type: 2}
+  familyChoices:
+  - Bronze

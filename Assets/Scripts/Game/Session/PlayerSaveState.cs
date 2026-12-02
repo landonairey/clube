@@ -56,6 +56,7 @@ namespace Clube.Game
             if (inventory != null)
             {
                 save.Slots = StackSaving.Capture(inventory.Inventory);
+                save.BagSlots = inventory.UsesList ? inventory.BagSlots : 0;
             }
             if (hotbar != null)
             {
@@ -121,7 +122,7 @@ namespace Clube.Game
             }
             if (inventory != null)
             {
-                StackSaving.Restore(inventory.Inventory, save.Slots, items.Find, materials);
+                StackSaving.Restore(inventory.Inventory, inventory.UsesList ? inventory.MatchBag(save.Slots, save.BagSlots) : save.Slots, items.Find, materials);
             }
             if (hotbar != null)
             {

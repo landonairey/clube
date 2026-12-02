@@ -434,5 +434,37 @@ namespace Clube.Core.Tests
             Object.DestroyImmediate(fallen);
             Object.DestroyImmediate(dirt);
         }
+
+        [Test]
+        public void AGrowingInventory_GrowsWhenFull_AndNeverStartsAStackPastItsRun()
+        {
+            // GL963: a bag of 2 before a "hand" slot; new stacks never go in the hand, the bag grows instead.
+            var inventory = new Inventory(3) { GrowsAt = 2 };
+            int grown = 0;
+            inventory.Grew += (at, count) => grown += count;
+
+            Assert.AreEqual(0, inventory.Add(ore, 25));
+
+            Assert.AreEqual(25, inventory.Count(ore));
+            Assert.AreEqual(Inventory.GrowStep, grown);
+            Assert.AreEqual(2 + Inventory.GrowStep, inventory.GrowsAt);
+            Assert.IsTrue(inventory[inventory.SlotCount - 1].IsEmpty, "the slot past the run (a hand) stays empty");
+        }
+
+        [Test]
+        public void MoveInto_AFullGrowingRun_GrowsAndMovesTheStackOut()
+        {
+            // GL963: unequipping into a full bag.
+            var inventory = new Inventory(3) { GrowsAt = 2 };
+            inventory.Add(ore, 20);
+            inventory.Set(2, new ItemStack(stone, 3));
+
+            int moved = inventory.MoveInto(2, 0, 2);
+
+            Assert.AreEqual(3, moved);
+            Assert.AreEqual(3, inventory.Count(stone));
+            Assert.IsTrue(inventory[inventory.SlotCount - 1].IsEmpty, "the hand is empty");
+            Assert.AreEqual(stone, inventory[2].Item);
+        }
     }
 }

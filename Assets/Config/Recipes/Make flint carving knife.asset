@@ -42,5 +42,6 @@ MonoBehaviour:
   keepsWear: 0
   swapInput2: {fileID: 0}
   swapFor2: []
-  family: {fileID: 0}
-  familyChoices: []
+  family: {fileID: 11400000, guid: 969a99a8f0836934993092003353951d, type: 2}
+  familyChoices:
+  - Flint

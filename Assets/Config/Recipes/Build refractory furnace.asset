@@ -16,9 +16,11 @@ MonoBehaviour:
   inputs:
   - Item: {fileID: 11400000, guid: 112b87d214ba1e74cb65d413e7a0499d, type: 2}
     Count: 100
+    Group: {fileID: 0}
   output:
     Item: {fileID: 11400000, guid: 7d2aaf3fdf59a2d45adb49b20f3bcd8b, type: 2}
     Count: 1
+    Group: {fileID: 0}
   work: 1
   amount: 6
   experienceSkill: 1
@@ -28,3 +30,15 @@ MonoBehaviour:
   qualityFactor: 1
   extracts: {fileID: 0}
   typicalGrade: 0.2
+  takesIngotForms: 0
+  swapsListedApart: 0
+  swapInput: {fileID: 0}
+  swapFor: []
+  swapQualityFactors: []
+  swapOutputs: []
+  keepsWear: 0
+  swapInput2: {fileID: 0}
+  swapFor2: []
+  family: {fileID: 11400000, guid: b593876a19b658b489a9599157a38822, type: 2}
+  familyChoices:
+  - Refractory

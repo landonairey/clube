@@ -23,7 +23,7 @@ namespace Clube.Core
         // Qualities closer than this stack together: the same to the percent shown.
         private const float SameQuality = 0.005f;
 
-        private readonly ItemStack[] slots;
+        private ItemStack[] slots;
 
         public Inventory(int slotCount)
         {
@@ -38,6 +38,19 @@ namespace Clube.Core
         /// true for every slot and item, for an inventory any item goes anywhere in. Adding and moving keep to it.
         /// </summary>
         public Func<int, ItemDefinition, bool> Accepts { get; set; }
+
+        /// <summary>
+        /// A growing inventory (GL963: the list bag has no cap): the end of the run of slots, from 0, where <see cref="Add"/> starts
+        /// new stacks, which grows by <see cref="GrowStep"/> empty slots whenever it is full. The slots after it (hands, body) only
+        /// take what is put there or tops up a stack there. -1: a fixed inventory, new stacks go in any empty slot.
+        /// </summary>
+        public int GrowsAt { get; set; } = -1;
+
+        /// <summary>Empty slots a growing inventory adds at a time.</summary>
+        public const int GrowStep = 20;
+
+        /// <summary>Raised when a growing inventory adds slots: where, and how many. Slots from there on moved up by that many.</summary>
+        public event Action<int, int> Grew;
 
         public int SlotCount => slots.Length;
 
@@ -156,13 +169,21 @@ namespace Clube.Core
                     }
                 }
             }
-            for (int i = 0; i < slots.Length && left > 0; i++)
+            for (int pass = 0; pass < 2 && left > 0; pass++)
             {
-                if (slots[i].IsEmpty && Fits(i, item))
+                for (int i = 0; i < slots.Length && left > 0; i++)
                 {
-                    int moved = Math.Min(left, item.MaxStack);
-                    slots[i] = new ItemStack(item, moved, contents, wear, quality);
-                    left -= moved;
+                    if (slots[i].IsEmpty && StartsStack(i) && Fits(i, item))
+                    {
+                        int moved = Math.Min(left, item.MaxStack);
+                        slots[i] = new ItemStack(item, moved, contents, wear, quality);
+                        left -= moved;
+                    }
+                }
+                // A growing inventory makes room for the rest (GL963).
+                if (left > 0 && !Grow((left + item.MaxStack - 1) / Math.Max(1, item.MaxStack)))
+                {
+                    break;
                 }
             }
             bool partAdded = part > ItemStack.PartEpsilon && AddPart(item, part, contents, quality, keepApart, anyQuality);
@@ -706,6 +727,17 @@ namespace Clube.Core
                     left = 0f;
                 }
             }
+            // Into a growing inventory's full run (GL963: unequipping into a full bag): it grows, and the slot moved from, after the
+            // run, moves up with the rest.
+            if (left > ItemStack.PartEpsilon && end == GrowsAt && Grow(1) && Fits(end, stack.Item))
+            {
+                if (from >= end)
+                {
+                    from += GrowsAt - end;
+                }
+                slots[end] = OfAmount(stack.Item, left, stack.Contents, stack.Wear, stack.Quality);
+                left = 0f;
+            }
             float movedAmount = stack.Amount - Math.Max(0f, left);
             if (movedAmount > ItemStack.PartEpsilon)
             {
@@ -808,6 +840,37 @@ namespace Clube.Core
             }
         }
 
+        // Whether Add may start a new stack in a slot: any slot of a fixed inventory, only the growing run of a growing one.
+        private bool StartsStack(int slot)
+        {
+            return GrowsAt < 0 || slot < GrowsAt;
+        }
+
+        // Adds at least <paramref name="needed"/> empty slots (a GrowStep at least) at the end of a growing inventory's run
+        // (GL963). False for a fixed inventory.
+        private bool Grow(int needed, bool exact = false)
+        {
+            if (GrowsAt < 0 || GrowsAt > slots.Length)
+            {
+                return false;
+            }
+            int at = GrowsAt;
+            int count = exact ? needed : Math.Max(GrowStep, needed);
+            var grown = new ItemStack[slots.Length + count];
+            Array.Copy(slots, 0, grown, 0, at);
+            Array.Copy(slots, at, grown, at + count, slots.Length - at);
+            slots = grown;
+            GrowsAt = at + count;
+            Grew?.Invoke(at, count);
+            return true;
+        }
+
+        /// <summary>Grows a growing inventory's run by <paramref name="count"/> empty slots (a save holding a bigger bag). False for a fixed one.</summary>
+        public bool GrowBy(int count)
+        {
+            return count > 0 && Grow(count, true);
+        }
+
         private bool Fits(int slot, ItemDefinition item)
         {
             return Accepts == null || item == null || Accepts(slot, item);
@@ -834,11 +897,17 @@ namespace Clube.Core
             }
             for (int i = 0; i < slots.Length && left > ItemStack.PartEpsilon; i++)
             {
-                if (slots[i].IsEmpty && Fits(i, item))
+                if (slots[i].IsEmpty && StartsStack(i) && Fits(i, item))
                 {
                     slots[i] = new ItemStack(item, 0, contents, 0, quality, left);
                     left = 0f;
                 }
+            }
+            int first = GrowsAt;
+            if (left > ItemStack.PartEpsilon && Grow(1) && Fits(first, item))
+            {
+                slots[first] = new ItemStack(item, 0, contents, 0, quality, left);
+                left = 0f;
             }
             return left < part - ItemStack.PartEpsilon;
         }

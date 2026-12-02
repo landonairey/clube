@@ -6974,7 +6974,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e45a586bfc9bf8948954718730748a0a, type: 2}
   - {fileID: 11400000, guid: fba474c782c476f4f993a45cd39a1374, type: 2}
   - {fileID: 11400000, guid: 5ec8e0ac578bb0e4db7dae5132312b4d, type: 2}
-  - {fileID: 0}
   - {fileID: 11400000, guid: 6fadc24742a123946b249fca8b1a81a3, type: 2}
   - {fileID: 11400000, guid: 63359869219cf39449672313b6798328, type: 2}
   - {fileID: 11400000, guid: 3b915b6e75ae6fe4883f76455350ed82, type: 2}
@@ -6992,6 +6991,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5d8c611339375ae438496ab49f8d36ad, type: 2}
   - {fileID: 11400000, guid: 7319b2d4cb9202c48b6c9361297cec7e, type: 2}
   - {fileID: 11400000, guid: 18dc139ccfacf644db7a8add852d23d2, type: 2}
+  - {fileID: 11400000, guid: 63dd2767a68222440a55a2b4db05d78b, type: 2}
+  - {fileID: 11400000, guid: aa3f4e5562f2f7a4dbdbde3a8f1c343a, type: 2}
+  - {fileID: 11400000, guid: 296425c8367f5f5439184ae37092b596, type: 2}
+  - {fileID: 11400000, guid: 2e75d70648e387f43ba3d673b24c0614, type: 2}
+  - {fileID: 11400000, guid: 7ed2fed265e55b94aae282d260782fe9, type: 2}
   kinds:
   - Material: {fileID: 11400000, guid: a7a179311785ad14bab47c68162a300f, type: 2}
     Name: Flat Rock
