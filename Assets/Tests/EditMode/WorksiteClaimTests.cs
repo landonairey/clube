@@ -52,6 +52,14 @@ namespace Clube.Core.Tests
             Assert.AreEqual(1, bands.Count, "One row of twine (bark with loops of twine in its texture).");
             Assert.IsTrue(bands.Contains(4), "Halfway up the stump.");
             Assert.IsTrue(WorksiteClaim.IsClaimed(world, piece, Twine, Twine));
+
+            // GL956: unclaiming puts the wood back where the twine was.
+            Assert.Greater(WorksiteClaim.Unclaim(world, piece, Twine, Twine), 0);
+            Assert.IsFalse(WorksiteClaim.IsClaimed(world, piece, Twine, Twine));
+            foreach (Vector3Int sample in piece)
+            {
+                Assert.AreEqual(Wood, world.GetMaterial(sample));
+            }
         }
 
         [Test]

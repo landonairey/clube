@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Clube.Core
 {
     /// <summary>
-    /// The player's one waypoint on the bounded map (GL866): either a settlement of the plan (by its index) or a dropped
-    /// pin, at a position in the map's own metres (x east, y north, as <see cref="PlannedSettlement.Position"/>).
+    /// The player's one waypoint on the bounded map (GL866): a settlement of the plan (by its index), the family's Home
+    /// (GL953) or a dropped pin, at a position in the map's own metres (x east, y north, as <see cref="PlannedSettlement.Position"/>).
     /// A value type: setting a new one replaces the old. Saved as one short string (<see cref="Encode"/>).
     /// </summary>
     public readonly struct MapWaypoint
@@ -16,14 +16,20 @@ namespace Clube.Core
         /// <summary>True when there is a waypoint.</summary>
         public bool IsSet { get; }
 
-        /// <summary>The settlement's index in the plan, or -1 for a dropped pin.</summary>
+        /// <summary>The settlement's index in the plan, or -1 for a dropped pin, -2 for Home (GL953).</summary>
         public int Settlement { get; }
 
         /// <summary>Where it is, in the map's metres (x east, y north).</summary>
         public Vector2 Position { get; }
 
         /// <summary>True for a dropped pin rather than a settlement.</summary>
-        public bool IsPin => IsSet && Settlement < 0;
+        public bool IsPin => IsSet && Settlement == PinIndex;
+
+        /// <summary>True for the family's Home (GL953).</summary>
+        public bool IsHome => IsSet && Settlement == HomeIndex;
+
+        private const int PinIndex = -1;
+        private const int HomeIndex = -2;
 
         private MapWaypoint(int settlement, Vector2 position)
         {
@@ -41,10 +47,16 @@ namespace Clube.Core
         /// <summary>A pin dropped at this map position.</summary>
         public static MapWaypoint Pin(Vector2 position)
         {
-            return new MapWaypoint(-1, position);
+            return new MapWaypoint(PinIndex, position);
         }
 
-        /// <summary>"settlement;x;y" (settlement -1 for a pin), or empty for none.</summary>
+        /// <summary>The family's Home, at this map position (GL953).</summary>
+        public static MapWaypoint Home(Vector2 position)
+        {
+            return new MapWaypoint(HomeIndex, position);
+        }
+
+        /// <summary>"settlement;x;y" (settlement -1 for a pin, -2 for Home), or empty for none.</summary>
         public string Encode()
         {
             if (!IsSet)
@@ -71,7 +83,8 @@ namespace Clube.Core
             {
                 return None;
             }
-            return settlement < 0 ? Pin(new Vector2(x, y)) : AtSettlement(settlement, new Vector2(x, y));
+            var at = new Vector2(x, y);
+            return settlement == HomeIndex ? Home(at) : settlement < 0 ? Pin(at) : AtSettlement(settlement, at);
         }
 
         /// <summary>

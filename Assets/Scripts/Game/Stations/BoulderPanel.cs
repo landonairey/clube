@@ -238,6 +238,14 @@ namespace Clube.Game
             float x = panel.x + Padding;
             float y = panel.y + Padding;
             GUI.Label(new Rect(x, y, inner, 28f), "Boulder   (E to close)");
+            // GL956: a claimed boulder is let go here; only then can tools mine it away.
+            if (GameUi.Button(new Rect(x + inner - 130f, y - 2f, 130f, 28f), "Unclaim"))
+            {
+                Vector3 at = boulder;
+                Close();
+                GetComponent<BoulderWorksites>()?.Unclaim(at);
+                return;
+            }
             y += 34f;
 
             // The recipes on the left, the work on the right, as at a station.

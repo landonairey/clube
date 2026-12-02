@@ -42,6 +42,8 @@ namespace Clube.Game
         private readonly Dictionary<Vector3Int, StationObject> stations = new Dictionary<Vector3Int, StationObject>();
         private readonly Dictionary<Vector3Int, UnclaimedWorksite> unclaimed = new Dictionary<Vector3Int, UnclaimedWorksite>();
         private readonly HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
+        private readonly Dictionary<Vector3Int, bool> claimedSamples = new Dictionary<Vector3Int, bool>();
+        private int claimsFrame = -1;
         private readonly Stack<Vector3Int> pending = new Stack<Vector3Int>();
 
         /// <summary>The samples of the worktop piece the last <see cref="Find"/> found, for the interact outline (GL368).</summary>
@@ -126,10 +128,80 @@ namespace Clube.Game
                 else
                 {
                     station.Configure("Stump", StationKind.Worktop, recipes);
+                    // GL956: a claimed stump is only let go from its screen.
+                    Vector3Int at = key;
+                    StationObject made2 = station;
+                    station.Unclaim = () => UnclaimStump(view, at, made2);
                 }
                 stations[key] = station;
             }
             return station;
+        }
+
+        // GL956: the twine comes back off the stump at this key and its station goes, so it can be claimed again or cut away.
+        private void UnclaimStump(WorldView view, Vector3Int key, StationObject station)
+        {
+            VoxelMaterial twine = view.Config.Materials != null ? view.Config.Materials.Find(TwineName) : null;
+            if (twine == null)
+            {
+                return;
+            }
+            if (IsWorktopSample(view.World, view.Config.Materials, view.Config.IsoLevel, key))
+            {
+                LowestSample(view.World, view.Config.Materials, view.Config.IsoLevel, key);
+                WorksiteClaim.Unclaim(view.World, new List<Vector3Int>(seen), twine.Id, twine.Id);
+            }
+            stations.Remove(key);
+            unclaimed.Remove(key);
+            if (station != null)
+            {
+                Destroy(station.gameObject);
+            }
+        }
+
+        /// <summary>
+        /// GL956: whether this sample is part of a claimed stump (its piece of worktop wood carries twine), so tools leave it
+        /// alone. A piece's answer is kept for every sample of it for the rest of the frame.
+        /// </summary>
+        public bool IsClaimedStump(World world, MaterialRegistry registry, float iso, Vector3Int sample)
+        {
+            if (claimsFrame != Time.frameCount)
+            {
+                claimsFrame = Time.frameCount;
+                claimedSamples.Clear();
+            }
+            if (claimedSamples.TryGetValue(sample, out bool known))
+            {
+                return known;
+            }
+            VoxelMaterial twine = registry != null ? registry.Find(TwineName) : null;
+            if (twine == null || !IsWorktopSample(world, registry, iso, sample) || KindOf(world.GetMaterial(sample)) != null)
+            {
+                return false;
+            }
+            var piece = new HashSet<Vector3Int> { sample };
+            var open = new Stack<Vector3Int>();
+            open.Push(sample);
+            bool claimed = false;
+            while (open.Count > 0 && piece.Count < MaxSamples)
+            {
+                Vector3Int at = open.Pop();
+                claimed |= world.GetMaterial(at) == twine.Id;
+                foreach (Vector3Int step in Neighbours)
+                {
+                    Vector3Int next = at + step;
+                    if (!piece.Contains(next) && IsWorktopSample(world, registry, iso, next))
+                    {
+                        piece.Add(next);
+                        open.Push(next);
+                    }
+                }
+            }
+            foreach (Vector3Int part in piece)
+            {
+                claimedSamples[part] = claimed;
+            }
+            return claimed;
         }
 
         private Kind KindOf(byte? material)

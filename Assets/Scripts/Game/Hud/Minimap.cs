@@ -305,8 +305,10 @@ namespace Clube.Game
                     Destroy(waypointIcon);
                 }
                 PlannedSettlement settlement = waypoint.SettlementIn(session.Plan);
-                string icon = settlement != null ? settlement.Type.Icon : "pin";
-                Color shape = settlement != null ? new Color(0.78f, 0.80f, 0.84f) : WorldMapScreen.WaypointColour;
+                bool home = waypoint.Current.IsHome;
+                string icon = settlement != null ? settlement.Type.Icon : home ? "home" : "pin";
+                // GL953: Home keeps its gold, as on the map.
+                Color shape = settlement != null ? new Color(0.78f, 0.80f, 0.84f) : home ? new Color(1f, 0.78f, 0.12f) : WorldMapScreen.WaypointColour;
                 waypointIcon = MapIconTexture.Paint(icon, 44, new Color(0.17f, 0.10f, 0.06f), WorldMapScreen.WaypointColour, shape);
                 waypointImage.texture = waypointIcon;
             }

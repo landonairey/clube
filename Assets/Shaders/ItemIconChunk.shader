@@ -9,7 +9,7 @@ Shader "Clube/ItemIconChunk"
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _Tiling ("Texture repeats across one unit", Float) = 1
         _Vivid ("Colour and contrast push", Range(0, 1)) = 0
-        _Gloss ("Brightness and sheen", Range(0, 1)) = 0
+        _Gloss ("Shine, as the terrain draws it (GL954)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -81,11 +81,19 @@ Shader "Clube/ItemIconChunk"
                 float3 normalWS = normalize(input.normalWS);
                 Light mainLight = GetMainLight();
                 half3 light = mainLight.color * (saturate(dot(normalWS, mainLight.direction)) * 0.8 + 0.2) + SampleSH(normalWS);
-                // Gloss (GL913): as HeldItem.shader draws it, brighter still under these weaker lights.
-                half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                half sheen = pow(saturate(dot(normalWS, normalize(mainLight.direction + view))), 12.0);
-                half3 gloss = _Gloss * mainLight.color * (sheen * 0.3);
-                return half4(albedo * (1.0 + 1.1 * _Gloss) * input.color.rgb * light + gloss, 1.0);
+                // GL954: shine as the terrain draws it, as HeldItem.shader does: a sheen and glinting flecks, not brightened.
+                albedo *= input.color.rgb;
+                float3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                float3 halfway = normalize(mainLight.direction + view);
+                half3 lit = mainLight.color * saturate(dot(normalWS, mainLight.direction));
+                half sheen = pow(saturate(dot(normalWS, halfway)), 24.0) * 1.6;
+                float3 cell = floor(p * 56.0);
+                float h = frac(sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+                float3 tilt = frac(sin(cell.yzx * float3(91.7, 47.3, 13.1) + h * 31.0) * 4375.85) - 0.5;
+                float3 fleck = normalize(normalWS + tilt * 0.9);
+                half glint = step(0.55, h) * pow(saturate(dot(fleck, halfway)), 140.0) * 5.0;
+                half3 gleam = _Gloss * (lit * (albedo * sheen + glint * half3(1.0, 0.95, 0.75)) + SampleSH(normalWS) * step(0.9, h) * 0.6);
+                return half4(albedo * light + gleam, 1.0);
             }
             ENDHLSL
         }

@@ -100,7 +100,7 @@ namespace Clube.Game
                 // Built white: the texture gives the colour (or the material's flat colour, when it has no texture).
                 Color tint = material.Albedo != null ? item.IconTint : item.IconTint * material.DebugColor;
                 return new ItemIconModel(ItemChunkMeshes.Build(shape, Color.white), null, material.Albedo, tint, TurnOf(shape), ViewOf(shape),
-                    item.IconTextureZoom, item.IconVividness, gloss: item.IconGloss);
+                    item.IconTextureZoom, item.IconVividness, gloss: item.IconGloss * material.Shine);
             }
             return new ItemIconModel(ItemChunkMeshes.Build(shape, white ? Color.white : item.IconTint), null, null, Color.white, TurnOf(shape), ViewOf(shape));
         }
