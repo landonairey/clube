@@ -410,6 +410,16 @@ namespace Clube.Game
 
         private void SetWaypointAt(MapSession session, Vector2 pointer)
         {
+            // GL953: the Home badge first, so a click on Home makes it the waypoint.
+            if (TryGetHome(out Vector2 home))
+            {
+                Vector2 at = ToScreen(area, home);
+                if (view.Contains(at) && Vector2.Distance(pointer, at) < HomeIconSize * (view.width / 750f) * 1.5f)
+                {
+                    waypoint.SetHome(home);
+                    return;
+                }
+            }
             PlannedSettlement settlement = SettlementUnder(session, pointer);
             if (settlement != null)
             {
@@ -512,6 +522,12 @@ namespace Clube.Game
             }
             if (TryGetHome(out Vector2 home) && view.Contains(ToScreen(area, home)))
             {
+                if (waypoint.Current.IsHome)
+                {
+                    // GL953: Home as the waypoint glows in the waypoint colour, as a settlement does.
+                    Disc(ToScreen(area, home), HomeIconSize * scale * 1.3f + 7.5f * scale, Color.black);
+                    Disc(ToScreen(area, home), HomeIconSize * scale * 1.3f + 6.5f * scale, WaypointColour);
+                }
                 HomeBadge(ToScreen(area, home), HomeIconSize * scale, 2f * scale);
             }
             DrawPlayer(session, area, scale);

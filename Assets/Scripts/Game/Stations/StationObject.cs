@@ -41,6 +41,9 @@ namespace Clube.Game
 
         public string DisplayName => displayName;
 
+        /// <summary>GL956: takes the claim back off (a claimed stump), so the screen shows an Unclaim button; null for none.</summary>
+        public System.Action Unclaim { get; set; }
+
         public CraftingStation Station { get; private set; }
 
         public IReadOnlyList<Recipe> Recipes => recipes;

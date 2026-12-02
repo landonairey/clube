@@ -43,6 +43,49 @@ namespace Clube.Core
         }
 
         /// <summary>
+        /// Takes a claim back off (GL956): every sample of the piece carrying <paramref name="mark"/> or
+        /// <paramref name="otherMark"/> goes back to the most common other material of the piece (a stump's wood, a
+        /// boulder's stone). Returns how many samples changed; none when the piece has no other material to go back to.
+        /// </summary>
+        public static int Unclaim(World world, IEnumerable<Vector3Int> piece, byte mark, byte otherMark)
+        {
+            var counts = new Dictionary<byte, int>();
+            var marked = new List<Vector3Int>();
+            foreach (Vector3Int sample in piece)
+            {
+                byte? id = world.GetMaterial(sample);
+                if (!id.HasValue)
+                {
+                    continue;
+                }
+                if (id.Value == mark || id.Value == otherMark)
+                {
+                    marked.Add(sample);
+                    continue;
+                }
+                counts[id.Value] = counts.TryGetValue(id.Value, out int n) ? n + 1 : 1;
+            }
+            int best = -1, most = 0;
+            foreach (KeyValuePair<byte, int> count in counts)
+            {
+                if (count.Value > most || (count.Value == most && count.Key < best))
+                {
+                    most = count.Value;
+                    best = count.Key;
+                }
+            }
+            if (best < 0)
+            {
+                return 0;
+            }
+            foreach (Vector3Int sample in marked)
+            {
+                world.SetMaterial(sample, (byte)best);
+            }
+            return marked.Count;
+        }
+
+        /// <summary>
         /// Claims a stump, given its samples (backlog 2026-11-24b item 13): the wood is left as it is, and the outside samples
         /// of one row, halfway up from the ground to the lowest column top, take the twine material, whose texture is bark
         /// with thin loops of twine round it. One row only: the terrain blends a sample's material over its neighbours, so

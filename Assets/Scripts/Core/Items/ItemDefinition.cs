@@ -73,7 +73,7 @@ namespace Clube.Core
         [SerializeField, Range(0.1f, 1f)]
         private float gatheredQuality = 1f;
 
-        [Tooltip("A waxy or glassy lump (GL913: flint): its texture is drawn brighter, with a sheen, in the icon and in the hand.")]
+        [Tooltip("A waxy or glassy lump (GL913, GL954: flint): how much of its terrain material's shine it shows in the icon and in the hand, 0-1.")]
         [SerializeField, Range(0f, 1f)]
         private float iconGloss;
 
@@ -297,7 +297,7 @@ namespace Clube.Core
         /// <summary>The quality it is gathered from the world at (GL914).</summary>
         public float GatheredQuality => gatheredQuality;
 
-        /// <summary>How brightly its textured model shines, 0-1 (GL913).</summary>
+        /// <summary>How much of its material's shine its textured model shows, 0-1 (GL913, GL954).</summary>
         public float IconGloss => iconGloss;
 
         /// <summary>True when its quality reads as a grade word, not a % (GL795: sticks).</summary>

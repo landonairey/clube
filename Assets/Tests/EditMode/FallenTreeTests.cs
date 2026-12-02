@@ -19,6 +19,18 @@ namespace Clube.Core.Tests
             }
         }
 
+        // GL952: a rock lifted to show its top in deep water hung over the bed; it must have its bottom sunk in the bed.
+        [Test]
+        public void ARiverRock_RestsOnBed_OnlyWithItsBottomSunkIn()
+        {
+            const float bed = 10f, half = 0.5f;
+            Assert.IsTrue(RiverDebris.RestsOnBed(bed + half * 0.4f, half, bed), "sunk as placed in shallow water");
+            Assert.IsTrue(RiverDebris.RestsOnBed(bed - 1f, half, bed), "buried deeper");
+            // Water 2 m deep: lifting the rock to show its top (surface - half/2) leaves it hanging.
+            float lifted = bed + 2f - half * 0.5f;
+            Assert.IsFalse(RiverDebris.RestsOnBed(lifted, half, bed), "hung in deep water");
+        }
+
         [Test]
         public void RiverDebris_OnADryWorld_HasNothing()
         {

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Clube.Game
 {
     /// <summary>
-    /// The player's waypoint (GL866): set on the world map by a left click on a settlement or anywhere else (a pin),
+    /// The player's waypoint (GL866): set on the world map by a left click on a settlement, on Home (GL953) or anywhere else (a pin),
     /// removed by a right click; one at a time. Saved in the save's named values. The map highlights it and the
     /// <see cref="Minimap"/> points to it (GL867).
     /// </summary>
@@ -26,6 +26,12 @@ namespace Clube.Game
             {
                 Set(MapWaypoint.AtSettlement(settlement.Index, settlement.Position));
             }
+        }
+
+        /// <summary>Makes the family's Home, at this map position, the waypoint (GL953).</summary>
+        public void SetHome(Vector2 position)
+        {
+            Set(MapWaypoint.Home(position));
         }
 
         /// <summary>Drops a pin at this map position (x east, y north, in the map's metres), replacing any other waypoint.</summary>

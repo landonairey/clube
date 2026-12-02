@@ -122,9 +122,8 @@ namespace Clube.Core
                     wantLog = false;
                     continue;
                 }
-                if (rocks > 0)
+                if (rocks > 0 && TryRock(water, index, spot, attempt))
                 {
-                    AddRock(water, index, spot, attempt);
                     rocks--;
                 }
             }
@@ -181,18 +180,34 @@ namespace Clube.Core
             return true;
         }
 
-        // A rock in the stream whose top shows above the surface.
-        private void AddRock(WaterMap water, int index, float2 spot, int attempt)
+        /// <summary>How deep at least a rock's bottom is sunk into the bed, as a share of its half-height (GL952).</summary>
+        public const float MinSink = 0.4f;
+
+        // A rock in the stream whose top shows above the surface, its bottom sunk into the bed. GL952: where the water is
+        // deeper than the rock is tall, it used to be lifted to show its top and hung in the water; that spot is skipped.
+        private bool TryRock(WaterMap water, int index, float2 spot, int attempt)
         {
             var cell = new Vector2Int((int)math.floor(spot.x / CellSize), (int)math.floor(spot.y / CellSize));
             float size = math.lerp(0.5f, 1.2f, Roll(cell, 60 + attempt));
             float3 radii = new float3(size, size * math.lerp(0.5f, 0.8f, Roll(cell, 61 + attempt)), size * math.lerp(0.7f, 1f, Roll(cell, 62 + attempt)));
-            float bed = water.Surface[index] - water.Depth[index];
+            // The lower of the water map's bed and the ground there, so the rock reaches whichever is the real bottom.
+            float bed = math.min(water.Surface[index] - water.Depth[index], ground.Height(spot.x, spot.y));
             // Sunk into the bed so its top clears the surface by a little.
             float y = math.max(bed + radii.y * 0.4f, water.Surface[index] - radii.y * 0.5f);
+            if (!RestsOnBed(y, radii.y, bed))
+            {
+                return false;
+            }
             building.Add(TreePart.Boulder(
                 new float3(spot.x, y, spot.y), radii, Roll(cell, 63 + attempt) * 2f * math.PI,
                 float4.zero, float4.zero, float4.zero, float4.zero, rock));
+            return true;
+        }
+
+        /// <summary>Whether a rock centred at <paramref name="y"/>, <paramref name="halfHeight"/> tall each way, has its bottom in the bed (GL952).</summary>
+        public static bool RestsOnBed(float y, float halfHeight, float bed)
+        {
+            return y - halfHeight <= bed - MinSink * halfHeight + 1e-4f;
         }
     }
 }

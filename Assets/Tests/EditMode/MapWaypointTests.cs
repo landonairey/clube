@@ -36,6 +36,18 @@ namespace Clube.Core.Tests
         }
 
         [Test]
+        public void Home_RoundTrips_AndIsNeitherPinNorSettlement()
+        {
+            MapWaypoint back = MapWaypoint.Decode(MapWaypoint.Home(new Vector2(2500f, 1250.5f)).Encode());
+            Assert.IsTrue(back.IsSet);
+            Assert.IsTrue(back.IsHome);
+            Assert.IsFalse(back.IsPin);
+            Assert.AreEqual(2500f, back.Position.x);
+            Assert.AreEqual(1250.5f, back.Position.y);
+            Assert.IsFalse(MapWaypoint.Pin(Vector2.zero).IsHome);
+        }
+
+        [Test]
         public void Damaged_DecodesAsNone()
         {
             Assert.IsFalse(MapWaypoint.Decode("abc").IsSet);

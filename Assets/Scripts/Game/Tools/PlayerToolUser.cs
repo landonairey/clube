@@ -70,6 +70,9 @@ namespace Clube.Game
         private PlayerConsumables consumables;
         private PlayerInteractor interactor;
         private PlayerParcels parcels;
+        private StumpWorktops stumps;
+        private BoulderWorksites boulders;
+        private bool claimInReach;
         private OreKnowledge knowledge;
         private PlayerSkills skills;
         private float nextHitTime;
@@ -188,6 +191,8 @@ namespace Clube.Game
             consumables = GetComponent<PlayerConsumables>();
             interactor = GetComponent<PlayerInteractor>();
             parcels = GetComponent<PlayerParcels>();
+            stumps = GetComponent<StumpWorktops>();
+            boulders = GetComponent<BoulderWorksites>();
             knowledge = GetComponent<OreKnowledge>();
             skills = GetComponent<PlayerSkills>();
             // GL895: the wrong-tool popups, on the player without a scene edit.
@@ -284,7 +289,19 @@ namespace Clube.Game
                 waitForRelease = false;
             }
 
+            claimInReach = false;
+            if (boulders == null)
+            {
+                // BoulderBashing adds it in its own Awake, which may come after this one's.
+                boulders = GetComponent<BoulderWorksites>();
+            }
             FindTargets(tool);
+            // GL956: a claimed stump or boulder is left whole; the player is told how to free it.
+            if (claimInReach && useAction != null && useAction.action.WasPressedThisFrame())
+            {
+                lockHint = "Claimed: unclaim it from its screen (E) before cutting it away";
+                lockHintUntil = Time.time + 2.5f;
+            }
             if (ShouldHit(tool))
             {
                 Hit(tool);
@@ -368,6 +385,25 @@ namespace Clube.Game
                    || (worldView.transform.TransformPoint(hit.Point) - head.position).magnitude > distance;
         }
 
+        // Locked land (GL42) and claimed stumps and boulders (GL956) are left alone: the tool works right up to them.
+        private void DropLocked()
+        {
+            targets.RemoveAll(sample => !CanWork(sample));
+        }
+
+        /// <summary>Whether a hit may change this sample: not on locked land (GL42), not part of a claimed stump or boulder (GL956).</summary>
+        private bool CanWork(Vector3Int sample)
+        {
+            if (parcels != null && !parcels.CanEditSample(sample))
+            {
+                return false;
+            }
+            bool claimed = (boulders != null && boulders.Locks(sample))
+                || (stumps != null && stumps.IsClaimedStump(worldView.World, worldView.Config.Materials, worldView.Config.IsoLevel, sample));
+            claimInReach |= claimed;
+            return !claimed;
+        }
+
         private void FindTargets(ToolDefinition tool)
         {
             Transform head = player.Head != null ? player.Head : transform;
@@ -399,10 +435,7 @@ namespace Clube.Game
             HasReach = true;
             ToolStrike.FindTargets(worldView.World, Reach, worldView.Config.IsoLevel, targets);
             // Locked land (GL42) is left alone: the tool digs right up to the border.
-            if (parcels != null)
-            {
-                targets.RemoveAll(sample => !parcels.CanEditSample(sample));
-            }
+            DropLocked();
         }
 
         // The chisel reaches the one voxel on the grid the player looks into (GL92): the one just past the
@@ -426,10 +459,7 @@ namespace Clube.Game
             Reach = VoxelReach.Around(voxel, 1, false);
             HasReach = true;
             ToolStrike.FindTargets(world, Reach, iso, targets);
-            if (parcels != null)
-            {
-                targets.RemoveAll(sample => !parcels.CanEditSample(sample));
-            }
+            DropLocked();
         }
 
         // The hand and the hand axe in the sphere modes (GL106, GL154, GL155): only the voxel under the dot, the
@@ -481,10 +511,7 @@ namespace Clube.Game
             ImpactCentre = hit.Point;
             Reach = VoxelReach.Around(voxel, 1, false);
             HasReach = true;
-            if (parcels != null)
-            {
-                targets.RemoveAll(sample => !parcels.CanEditSample(sample));
-            }
+            DropLocked();
         }
 
         // Fills the targets with a voxel's corners that hold any ground; false when none do.
@@ -523,10 +550,7 @@ namespace Clube.Game
             Reach = new VoxelReach(new VoxelBox(min, max), false);
             HasReach = true;
             SphereStrike.FindTargets(world, hit.Point, radius, targets);
-            if (parcels != null)
-            {
-                targets.RemoveAll(sample => !parcels.CanEditSample(sample));
-            }
+            DropLocked();
         }
 
         // The hand (GL106, GL154) and tools like the hand axe (GL155) take only the sample under the dot.
@@ -622,7 +646,7 @@ namespace Clube.Game
                 // A chisel carves the aimed voxel out (GL87, GL92); the Flat Rock may form (GL88).
                 ChiselResult chiselled = ChiselStrike.Hit(
                     worldView.World, Reach, worldView.Config.Materials, collected, worldView.Config.IsoLevel, minedFrom,
-                    parcels != null ? parcels.CanEditSample : null);
+                    CanWork);
                 Chiselled?.Invoke(Reach, chiselled);
                 Struck?.Invoke(new StrikeResult(targets.Count, chiselled.Carved, chiselled.Carved));
             }

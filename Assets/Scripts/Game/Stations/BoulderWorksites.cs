@@ -73,6 +73,35 @@ namespace Clube.Game
             return result;
         }
 
+        /// <summary>GL956: whether tools must leave this sample alone: it is rock of a claimed boulder (or one of its marks).</summary>
+        public bool Locks(Vector3Int sample)
+        {
+            WorldView view = bashing.World;
+            if (view == null || !view.IsReady || !TryGetMarks(out _, out _))
+            {
+                return false;
+            }
+            byte? id = view.World.GetMaterial(sample);
+            return id.HasValue && bashing.IsBoulderRock(id.Value) && IsClaimed(sample);
+        }
+
+        /// <summary>
+        /// GL956: takes the cracks and the worked patch back off the boulder at this world position (where its screen was
+        /// opened), so it can be claimed again or mined away.
+        /// </summary>
+        public void Unclaim(Vector3 at)
+        {
+            WorldView view = bashing.World;
+            if (view == null || !view.IsReady || !TryGetMarks(out VoxelMaterial crack, out VoxelMaterial worked))
+            {
+                return;
+            }
+            Vector3Int sample = view.World.Grid.WorldToNearestSample(view.transform.InverseTransformPoint(at));
+            WorksiteClaim.FindBoulder(view.World, sample, view.Config.IsoLevel, bashing.IsBoulderRock, piece);
+            WorksiteClaim.Unclaim(view.World, piece, crack.Id, worked.Id);
+            claimed.Clear();
+        }
+
         /// <summary>
         /// What the crosshair is on, for <see cref="PlayerInteractor"/>: a claimed boulder to use, an unclaimed one to
         /// claim, or null (no boulder, or the Flat Rock, which is a worktop of its own).

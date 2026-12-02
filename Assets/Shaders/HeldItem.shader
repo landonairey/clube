@@ -10,7 +10,7 @@ Shader "Clube/Held Item"
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _MainTex ("Terrain texture for a lump (GL754)", 2D) = "white" {}
         _Tiling ("Texture repeats across one metre", Float) = 5
-        _Gloss ("Brightness and sheen of a textured lump (GL913)", Range(0, 1)) = 0
+        _Gloss ("Shine of a textured lump, as the terrain draws it (GL954)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -114,12 +114,20 @@ Shader "Clube/Held Item"
                     half3 texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, p.zy).rgb * weight.x
                         + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, p.xz).rgb * weight.y
                         + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, p.xy).rgb * weight.z;
-                    albedo *= texel * (1.0 + 0.5 * _Gloss);
-                    // Brighter, with a waxy sheen (GL913), as the terrain's shine on flint. ItemIconChunk.shader draws the same, brighter
-                    // still: its lights are weaker than the sun.
+                    albedo *= texel;
+                    // GL954: shine as the terrain draws it (TerrainMaterials.shader, Glints), not brightened: a sheen in the
+                    // material's own colour and tiny flecks, 56 to a texture repeat (the terrain's 28 a metre at 0.5 repeats a metre),
+                    // each tilted its own way, that glint as the lump turns. _Gloss is the material's shine. ItemIconChunk.shader draws the same.
                     float3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                    half sheen = pow(saturate(dot(normalWS, normalize(mainLight.direction + view))), 12.0);
-                    gleam = _Gloss * mainLight.color * shade * (sheen * 0.3);
+                    float3 halfway = normalize(mainLight.direction + view);
+                    half3 lit = mainLight.color * shade * saturate(dot(normalWS, mainLight.direction));
+                    half sheen = pow(saturate(dot(normalWS, halfway)), 24.0) * 1.6;
+                    float3 cell = floor(p * 56.0);
+                    float h = frac(sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+                    float3 tilt = frac(sin(cell.yzx * float3(91.7, 47.3, 13.1) + h * 31.0) * 4375.85) - 0.5;
+                    float3 fleck = normalize(normalWS + tilt * 0.9);
+                    half glint = step(0.55, h) * pow(saturate(dot(fleck, halfway)), 140.0) * 5.0;
+                    gleam = _Gloss * (lit * (albedo * sheen + glint * half3(1.0, 0.95, 0.75)) + ambient * step(0.9, h) * 0.6);
                 }
                 else if (input.surface.x > 1.5)
                 {
