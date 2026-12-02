@@ -6130,10 +6130,10 @@ MonoBehaviour:
   worldView: {fileID: 1350119460}
   dayNight: {fileID: 1350119474}
   silver: {fileID: 0}
-  count: 60
+  count: 300
   perDeposit: 10
   spread: 2.5
-  viewRange: 90
+  viewRange: 250
   height: {x: 0.5, y: 2.2}
   size: 0.12
 --- !u!114 &1350119486
