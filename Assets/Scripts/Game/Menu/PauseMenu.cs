@@ -135,6 +135,8 @@ namespace Clube.Game
         {
             if (player != null)
             {
+                // The Controls page lists the player's keys even while the player is still switched off (WorldLab's fly camera).
+                KeyBindings.Use(player.InputAsset);
                 inventoryScreen = player.GetComponent<InventoryScreen>();
                 fieldLog = player.GetComponent<FieldLogScreen>();
                 worldMap = player.GetComponent<WorldMapScreen>();
