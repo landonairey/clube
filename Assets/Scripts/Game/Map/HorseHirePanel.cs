@@ -69,7 +69,7 @@ namespace Clube.Game
                 return;
             }
             Keyboard keys = Keyboard.current;
-            bool closePressed = Time.frameCount != openedFrame && keys != null && (keys.eKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame);
+            bool closePressed = Time.frameCount != openedFrame && (KeyBindings.WasPressed("Interact") || (keys != null && keys.escapeKey.wasPressedThisFrame));
             bool tooFar = here < 0 || here >= hire.Stands.Count || !Near();
             if (closePressed || tooFar || (player != null && !player.enabled))
             {

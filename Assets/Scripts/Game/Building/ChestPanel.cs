@@ -135,7 +135,7 @@ namespace Clube.Game
             InventoryGridGui.Panel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;
-            GUI.Label(new Rect(x, y, width - 260f - Padding * 2f, 28f), $"{Current.DisplayName}   {chest.SlotCount} slots   (E to close)");
+            GUI.Label(new Rect(x, y, width - 260f - Padding * 2f, 28f), $"{Current.DisplayName}   {chest.SlotCount} slots   ({KeyBindings.Key("Interact", "E")} to close)");
             // Sort the chest the way the inventory sorts (GL357).
             if (GameUi.Button(new Rect(panel.xMax - Padding - 110f, y - 2f, 110f, 28f), "Sort chest"))
             {
@@ -218,7 +218,7 @@ namespace Clube.Game
             float y = panel.y + Padding;
             var left = new Rect(panel.x + Padding, y + 36f, half, panel.height - Padding * 2f - 36f);
             var right = new Rect(left.xMax + Padding, left.y, half, left.height);
-            GUI.Label(new Rect(left.x, y, half - 240f, 28f), $"{Current.DisplayName}   (E to close)");
+            GUI.Label(new Rect(left.x, y, half - 240f, 28f), $"{Current.DisplayName}   ({KeyBindings.Key("Interact", "E")} to close)");
             if (GameUi.Button(new Rect(left.xMax - 110f, y - 2f, 110f, 28f), "Take all"))
             {
                 for (int slot = 0; slot < chest.SlotCount; slot++)

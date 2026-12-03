@@ -32,7 +32,7 @@ below it:
 | Presentation | `Rendering/` | Yes: MonoBehaviours, meshes, colliders | Main thread |
 | Runtime | `Streaming/` | Mesh data and job handles only | Main thread, schedules jobs |
 | Algorithms | `Generation/`, `Meshing/`, `Editing/`, `Queries/`, `Volume/`, `Saving/`, `Sky/`, `Fauna/` | No (structs, static code, managed reference paths) | Jobs or main thread |
-| Data | `Voxels/`, `World/`, `Materials/`, `Items/`, `Crafting/`, `Economy/`, `Skills/`, `Quests/`, `Config/` | Only ScriptableObjects for definitions | Main thread |
+| Data | `Voxels/`, `World/`, `Materials/`, `Items/`, `Crafting/`, `Economy/`, `Skills/`, `Quests/`, `Config/`, `Controls/` | Only ScriptableObjects for definitions | Main thread |
 
 The rule that keeps this tidy: **data and algorithms never reach up.** A
 `Chunk` doesn't know it is drawn; a generator doesn't know about chunks; the
@@ -55,6 +55,9 @@ Core/
   Crafting/      Recipe, CraftingStation (GL8; fixed batches GL61, fuel GL35; strike power and upgrade slot GL699/GL703; ingot-form alloy variants GL700, wood swap variants GL813; group inputs, `ItemAmount.Group`, GL903), RecipeFamily (recipes one station entry stands for, picked by a dropdown per axis: Arrowheads, Arrows, GL920), StationUpgrade, CraftingCheats (free crafting for testing, GL918: read by CraftingStation and StationPanel, switched from the lab panel)
   Economy/       Wallet, PriceList (GL12, GL13), ShopSpecialty (what a town shop buys, sells and teaches; its prices come
                  from the one PriceList, GL401), ShopHours (a keeper's day: counter, chores, sleep, GL404-GL406)
+  Controls/      ControlBindings: the player's key choices as plain data (one entry per rebindable binding, default and current
+                 control path; a key in use swaps; saved as "id=path" lines). The game's KeyBindings (Game/Settings) fills it
+                 from the input asset and applies it as binding overrides (GL978)
   Skills/        SkillSet: experience and levels per skill (GL47), MiningJournal (GL73), SkillTraining (lessons for coins, GL402)
   Quests/        QuestLog: the checklist in sections, done once each (GL216); what counts is decided in Game (PlayerQuests)
   Generation/    TerrainSettings, ITerrainGenerator, TerrainGenerators, ChunkGenerator, TerrainSurface (GL56)

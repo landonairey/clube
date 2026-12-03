@@ -71,7 +71,7 @@ namespace Clube.Game
                 site.Claim();
                 claimedFrame = Time.frameCount;
                 claimPressHeld = true;
-                notice = $"You've claimed this {site.Name}: E to use it";
+                notice = $"You've claimed this {site.Name}: {KeyBindings.Key("Interact", "E")} to use it";
                 noticeUntil = Time.time + 3f;
             }
         }

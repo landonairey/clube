@@ -329,7 +329,7 @@ namespace Clube.Game
             Target = Aimed();
             if (Target != null)
             {
-                hint = $"Hold B  Pick up {Target.Item?.DisplayName.ToLowerInvariant()}";
+                hint = $"Hold {KeyBindings.Key("Build", "B")}  Pick up {Target.Item?.DisplayName.ToLowerInvariant()}";
             }
             if (action == null)
             {

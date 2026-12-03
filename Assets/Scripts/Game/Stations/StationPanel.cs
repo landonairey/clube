@@ -241,7 +241,7 @@ namespace Clube.Game
             float y = panel.y + Padding;
             // How well it was built and what that works on (GL135): a furnace's heat and yield.
             string works = station.BurnsFuel ? "Heat/Yield" : "Yield";
-            GUI.Label(new Rect(x, y, inner, 28f), $"{Current.DisplayName}   Efficiency {Current.Station.Quality * 100f:0}%  {works}   (E to close)");
+            GUI.Label(new Rect(x, y, inner, 28f), $"{Current.DisplayName}   Efficiency {Current.Station.Quality * 100f:0}%  {works}   ({KeyBindings.Key("Interact", "E")} to close)");
             // GL956: a claimed stump is let go here; only then can tools cut it away.
             if (Current.Unclaim != null && GameUi.Button(new Rect(x + inner - 130f, y - 2f, 130f, 28f), "Unclaim"))
             {

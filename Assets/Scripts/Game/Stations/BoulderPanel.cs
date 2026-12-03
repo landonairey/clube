@@ -237,7 +237,7 @@ namespace Clube.Game
             InventoryGridGui.SolidPanel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;
-            GUI.Label(new Rect(x, y, inner, 28f), "Boulder   (E to close)");
+            GUI.Label(new Rect(x, y, inner, 28f), $"Boulder   ({KeyBindings.Key("Interact", "E")} to close)");
             // GL956: a claimed boulder is let go here; only then can tools mine it away.
             if (GameUi.Button(new Rect(x + inner - 130f, y - 2f, 130f, 28f), "Unclaim"))
             {
