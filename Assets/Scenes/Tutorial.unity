@@ -7672,10 +7672,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Clube.Game::Clube.Game.Minimap
   radius: 48
-  size: 260
+  size: 390
   interval: 0.4
   height: 60
-  resolution: 256
+  resolution: 384
   nightGamma: 2
 --- !u!114 &1697135617
 MonoBehaviour:
