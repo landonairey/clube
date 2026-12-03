@@ -288,7 +288,7 @@ namespace Clube.Debug.Editor
             }
             model.Box(0, new Vector3(0f, 1.05f, 0f), new Vector3(0.98f, 0.1f, 0.12f));
             model.Box(2, new Vector3(0f, 0.97f, 0f), new Vector3(0.14f, 0.08f, 0.14f));
-            Disc(model, 1, 0.08f, BedTop, StoneRadius);
+            Disc(model, 1, 0.08f, BedTop - 0.025f, StoneRadius); // a dark seam between the stones
             return model.Build("Grind Wheel Frame");
         }
 

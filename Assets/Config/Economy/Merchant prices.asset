@@ -737,6 +737,38 @@ MonoBehaviour:
     Coins: 38
     Units: 1
     ByVolume: 0
+  - Item: {fileID: 11400000, guid: b1adde4b453a4b94c92ab7c2eddc9cd9, type: 2}
+    Coins: 4
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: b779979f7ad14c441923a55d273887b5, type: 2}
+    Coins: 4
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: cf41064661f52b9449da7d0cfc447125, type: 2}
+    Coins: 4
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: 8e936fd507a4ea843a28176df1125322, type: 2}
+    Coins: 5
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: e526232b307466942aa9b1cf9d5bb1b2, type: 2}
+    Coins: 5
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: be47d69ace2feb245a60ba7864ff4a86, type: 2}
+    Coins: 36
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: 9534743a8d324c74eb97ad531a1e61e2, type: 2}
+    Coins: 360
+    Units: 1
+    ByVolume: 0
+  - Item: {fileID: 11400000, guid: ee70b12f317b4594c851b86ec98cf547, type: 2}
+    Coins: 381
+    Units: 1
+    ByVolume: 0
   soldEverywhere:
   - {fileID: 11400000, guid: 2c26c5c4f4a60ca449a71671d88094ad, type: 2}
   - {fileID: 11400000, guid: ce1c9585acf5fc14f848a8b43eddc45d, type: 2}

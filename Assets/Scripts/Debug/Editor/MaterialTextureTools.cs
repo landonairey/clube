@@ -154,15 +154,15 @@ namespace Clube.Debug.Editor
                 // Flint (GL906): "a bluish gray color with waxy luster", dark blue-grey with smooth paler patches; its sheen is the
                 // material's shine. Added last, so no seed moves.
                 { "flint", (new Color(0.3f, 0.34f, 0.4f), new Color(0.44f, 0.48f, 0.55f), null, Wear.Whole) },
-                // Pulverized ores (GL984): fine powder, lying loose like sand, the stone's grey tinted by its ore and flecked
+                // Pulverized ores (GL984): fine powder like sand (no pebbles), the stone's grey tinted by its ore and flecked
                 // with it. Added last, so no seed moves.
-                { "pulverized cassiterite", (new Color(0.42f, 0.39f, 0.37f), new Color(0.52f, 0.5f, 0.48f), new Color(0.22f, 0.15f, 0.1f), Wear.Loose) },
-                { "pulverized chalcopyrite", (new Color(0.5f, 0.45f, 0.36f), new Color(0.6f, 0.55f, 0.44f), ChalcopyriteFleck, Wear.Loose) },
-                { "pulverized malachite", (new Color(0.42f, 0.5f, 0.4f), new Color(0.52f, 0.6f, 0.48f), MalachiteFleck, Wear.Loose) },
-                { "pulverized magnetite", (new Color(0.3f, 0.3f, 0.32f), new Color(0.42f, 0.42f, 0.45f), MagnetiteFleck, Wear.Loose) },
-                { "pulverized hematite", (new Color(0.5f, 0.38f, 0.36f), new Color(0.6f, 0.47f, 0.44f), HematiteFleck, Wear.Loose) },
-                { "pulverized silver ore", (new Color(0.52f, 0.52f, 0.54f), new Color(0.64f, 0.64f, 0.67f), new Color(0.86f, 0.87f, 0.9f), Wear.Loose) },
-                { "pulverized gold ore", (new Color(0.52f, 0.48f, 0.4f), new Color(0.62f, 0.58f, 0.48f), new Color(0.95f, 0.75f, 0.2f), Wear.Loose) },
+                { "pulverized cassiterite", (new Color(0.42f, 0.39f, 0.37f), new Color(0.52f, 0.5f, 0.48f), new Color(0.22f, 0.15f, 0.1f), Wear.Whole) },
+                { "pulverized chalcopyrite", (new Color(0.5f, 0.45f, 0.36f), new Color(0.6f, 0.55f, 0.44f), ChalcopyriteFleck, Wear.Whole) },
+                { "pulverized malachite", (new Color(0.42f, 0.5f, 0.4f), new Color(0.52f, 0.6f, 0.48f), MalachiteFleck, Wear.Whole) },
+                { "pulverized magnetite", (new Color(0.3f, 0.3f, 0.32f), new Color(0.42f, 0.42f, 0.45f), MagnetiteFleck, Wear.Whole) },
+                { "pulverized hematite", (new Color(0.5f, 0.38f, 0.36f), new Color(0.6f, 0.47f, 0.44f), HematiteFleck, Wear.Whole) },
+                { "pulverized silver ore", (new Color(0.52f, 0.52f, 0.54f), new Color(0.64f, 0.64f, 0.67f), new Color(0.86f, 0.87f, 0.9f), Wear.Whole) },
+                { "pulverized gold ore", (new Color(0.52f, 0.48f, 0.4f), new Color(0.62f, 0.58f, 0.48f), new Color(0.95f, 0.75f, 0.2f), Wear.Whole) },
             };
 
         [MenuItem("Clube/Materials/Build texture array")]
