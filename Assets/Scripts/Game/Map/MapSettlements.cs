@@ -375,6 +375,13 @@ namespace Clube.Game
             return Lay(settlement);
         }
 
+        /// <summary>A settlement's layout if it has been laid out already (the minimap, GL980); null otherwise, and asking lays nothing out.</summary>
+        public SettlementSite LaidSiteIfAny(int settlement)
+        {
+            return session != null && laid != null && version == session.Version && settlement >= 0 && settlement < laid.Length
+                ? laid[settlement] : null;
+        }
+
         // Lays a settlement out on its ground, once.
         private SettlementSite Lay(int index)
         {
