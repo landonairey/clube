@@ -168,15 +168,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Help",
-                    "type": "Button",
-                    "id": "4a7f2c91-b3e5-4d08-96c1-e2a5d8f3b704",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "Journal",
                     "type": "Button",
                     "id": "fc63e0a7-2d89-43b9-9d07-3925377cf3aa",
@@ -268,17 +259,6 @@
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
                     "action": "Rotate",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "8d1e5b3a-f4c7-42a9-b6e0-7c2f9a4d1b85",
-                    "path": "<Keyboard>/f1",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "Help",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

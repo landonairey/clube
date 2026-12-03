@@ -130,6 +130,9 @@ namespace Clube.Game
         private ToolShed shed;
         private readonly System.Collections.Generic.List<string> foundOres = new System.Collections.Generic.List<string>();
         private bool talking;
+
+        // The frame the talk choice opened, so the Interact press that opened it doesn't close it.
+        private int talkOpenedFrame = -1;
         private bool oreDiscussed;
         /// <summary>GL576: set once the player has dug up ore; "Discuss ore" is offered only after that (or while holding ore).</summary>
         private bool oreMined;
@@ -585,7 +588,8 @@ namespace Clube.Game
                     Advance(player.IsCrouching);
                     break;
                 case Step.KeySheet:
-                    Advance(Pressed("Help"));
+                    // GL979: the key list is in Settings > Controls now; the step waits for the player to open it.
+                    Advance(KeyBindings.PageSeen);
                     break;
                 case Step.Hotbar:
                     Advance(tools != null && tools.Current == pick);
@@ -627,6 +631,7 @@ namespace Clube.Game
             {
                 // GL554: E always opens the choice: discuss ore (once), hand in, or exit.
                 talking = true;
+                talkOpenedFrame = Time.frameCount;
                 player.IsInMenu = true;
                 return;
             }
@@ -703,7 +708,9 @@ namespace Clube.Game
         private void DrawTalk()
         {
             Event e = Event.current;
-            bool closeKey = e.type == EventType.KeyDown && (e.keyCode == KeyCode.E || e.keyCode == KeyCode.Escape);
+            // Esc, or the player's Interact key (GL978), read once a frame and not on the frame the talk opened.
+            bool closeKey = (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)
+                || (e.type == EventType.Repaint && Time.frameCount != talkOpenedFrame && KeyBindings.WasPressed("Interact"));
             float width = Mathf.Min(UiScale.Width - 32f, 420f * GameUi.FontScale);
             float row = GameUi.Font(17) + 14f;
             bool offerOre = OfferDiscussOre();
@@ -739,7 +746,7 @@ namespace Clube.Game
             {
                 y += row;
             }
-            if (GUI.Button(new Rect(panel.x + 14f, y, width - 28f, row - 4f), "Exit (E)") || closeKey)
+            if (GUI.Button(new Rect(panel.x + 14f, y, width - 28f, row - 4f), $"Exit ({KeyBindings.Key("Interact", "E")})") || closeKey)
             {
                 CloseTalk();
             }
@@ -955,7 +962,7 @@ namespace Clube.Game
                 case Step.Jump: return $"Jump with {Keys("Jump", "Space")}.";
                 case Step.Sprint: return $"Hold {Keys("Sprint", "Shift")} while walking to run.";
                 case Step.Crouch: return $"Crouch with {Keys("Crouch", "C")}.";
-                case Step.KeySheet: return $"Every key is listed in the lower left. {Keys("Help", "F1")} hides and shows the list: try it.";
+                case Step.KeySheet: return "Every key is listed, and can be changed, in <b>Settings > Controls</b>: press <b>Esc</b>, choose Settings, then Controls.";
                 case Step.Talk: return $"Walk up to the crew lead (the yellow arrow, and the square on the map) and press {Keys("Interact", "E")} to talk.";
                 case Step.Hotbar: return $"Press {Keys("Interact", "E")} to open Inventory, put {(pick != null ? pick.DisplayName : "Stone Pick")} in Right Hand, then use <b>1-5</b> or mouse wheel to cycle equipped items.";
                 case Step.Dig: return $"Aim at the rock face behind the yard and dig with {Keys("Attack", "LMB")}.";
