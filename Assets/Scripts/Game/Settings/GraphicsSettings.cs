@@ -48,7 +48,7 @@ namespace Clube.Game
         private static int renderDistance = DefaultRenderDistance;
         private static bool freezeDay;
         private static float frozenHour = DefaultFrozenHour;
-        private static UiScaleMode uiScaleMode = UiScaleMode.Auto;
+        private static UiScaleMode uiScaleMode = UiScaleMode.Percent100;
 
         /// <summary>Raised when a setting changes.</summary>
         public static event Action Changed;
@@ -165,7 +165,7 @@ namespace Clube.Game
             }
         }
 
-        /// <summary>How big the game's screens and HUD are drawn (GL936, <see cref="UiScale"/>); Auto by default.</summary>
+        /// <summary>How big the game's screens and HUD are drawn (GL936, GL970, <see cref="UiScale"/>); 100% by default.</summary>
         public static UiScaleMode UiScaleMode
         {
             get
@@ -252,7 +252,7 @@ namespace Clube.Game
             renderDistance = Mathf.Clamp(PlayerPrefs.GetInt(RenderDistanceKey, DefaultRenderDistance), MinRenderDistance, MaxRenderDistance);
             freezeDay = PlayerPrefs.GetInt(FreezeDayKey, 0) != 0;
             frozenHour = Mathf.Clamp(PlayerPrefs.GetFloat(FrozenHourKey, DefaultFrozenHour), 0f, 23.5f);
-            int savedScale = PlayerPrefs.GetInt(UiScaleKey, (int)UiScaleMode.Auto);
+            int savedScale = PlayerPrefs.GetInt(UiScaleKey, (int)UiScaleMode.Percent100);
             uiScaleMode = UiScale.FromSaved(savedScale);
         }
     }
