@@ -82,6 +82,9 @@ namespace Clube.Game
         private BushScatter bushes;
         // After a bush is picked, the held Attack does nothing more until it is let go (GL241): the ground behind stays.
         private bool waitForRelease;
+        // GL975: this Attack press has dug or picked something, so while it's held the bushes and reeds the view passes
+        // over are picked too, at the tool's pace, without stopping the dig.
+        private bool holdGathering;
         // This frame's aim is on ground the tool isn't made for (GL242): only the sample under the dot is worked.
         private bool offKindHit;
 
@@ -224,6 +227,11 @@ namespace Clube.Game
             HasReach = false;
             HasBush = false;
             ReachIsSphere = false;
+            if (useAction == null || !useAction.action.IsPressed() || useAction.action.WasPressedThisFrame())
+            {
+                // A new press (or none) starts gathering afresh (GL975).
+                holdGathering = false;
+            }
             if (!player.enabled || player.IsCursorFree || worldView == null || !worldView.IsReady)
             {
                 return;
@@ -255,16 +263,24 @@ namespace Clube.Game
                 return;
             }
 
-            // A bush in front of the ground: Attack picks it whole (GL238), and the ground behind is left alone.
+            bool pressed = useAction != null && useAction.action.WasPressedThisFrame();
+            bool held = useAction != null && useAction.action.IsPressed();
+
+            // A bush in front of the ground: Attack picks it whole (GL238), and the ground behind is left alone. A held
+            // Attack that is already digging or picking picks each bush or reed clump it passes over (GL975).
             if (AimBush(out Bush bush))
             {
                 HasBush = true;
                 AimedBush = bush;
-                if (useAction != null && useAction.action.WasPressedThisFrame() && Time.time >= nextHitTime && bushes.Pick(bush))
+                bool sweeping = held && holdGathering && !pressed;
+                if ((pressed || sweeping) && Time.time >= nextHitTime && bushes.Pick(bush))
                 {
                     nextHitTime = Time.time + CooldownFor(tool);
                     BushPicked?.Invoke(bush);
-                    waitForRelease = true;
+                    // Only a fresh press on a bush leaves the ground behind alone until let go (GL241); a dig sweeping
+                    // over one carries on.
+                    waitForRelease |= !sweeping;
+                    holdGathering = true;
                 }
                 return;
             }
@@ -305,6 +321,7 @@ namespace Clube.Game
             if (ShouldHit(tool))
             {
                 Hit(tool);
+                holdGathering = true;
             }
             else if (targets.Count == 0 && useAction != null && useAction.action.WasPressedThisFrame() && Time.time >= nextHitTime)
             {
