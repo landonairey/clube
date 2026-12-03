@@ -31,7 +31,7 @@ namespace Clube.Core
         public const float Headroom = 26f;
 
         /// <summary>Rock this far over the generated ground counts as a boulder.</summary>
-        public const float BoulderRise = 0.75f;
+        public const float BoulderRise = 1f;
 
         /// <summary>Metres of water that fill the water channel of <see cref="Ground"/> (255).</summary>
         public const float FullWater = 4f;
@@ -92,19 +92,59 @@ namespace Clube.Core
             int topSample = Mathf.Max(0, heightInChunks * grid.ChunkSize.y - 1);
             float worldTop = grid.SampleToWorld(new Vector3Int(0, topSample, 0)).y;
             float last = worldTop - Headroom;
+            int coarseRows = -1;
             for (int z = 0; z < Side; z++)
             {
                 reader.Forget();
+                // The generated heights a coarse row at a time, as the rows reach them.
+                while (generated != null && coarseRows * NaturalStride < z + NaturalStride)
+                {
+                    coarseRows++;
+                    SampleNatural(generated, coarseRows);
+                }
                 for (int x = 0; x < Side; x++)
                 {
                     Vector2 at = CellCentre(x, z);
-                    float natural = generated != null ? generated.Height(at.x, at.y) : last;
+                    float ground = generated != null ? NaturalAt(x, z) : last;
                     int index = z * Side + x;
-                    ReadColumn(reader, grid, materials, at, natural, generated != null, iso, topSample, index);
+                    ReadColumn(reader, grid, materials, at, ground, generated != null, iso, topSample, index);
                     last = Heights[index];
                 }
                 yield return null;
             }
+        }
+
+        // The generated ground is looked up every few columns and filled in between: a look-up costs as much as reading
+        // several columns of voxels, and the ground is smooth over a few metres.
+        private const int NaturalStride = 4;
+        private float[] natural;
+        private int naturalSide;
+
+        private void SampleNatural(HeightfieldGenerator generated, int row)
+        {
+            naturalSide = Side / NaturalStride + 2;
+            if (natural == null || natural.Length != naturalSide * naturalSide)
+            {
+                natural = new float[naturalSide * naturalSide];
+            }
+            if (row >= naturalSide)
+            {
+                return;
+            }
+            for (int i = 0; i < naturalSide; i++)
+            {
+                Vector2 at = CellCentre(i * NaturalStride, row * NaturalStride);
+                natural[row * naturalSide + i] = generated.Height(at.x, at.y);
+            }
+        }
+
+        private float NaturalAt(int x, int z)
+        {
+            int cx = Mathf.Min(x / NaturalStride, naturalSide - 2), cz = Mathf.Min(z / NaturalStride, naturalSide - 2);
+            float fx = (x - cx * NaturalStride) / (float)NaturalStride, fz = (z - cz * NaturalStride) / (float)NaturalStride;
+            float south = Mathf.Lerp(natural[cz * naturalSide + cx], natural[cz * naturalSide + cx + 1], fx);
+            float northRow = Mathf.Lerp(natural[(cz + 1) * naturalSide + cx], natural[(cz + 1) * naturalSide + cx + 1], fx);
+            return Mathf.Lerp(south, northRow, fz);
         }
 
         private void ReadColumn(WorldSampleReader reader, WorldGrid grid, MaterialRegistry materials, Vector2 at, float natural,
@@ -119,8 +159,28 @@ namespace Clube.Core
             // Down a metre-ish at a time to the first solid sample, then back up to the top of it; plants are noted and
             // passed through, so the ground under a crown is found.
             int step = Mathf.Max(1, Mathf.RoundToInt(1f / grid.VoxelSize));
+            World world = reader.World;
+            int chunkHeight = grid.ChunkSize.y;
+            Vector3Int chunkCoord = new Vector3Int(int.MinValue, 0, 0);
+            bool chunkKnown = false;
+            Chunk chunk = null;
             while (y >= 0)
             {
+                // A chunk not loaded, or all air, is passed in one go.
+                var coord = new Vector3Int(WorldGrid.FloorDiv(column.x, grid.ChunkSize.x), WorldGrid.FloorDiv(y, chunkHeight),
+                    WorldGrid.FloorDiv(column.z, grid.ChunkSize.z));
+                if (coord != chunkCoord)
+                {
+                    chunkCoord = coord;
+                    chunkKnown = world.TryGetChunk(coord, out chunk);
+                }
+                bool known = chunkKnown;
+                if (!known || (chunk.IsUniform && chunk.UniformDensity < iso))
+                {
+                    anyLoaded |= known;
+                    y = coord.y * chunkHeight - 1;
+                    continue;
+                }
                 if (reader.TryRead(new Vector3Int(column.x, y, column.z), out float density, out byte material))
                 {
                     anyLoaded = true;
@@ -128,7 +188,7 @@ namespace Clube.Core
                     {
                         bool plant = IsPlant(materials, material);
                         int top = y;
-                        while (top + 1 <= start && reader.TryRead(new Vector3Int(column.x, top + 1, column.z), out float d, out byte m)
+                        while (!plant && top + 1 <= start && reader.TryRead(new Vector3Int(column.x, top + 1, column.z), out float d, out byte m)
                             && d >= iso && IsPlant(materials, m) == plant)
                         {
                             top++;
