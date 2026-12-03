@@ -80,7 +80,7 @@ namespace Clube.Core.Tests
         {
             var registry = AssetDatabase.LoadAssetAtPath<MaterialRegistry>(Config + "Materials/MaterialRegistry.asset");
             string[] names = { "Yew wood", "Yew needles", "Yew stump", "Yew boards" };
-            string[] appendedLater = { "Flint" }; // GL906
+            string[] appendedLater = { "Flint", "Pulverized cassiterite", "Pulverized chalcopyrite", "Pulverized malachite", "Pulverized magnetite", "Pulverized hematite", "Pulverized silver ore", "Pulverized gold ore" }; // GL906, GL984
             int highestBefore = registry.Materials.Where(m => m != null && !names.Contains(m.DisplayName) && !appendedLater.Contains(m.DisplayName)).Max(m => m.Id);
             for (int i = 0; i < names.Length; i++)
             {
