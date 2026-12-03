@@ -142,7 +142,7 @@ namespace Clube.Game
             {
                 float left = showSeconds - (Time.time - notice.LastTime);
                 GUI.color = new Color(1f, 1f, 1f, fadeSeconds > 0f ? Mathf.Clamp01(left / fadeSeconds) : 1f);
-                GUI.Label(new Rect(0f, y, UiScale.Width, LineHeight), Text(notice), style);
+                GameUi.SharpLabel(new Rect(0f, y, UiScale.Width, LineHeight), Text(notice), style);
                 y += LineHeight;
             }
             GUI.color = previous;

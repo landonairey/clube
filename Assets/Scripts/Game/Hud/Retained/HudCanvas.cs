@@ -5,7 +5,7 @@ namespace Clube.Game
 {
     /// <summary>
     /// The one canvas the always-on HUD lives on (GL777): a screen-space overlay at one canvas unit to the UI unit (pixels
-    /// times <see cref="UiScale.Factor"/>, GL936), so the layout numbers of the old IMGUI drawing (from the top-left
+    /// times <see cref="UiScale.Factor"/>, GL936; snapped to whole pixels, GL968), so the layout numbers of the old IMGUI drawing (from the top-left
     /// corner) carry over; views lay out against <see cref="UiScale.Width"/> and <see cref="UiScale.Height"/>. Parts are built once and only
     /// touched when what they show changes, which is what keeps the HUD off the per-frame IMGUI path. Player screens still
     /// draw with IMGUI, and IMGUI is drawn over a canvas, so they cover the HUD as before.
@@ -28,6 +28,9 @@ namespace Clube.Game
                     canvas = go.AddComponent<Canvas>();
                     canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                     canvas.sortingOrder = 0;
+                    // GL968: text lands on whole pixels at every UI size. uGUI already makes glyphs at the font size
+                    // times the scale; without this, a 75% or 125% layout puts them between pixels and they blur.
+                    canvas.pixelPerfect = true;
                     var scaler = go.AddComponent<CanvasScaler>();
                     scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
                     scaler.scaleFactor = UiScale.Factor;
@@ -53,6 +56,17 @@ namespace Clube.Game
         {
             rt.anchoredPosition = new Vector2(x, -y);
             rt.sizeDelta = new Vector2(width, height);
+        }
+
+        /// <summary>
+        /// Gives a part its own canvas that isn't snapped to whole pixels (GL968), for parts that turn or glide every frame
+        /// (the minimap), so snapping doesn't make them wobble and their redraws don't rebuild the rest of the HUD.
+        /// </summary>
+        public static void Unsnapped(RectTransform part)
+        {
+            var own = part.gameObject.AddComponent<Canvas>();
+            own.overridePixelPerfect = true;
+            own.pixelPerfect = false;
         }
 
         /// <summary>A flat colour rectangle.</summary>

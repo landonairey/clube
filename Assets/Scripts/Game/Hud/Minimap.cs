@@ -18,9 +18,9 @@ namespace Clube.Game
         [SerializeField, Min(8f)]
         private float radius = 48f;
 
-        [Tooltip("The map's size on screen, in pixels.")]
+        [Tooltip("The map's size on screen, in UI units (GL971: 390, was 260).")]
         [SerializeField, Min(64f)]
-        private float size = 260f;
+        private float size = 390f;
 
         [Tooltip("Seconds between redraws of the map.")]
         [SerializeField, Min(0.05f)]
@@ -32,7 +32,7 @@ namespace Clube.Game
 
         [Tooltip("Pixels of the map's texture a side, across the part that shows.")]
         [SerializeField, Min(64)]
-        private int resolution = 256;
+        private int resolution = 384;
 
         [Tooltip("The gamma the map is brightened by at midnight (GL928): 1 leaves it as drawn. Fades in as daylight goes.")]
         [SerializeField, Range(1f, 4f)]
@@ -220,6 +220,8 @@ namespace Clube.Game
             // The dark border is the frame's own image; the map and the rest sit 3 pixels in.
             frame = HudCanvas.Fill(HudCanvas.Root, "Minimap", new Color(0f, 0f, 0f, 0.7f)).rectTransform;
             HudCanvas.Place(frame, Margin - 3f, Margin - 3f, size + 6f, size + 6f);
+            // Its own canvas, not snapped to whole pixels like the rest of the HUD (GL968): the map turns every frame.
+            HudCanvas.Unsnapped(frame);
             // The map's square cuts off the corners of the larger, turning picture.
             var window = (RectTransform)new GameObject("MapWindow", typeof(RectTransform), typeof(RectMask2D)).transform;
             window.SetParent(frame, false);

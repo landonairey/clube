@@ -6,25 +6,19 @@ namespace Clube.Game
     /// The graphics popup (GL209), opened from the pause popup: resolution presets by aspect and window or full screen
     /// (GL462, <see cref="DisplaySettings"/>), field of view on a slider (60-120 degrees,
     /// vertical), render distance in chunks (GL211), the frame rate limit (30, 60, VSync or unlimited) and the
-    /// time of day frozen at an hour (GL227), and under an Advanced fold the UI scale (GL936, <see cref="UiScale"/>).
+    /// time of day frozen at an hour (GL227), and the UI size, 75/100/125% (GL936, GL970, <see cref="UiScale"/>).
     /// Changes apply at once and are kept (<see cref="GraphicsSettings"/>); Back returns to the pause popup.
     /// </summary>
     public sealed class GraphicsSettingsPage
     {
         public const float Width = 760f;
 
-        // The page's height with the Advanced fold shut, and what the open fold adds.
-        private const float ShutHeight = 820f;
-        private const float AdvancedHeight = 110f;
-
-        /// <summary>The page's height, in UI units: taller while the Advanced fold is open.</summary>
-        public static float Height => advancedOpen ? ShutHeight + AdvancedHeight : ShutHeight;
+        /// <summary>The page's height, in UI units, with the UI size row (GL970).</summary>
+        public static float Height => 900f;
 
         private static readonly FrameRateLimit[] Limits = { FrameRateLimit.Fps30, FrameRateLimit.Fps60, FrameRateLimit.VSync, FrameRateLimit.Unlimited };
         private static string[] limitLabels;
         private static string[] scaleLabels;
-        // Kept while the game runs, so the fold stays as left between visits.
-        private static bool advancedOpen;
         private static GUIStyle toggleStyle;
         private static readonly string[] ModeLabels = { "Window", "Full screen" };
         private int shownAspect = -1;
@@ -77,7 +71,7 @@ namespace Clube.Game
             GUILayout.Label("Only the sky stops: drying and smelting go on.", hint);
             GUILayout.Space(8f);
 
-            DrawAdvanced(label, hint, button);
+            DrawUiSize(label, hint, button);
 
             GUILayout.FlexibleSpace();
             return GameUi.LayoutButton("Back", button, GUILayout.MinHeight(36f));
@@ -119,17 +113,9 @@ namespace Clube.Game
             GUILayout.Label(mode == DisplayMode.FullScreen ? "Full screen draws at the picked size, scaled to the screen." : "Drag the window's edge to change its size.", hint);
         }
 
-        // The Advanced fold (GL936): the UI scale, Auto by the window's height or a fixed size.
-        private static void DrawAdvanced(GUIStyle label, GUIStyle hint, GUIStyle button)
+        // The UI size (GL936, GL970): 75%, 100% or 125%, the same at every resolution.
+        private static void DrawUiSize(GUIStyle label, GUIStyle hint, GUIStyle button)
         {
-            if (GameUi.LayoutButton(advancedOpen ? "Advanced  [-]" : "Advanced  [+]", button, GUILayout.MinHeight(30f)))
-            {
-                advancedOpen = !advancedOpen;
-            }
-            if (!advancedOpen)
-            {
-                return;
-            }
             if (scaleLabels == null)
             {
                 scaleLabels = new string[UiScale.Modes.Length];
@@ -138,14 +124,14 @@ namespace Clube.Game
                     scaleLabels[i] = UiScale.Label(UiScale.Modes[i]);
                 }
             }
-            GUILayout.Label($"UI scale  {UiScale.Factor * 100f:0}%", label);
+            GUILayout.Label("UI size", label);
             int current = System.Array.IndexOf(UiScale.Modes, GraphicsSettings.UiScaleMode);
             int picked = GameUi.Toolbar(current, scaleLabels, button, 30f);
             if (picked != current && picked >= 0)
             {
                 GraphicsSettings.UiScaleMode = UiScale.Modes[picked];
             }
-            GUILayout.Label("Auto follows the window's height: 1080p 100%, 1440p 133%, 2160p 200%.", hint);
+            GUILayout.Label("The size of the HUD and every screen, the same at every resolution.", hint);
         }
 
         private static string Describe(FrameRateLimit limit)

@@ -21,6 +21,7 @@ namespace Clube.Game
         private float shownAt;
         private float duration = Seconds;
         private GUIStyle style;
+        private GUIStyle shadow;
 
         /// <summary>Shows a message for a couple of seconds.</summary>
         public void Show(string text)
@@ -99,8 +100,10 @@ namespace Clube.Game
             Matrix4x4 matrix = GUI.matrix;
             GUI.color = new Color(1f, 1f, 1f, Mathf.Lerp(1f, 0f, age / duration));
             GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), area.center);
-            GUI.Label(new Rect(area.x + 1f, area.y + 1f, area.width, area.height), message, new GUIStyle(style) { normal = { textColor = Color.black } });
-            GUI.Label(area, message, style);
+            shadow ??= new GUIStyle(style) { normal = { textColor = Color.black } };
+            // At the final pixel size (GL968) once the pop is over.
+            GameUi.SharpLabel(new Rect(area.x + 1f, area.y + 1f, area.width, area.height), message, shadow);
+            GameUi.SharpLabel(area, message, style);
             GUI.matrix = matrix;
             GUI.color = previous;
         }

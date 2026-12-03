@@ -2,37 +2,34 @@ using NUnit.Framework;
 
 namespace Clube.Game.Tests
 {
-    /// <summary>The UI scale's factors (GL936, GL949): Auto by the window's height over 2160, the fixed sizes as named.</summary>
+    /// <summary>The UI size's factors (GL936, GL949, GL970): 75%, 100% and 125% as plain multipliers, old choices read as 100%.</summary>
     public sealed class UiScaleTests
     {
-        [TestCase(1080, 0.5f)]
-        [TestCase(1440, 2f / 3f)]
-        [TestCase(2160, 1f)]
-        [TestCase(720, 1f / 3f)]
-        public void AutoFollowsTheWindowHeight(int height, float expected)
+        [Test]
+        public void SizesArePlainMultipliers()
         {
-            Assert.That(UiScale.FactorFor(UiScaleMode.Auto, height), Is.EqualTo(expected).Within(0.001f));
+            Assert.That(UiScale.FactorFor(UiScaleMode.Percent75), Is.EqualTo(0.75f));
+            Assert.That(UiScale.FactorFor(UiScaleMode.Percent100), Is.EqualTo(1f));
+            Assert.That(UiScale.FactorFor(UiScaleMode.Percent125), Is.EqualTo(1.25f));
         }
 
         [Test]
-        public void FixedSizesIgnoreTheWindow()
+        public void TheChoicesAre75100And125()
         {
-            Assert.That(UiScale.FactorFor(UiScaleMode.Percent50, 2160), Is.EqualTo(0.5f));
-            Assert.That(UiScale.FactorFor(UiScaleMode.Percent67, 1080), Is.EqualTo(2f / 3f).Within(0.001f));
-            Assert.That(UiScale.FactorFor(UiScaleMode.Percent75, 1080), Is.EqualTo(0.75f));
-            Assert.That(UiScale.FactorFor(UiScaleMode.Percent100, 1080), Is.EqualTo(1f));
+            Assert.That(UiScale.Modes, Is.EqualTo(new[] { UiScaleMode.Percent75, UiScaleMode.Percent100, UiScaleMode.Percent125 }));
         }
 
-        [TestCase(0, UiScaleMode.Auto)]
+        [TestCase(0, UiScaleMode.Percent100)]
         [TestCase(1, UiScaleMode.Percent100)]
         [TestCase(2, UiScaleMode.Percent100)]
         [TestCase(3, UiScaleMode.Percent100)]
         [TestCase(4, UiScaleMode.Percent100)]
-        [TestCase(5, UiScaleMode.Percent50)]
-        [TestCase(6, UiScaleMode.Percent67)]
+        [TestCase(5, UiScaleMode.Percent100)]
+        [TestCase(6, UiScaleMode.Percent100)]
         [TestCase(7, UiScaleMode.Percent75)]
-        [TestCase(99, UiScaleMode.Auto)]
-        public void OldSavedSettingsMapToTheNearestChoice(int saved, UiScaleMode expected)
+        [TestCase(8, UiScaleMode.Percent125)]
+        [TestCase(99, UiScaleMode.Percent100)]
+        public void OldSavedSettingsReadAs100(int saved, UiScaleMode expected)
         {
             Assert.That(UiScale.FromSaved(saved), Is.EqualTo(expected));
         }

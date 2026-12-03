@@ -3,40 +3,33 @@ using UnityEngine;
 namespace Clube.Game
 {
     /// <summary>
-    /// The UI scale setting (GL936, GL949): by the window's height, or a fixed size. The numbers are what's kept in the
-    /// player's settings: 1 is the old fixed 100% (still x1), and 2-4 were the old 133%, 150% and 200%, read as 100%.
+    /// The UI size setting (GL936, GL949, GL970). The numbers are what's kept in the player's settings: 1 is 100%, 7 is
+    /// 75% and 8 is 125%. Retired choices (0 Auto, 2-4 the old 133/150/200%, 5 50%, 6 67%) read back as 100%.
     /// </summary>
     public enum UiScaleMode
     {
-        Auto = 0,
         Percent100 = 1,
-        Percent50 = 5,
-        Percent67 = 6,
         Percent75 = 7,
+        Percent125 = 8,
     }
 
     /// <summary>
-    /// How big the game's screens and HUD are drawn (GL936, GL949). Every screen is laid out in UI units; one shared
-    /// factor turns those into pixels. The factor is the setting's percentage as a plain multiplier, and 100% (x1) is
-    /// right at 2160p: Auto follows the window's height from there (1080p 50%, 1440p 67%, 2160p 100%), so the layout
-    /// fills the same share of the window at every resolution. IMGUI screens get it through <c>GUI.matrix</c>
-    /// (<see cref="ApplyToGui"/>, called from <see cref="GameUi.Apply"/>) and the HUD canvas through its scaler; both lay
-    /// out against <see cref="Width"/> and <see cref="Height"/>, the window in UI units, never <c>Screen.width</c>. Mouse
-    /// positions in IMGUI events come back in UI units by themselves. Lab scenes and lab panels don't scale.
+    /// How big the game's screens and HUD are drawn (GL936, GL949, GL970). Every screen is laid out in UI units; one shared
+    /// factor turns those into pixels. The factor is the setting's percentage as a plain multiplier at every resolution:
+    /// 100% (the default) is x1, so at the default nothing is scaled at all. IMGUI screens get the factor through
+    /// <c>GUI.matrix</c> (<see cref="ApplyToGui"/>, called from <see cref="GameUi.Apply"/>) and the HUD canvas through its
+    /// scaler; both lay out against <see cref="Width"/> and <see cref="Height"/>, the window in UI units, never
+    /// <c>Screen.width</c>. Text must reach the screen at its final pixel size (GL968): the canvas does that by itself
+    /// (uGUI makes glyphs at the font size times the scale), and IMGUI text goes through <see cref="GameUi.SharpLabel"/>,
+    /// since <c>GUI.matrix</c> only stretches glyphs made at the unscaled size. Lab scenes and lab panels don't scale.
     /// </summary>
     public static class UiScale
     {
-        /// <summary>The window height where Auto is 100% (x1).</summary>
-        public const float ReferenceHeight = 2160f;
-
-        // Auto never goes below this, so a tiny window keeps its text readable.
-        private const float MinAutoFactor = 0.25f;
-
         /// <summary>The choices, in the order the settings page shows them.</summary>
-        public static readonly UiScaleMode[] Modes = { UiScaleMode.Auto, UiScaleMode.Percent50, UiScaleMode.Percent67, UiScaleMode.Percent75, UiScaleMode.Percent100 };
+        public static readonly UiScaleMode[] Modes = { UiScaleMode.Percent75, UiScaleMode.Percent100, UiScaleMode.Percent125 };
 
-        /// <summary>The factor in use now, from the setting and the window's height.</summary>
-        public static float Factor => FactorFor(GraphicsSettings.UiScaleMode, Screen.height);
+        /// <summary>The factor in use now, from the setting.</summary>
+        public static float Factor => FactorFor(GraphicsSettings.UiScaleMode);
 
         /// <summary>The window's width in UI units.</summary>
         public static float Width => Screen.width / Factor;
@@ -44,35 +37,29 @@ namespace Clube.Game
         /// <summary>The window's height in UI units.</summary>
         public static float Height => Screen.height / Factor;
 
-        /// <summary>The factor for a setting at a window height. Auto is the height over 2160.</summary>
-        public static float FactorFor(UiScaleMode mode, int screenHeight)
+        /// <summary>The factor for a setting: its percentage as a multiplier, the same at every resolution.</summary>
+        public static float FactorFor(UiScaleMode mode)
         {
             switch (mode)
             {
-                case UiScaleMode.Percent50:
-                    return 0.5f;
-                case UiScaleMode.Percent67:
-                    return 2f / 3f;
                 case UiScaleMode.Percent75:
                     return 0.75f;
-                case UiScaleMode.Percent100:
-                    return 1f;
+                case UiScaleMode.Percent125:
+                    return 1.25f;
                 default:
-                    return Mathf.Max(MinAutoFactor, screenHeight / ReferenceHeight);
+                    return 1f;
             }
         }
 
         /// <summary>
-        /// The setting kept in the player's settings, read back (GL949): today's choices as they are, the old 133%, 150%
-        /// and 200% (2-4) as the nearest choice now, 100%, and anything else as Auto.
+        /// The setting kept in the player's settings, read back (GL970): today's choices as they are, anything else (Auto,
+        /// the old 50%, 67%, 133%, 150% and 200%, or nothing saved) as 100%.
         /// </summary>
         public static UiScaleMode FromSaved(int saved)
         {
-            if (saved >= 2 && saved <= 4)
-            {
-                return UiScaleMode.Percent100;
-            }
-            return System.Enum.IsDefined(typeof(UiScaleMode), saved) ? (UiScaleMode)saved : UiScaleMode.Auto;
+            return saved == (int)UiScaleMode.Percent75 || saved == (int)UiScaleMode.Percent125
+                ? (UiScaleMode)saved
+                : UiScaleMode.Percent100;
         }
 
         /// <summary>The setting's label on the settings page.</summary>
@@ -80,16 +67,12 @@ namespace Clube.Game
         {
             switch (mode)
             {
-                case UiScaleMode.Percent50:
-                    return "50%";
-                case UiScaleMode.Percent67:
-                    return "67%";
                 case UiScaleMode.Percent75:
                     return "75%";
-                case UiScaleMode.Percent100:
-                    return "100%";
+                case UiScaleMode.Percent125:
+                    return "125%";
                 default:
-                    return "Auto";
+                    return "100%";
             }
         }
 
