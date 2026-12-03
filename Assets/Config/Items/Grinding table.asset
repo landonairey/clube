@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86731bf0851b2c7418b373597f49922e, type: 3}
+  m_Name: Grinding table
+  m_EditorClassIdentifier: Clube.Core::Clube.Core.GrindingTable
+  rows:
+  - Input: {fileID: 11400000, guid: abc86bcbe8361da41bd3f644418bc0a3, type: 2}
+    Output: {fileID: 11400000, guid: ed8c8b48636509843aaf87e527e02009, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: ed8c8b48636509843aaf87e527e02009, type: 2}
+    Output: {fileID: 11400000, guid: b1adde4b453a4b94c92ab7c2eddc9cd9, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 9feabda89ca47d5479fc62960a078576, type: 2}
+    Output: {fileID: 11400000, guid: 5a86064ddd2bb7e4f8f439df059c404a, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 5a86064ddd2bb7e4f8f439df059c404a, type: 2}
+    Output: {fileID: 11400000, guid: b779979f7ad14c441923a55d273887b5, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 1e3311289ece4ce428134389e92a4e43, type: 2}
+    Output: {fileID: 11400000, guid: 0009a74da2fcc9c418d567adad1cc958, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 0009a74da2fcc9c418d567adad1cc958, type: 2}
+    Output: {fileID: 11400000, guid: cf41064661f52b9449da7d0cfc447125, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: eb884b9f1a537401528a6b54933c4438, type: 2}
+    Output: {fileID: 11400000, guid: 53cb041149a5241225c66ef63e543ecc, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 53cb041149a5241225c66ef63e543ecc, type: 2}
+    Output: {fileID: 11400000, guid: 8e936fd507a4ea843a28176df1125322, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: da5184627884b8e1264796bf9aa012e4, type: 2}
+    Output: {fileID: 11400000, guid: e78c655b15f1ce609518af629b7eb4ed, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: e78c655b15f1ce609518af629b7eb4ed, type: 2}
+    Output: {fileID: 11400000, guid: e526232b307466942aa9b1cf9d5bb1b2, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 77d0fe700a4ca9f439cd43a5d6581c2d, type: 2}
+    Output: {fileID: 11400000, guid: 0f38f79b98b5d804581a43b8813ab590, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 0f38f79b98b5d804581a43b8813ab590, type: 2}
+    Output: {fileID: 11400000, guid: be47d69ace2feb245a60ba7864ff4a86, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 4273b1a1d0181c84a8fd5cdb5377de07, type: 2}
+    Output: {fileID: 11400000, guid: 86cf1409cbba3694bb4897daff8b45b9, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 86cf1409cbba3694bb4897daff8b45b9, type: 2}
+    Output: {fileID: 11400000, guid: 9534743a8d324c74eb97ad531a1e61e2, type: 2}
+    Crushes: 1
+  - Input: {fileID: 11400000, guid: 2c26c5c4f4a60ca449a71671d88094ad, type: 2}
+    Output: {fileID: 11400000, guid: e6ec90f8b46ea6747b89bbc179234604, type: 2}
+    Crushes: 0
+  crushedStone: {fileID: 11400000, guid: e6ec90f8b46ea6747b89bbc179234604, type: 2}

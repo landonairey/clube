@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d59954c0fdd2f5d4c9594a66c55f0fc1, type: 3}
+  m_Name: Pulverized silver ore
+  m_EditorClassIdentifier: Clube.Core::Clube.Core.VoxelMaterial
+  id: 55
+  displayName: Pulverized silver ore
+  category: 1
+  albedo: {fileID: 2800000, guid: 2a154f30c08f1f445a4d3091289b4e1f, type: 3}
+  debugColor: {r: 0.62, g: 0.62, b: 0.65, a: 1}
+  craftedTint: {r: 0, g: 0, b: 0, a: 0}
+  hardness: 1
+  drop: {fileID: 11400000, guid: be47d69ace2feb245a60ba7864ff4a86, type: 2}
+  pileShape: 0
+  reposeAngle: 34
+  pickUpPieceSize: 0
+  pickedFromPiles: 0
+  toolTier: 0
+  requiredSkill: 0
+  requiredLevel: 0
+  windSway: 0
+  fallenForm: {fileID: 0}
+  shine: 0
+  nodules: {fileID: 0}
+  noduleShare: 0.5
+  sketchStyle: 0
+  fall: 2
+  stabilityLoss: 100
+  breaksInto: {fileID: 0}
+  buildsSquare: 0
+  isWorktop: 0
+  isSoft: 1
+  driesInto: {fileID: 0}
+  dryingDays: 2
+  notes:
+    Hardness: 
+    Luster: 
+    Colour: 
+    Feel: 

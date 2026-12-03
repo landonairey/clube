@@ -6,7 +6,7 @@ namespace Clube.Game
 {
     /// <summary>
     /// What the player built, in a save (GL205): each <see cref="PlacedObject"/>'s item, place, quality and
-    /// contents, a station's slots or a chest's (GL249), and the samples a structure (campfire, furnace) stands in. Loading places
+    /// contents, a station's slots, a chest's (GL249) or a grind wheel's (GL983), and the samples a structure (campfire, furnace) stands in. Loading places
     /// each again from its item's prefab, as <see cref="PlayerBuilder"/> does, without taking the item from
     /// the inventory. A station's work under way (a recipe's progress, fuel burning) starts over.
     /// </summary>
@@ -43,6 +43,12 @@ namespace Clube.Game
                 {
                     // A chest's slots go where a station's input slots do (GL249).
                     save.Input = StackSaving.Capture(chest.Storage);
+                }
+                if (placed.TryGetComponent(out GrindWheel wheel))
+                {
+                    // A grind wheel's slots go where a station's do (GL983).
+                    save.Input = StackSaving.Capture(wheel.Input);
+                    save.Output = StackSaving.Capture(wheel.Output);
                 }
                 if (placed.TryGetComponent(out TerrainStructure structure))
                 {
@@ -89,6 +95,11 @@ namespace Clube.Game
                 {
                     chest.MadeOf(save.Quality);
                     StackSaving.Restore(chest.Storage, save.Input, items.Find, materials);
+                }
+                if (placed.TryGetComponent(out GrindWheel wheel))
+                {
+                    StackSaving.Restore(wheel.Input, save.Input, items.Find, materials);
+                    StackSaving.Restore(wheel.Output, save.Output, items.Find, materials);
                 }
                 if (placed.TryGetComponent(out TerrainStructure structure))
                 {

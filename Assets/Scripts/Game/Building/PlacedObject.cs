@@ -32,7 +32,8 @@ namespace Clube.Game
         {
             StationObject station = GetComponent<StationObject>();
             StorageChest chest = GetComponent<StorageChest>();
-            if (!Fits(inventory, station, chest))
+            GrindWheel wheel = GetComponent<GrindWheel>();
+            if (!Fits(inventory, station, chest, wheel))
             {
                 return false;
             }
@@ -50,6 +51,12 @@ namespace Clube.Game
                     MoveAll(station.Station.Fuel, inventory, true);
                 }
             }
+            if (wheel != null)
+            {
+                // A grind wheel's slots come along (GL983).
+                MoveAll(wheel.Input, inventory, false);
+                MoveAll(wheel.Output, inventory, false);
+            }
             // A structure built from the ground takes its samples back out with it (GL85).
             var structure = GetComponent<TerrainStructure>();
             if (structure != null)
@@ -62,7 +69,7 @@ namespace Clube.Game
         }
 
         // Checks on a copy, so a refused pickup leaves both inventories as they were.
-        private bool Fits(Inventory inventory, StationObject station, StorageChest chest)
+        private bool Fits(Inventory inventory, StationObject station, StorageChest chest, GrindWheel wheel)
         {
             var trial = new Inventory(inventory.SlotCount);
             for (int slot = 0; slot < inventory.SlotCount; slot++)
@@ -79,6 +86,10 @@ namespace Clube.Game
                 return false;
             }
             if (chest != null && !AddAll(chest.Storage, trial, false))
+            {
+                return false;
+            }
+            if (wheel != null && (!AddAll(wheel.Input, trial, false) || !AddAll(wheel.Output, trial, false)))
             {
                 return false;
             }
