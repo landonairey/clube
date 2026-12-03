@@ -50,6 +50,12 @@ namespace Clube.Core
 
         private readonly StartArea start;
 
+        // GL974: a trunk keeps this far off a large boulder's widest outline, in metres.
+        private const float FootprintClearance = 1f;
+
+        // Ground trees keep off (large boulders, GL974); null for none.
+        private readonly IGroundFootprints keepOff;
+
         // Cells given a tree to make up an area's count, each with the area its tree must root in; null until worked out.
         private Dictionary<Vector2Int, Rect> forced;
 
@@ -57,19 +63,32 @@ namespace Clube.Core
         private readonly Dictionary<Vector2Int, int> forcedKinds = new Dictionary<Vector2Int, int>();
         private readonly Dictionary<Vector2Int, float> forcedSizes = new Dictionary<Vector2Int, float>();
 
-        public TreeField(TreeGeneration settings, int seed, ITerrainGenerator generator, StartArea start = null)
+        public TreeField(TreeGeneration settings, int seed, ITerrainGenerator generator, StartArea start = null,
+            IGroundFootprints keepOff = null)
         {
             this.settings = settings;
             this.start = start;
+            this.keepOff = keepOff;
             this.seed = seed;
             this.generator = generator;
             maxGradient = Mathf.Tan(settings.MaxSlope * Mathf.Deg2Rad);
         }
 
-        /// <summary>A tree field for the terrain's settings, or null when it has no trees.</summary>
-        public static TreeField Create(TerrainSettings terrain, ITerrainGenerator generator)
+        /// <summary>
+        /// A tree field for the terrain's settings, or null when it has no trees. Trees keep off <paramref name="keepOff"/>
+        /// (the large boulders, GL974) when given: the boulder stays and the tree is skipped.
+        /// </summary>
+        public static TreeField Create(TerrainSettings terrain, ITerrainGenerator generator, IGroundFootprints keepOff = null)
         {
-            return generator != null && terrain.Trees.HasTrees ? new TreeField(terrain.Trees, terrain.Seed, generator, terrain.StartArea) : null;
+            return generator != null && terrain.Trees.HasTrees
+                ? new TreeField(terrain.Trees, terrain.Seed, generator, terrain.StartArea, keepOff)
+                : null;
+        }
+
+        /// <summary>True when a trunk at (x, z) would stand on ground trees keep off (a large boulder, GL974).</summary>
+        public bool IsKeptOff(Vector2 spot)
+        {
+            return keepOff != null && keepOff.Covers(spot, FootprintClearance);
         }
 
         public float CellSize => settings.CellSize;
@@ -434,7 +453,8 @@ namespace Clube.Core
                     return false;
                 }
             }
-            return true;
+            // A large boulder keeps its ground (GL974).
+            return !IsKeptOff(spot);
         }
 
         /// <summary>How far the probes round a root sit, in metres (x and z, both ways).</summary>
@@ -472,7 +492,7 @@ namespace Clube.Core
             {
                 float x = Mathf.Lerp(fromX, toX, VoxelHash.Uniform(seed, cell.x, attempt, cell.y, CellSalt + 3));
                 float z = Mathf.Lerp(fromZ, toZ, VoxelHash.Uniform(seed, cell.x, attempt, cell.y, CellSalt + 4));
-                if (TryFindGround(x, z, out float ground) && IsFlat(x, ground, z))
+                if (!IsKeptOff(new Vector2(x, z)) && TryFindGround(x, z, out float ground) && IsFlat(x, ground, z))
                 {
                     return Build(cell, new Vector3(x, ground, z));
                 }

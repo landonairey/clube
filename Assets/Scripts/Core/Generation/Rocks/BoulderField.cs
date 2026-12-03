@@ -13,7 +13,7 @@ namespace Clube.Core
     /// has a smaller lobe leaning off it. Kept out of the start area and off water. Everything comes from the seed, the
     /// cell and the ground height, so every chunk that reaches a boulder builds the same one. Main thread only (cached).
     /// </summary>
-    public sealed class BoulderField : IStampField
+    public sealed class BoulderField : IStampField, IGroundFootprints
     {
         /// <summary>Width of the cell that holds at most one large boulder, in metres.</summary>
         public const float CellSize = 48f;
@@ -102,6 +102,43 @@ namespace Clube.Core
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// True when (x, z) is under a boulder's widest outline (the ellipsoid's waist, turned, so an overhang counts) or within
+        /// <paramref name="margin"/> metres of it (GL974: trees keep off).
+        /// </summary>
+        public bool Covers(Vector2 point, float margin)
+        {
+            // A boulder keeps inside its own cell, so only the margin can reach a neighbour's.
+            int cellX = Mathf.FloorToInt(point.x / CellSize);
+            int cellZ = Mathf.FloorToInt(point.y / CellSize);
+            for (int z = cellZ - 1; z <= cellZ + 1; z++)
+            {
+                for (int x = cellX - 1; x <= cellX + 1; x++)
+                {
+                    foreach (TreePart part in PartsIn(new Vector2Int(x, z)))
+                    {
+                        if (Footprint(part, point, margin))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // The part's turned ellipse across x and z (as TreePart.BoulderDepth turns it), grown by the margin.
+        private static bool Footprint(TreePart part, Vector2 point, float margin)
+        {
+            float px = point.x - part.From.x;
+            float pz = point.y - part.From.z;
+            float localX = part.Turn.x * px + part.Turn.y * pz;
+            float localZ = -part.Turn.y * px + part.Turn.x * pz;
+            float rx = part.Radii.x + margin;
+            float rz = part.Radii.z + margin;
+            return localX * localX / (rx * rx) + localZ * localZ / (rz * rz) <= 1f;
         }
 
         private float Roll(Vector2Int cell, int what)
