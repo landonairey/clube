@@ -27,7 +27,7 @@ cleanly and build the exe as the priority.
 **On "go"**
 - Write `Docs/backlogs/<yyyymmdd> clube-backlog.md` (the notes in the user's words, one per line; item N sits on line N+2), the GL entries in the objectives doc (quote plus a backlog link with the correct `#L` line), and `Docs/handoff-<yyyymmdd>.md` (the queue, the cut line, batch notes). Point `CLAUDE.md`'s "Now:" at the new handoff. Commit straight to `main`.
 - Start each batch with `start_session`: "user_asked", "fresh", `use_worktree: false`, the row's model and effort, `wake_when_done: true`. Dispatch prompt: "Read `Docs/batch-brief.md` (this week `Docs/handoff-<date>.md` replaces `Docs/handoff-20261116.md`). Batch <name>, GL <ids>, branch `<branch>` cut from `main`." plus the row's notes and "leave the unrelated `ProjectSettings.asset` change and the root notes alone".
-- Straight after: `get_session` to confirm model and effort; if `remoteControlState` is "on", `set_remote_control` off.
+- Straight after: `get_session` to confirm model and effort. Leave the batch's Remote Control as the app sets it (changing it pops up a card each time).
 
 **When a batch reports a PR**
 - Tests passed and mergeable → `gh pr merge <n> --merge`, `git checkout main && git pull`, `get_usage`, start the next batch. Tests failing, not mergeable, or a decision in the report → stop and ask.
@@ -38,7 +38,6 @@ cleanly and build the exe as the priority.
 
 - **No scheduled checks while a queue runs.** A cron turn breaks the chain back to the user's message, after which the app refuses to start the next batch and only offers a card. Batch notes wake the driver on their own.
 - **Remote Control:** while the user drives from a phone, a batch's note can't start the next batch; the user sends "go" each time. From the desktop app the queue runs itself.
-- **Turn Remote Control off on each batch** right after starting it; the app connects new sessions automatically.
 - **Ask decisions up front.** X56's north wall stopped on a world-plan choice (a town planned over the quarry yard).
 - **Cost per batch:** about 2–3% of the weekly limit for Opus medium and 1–2% for Sonnet medium; the driver chat itself uses little. Seven batches plus a build came to about 11%.
 - **Restart the Unity Editor every 2–3 batches and before the build.** After 17 hours and about 200 Play-mode runs and reloads it held 38 GB (9.5 GB in RAM); no leak warnings, just the Editor's growth.
