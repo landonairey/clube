@@ -32,7 +32,7 @@ below it:
 | Presentation | `Rendering/` | Yes: MonoBehaviours, meshes, colliders | Main thread |
 | Runtime | `Streaming/` | Mesh data and job handles only | Main thread, schedules jobs |
 | Algorithms | `Generation/`, `Meshing/`, `Editing/`, `Queries/`, `Volume/`, `Saving/`, `Sky/`, `Fauna/` | No (structs, static code, managed reference paths) | Jobs or main thread |
-| Data | `Voxels/`, `World/`, `Materials/`, `Items/`, `Crafting/`, `Economy/`, `Skills/`, `Quests/`, `Config/`, `Controls/` | Only ScriptableObjects for definitions | Main thread |
+| Data | `Voxels/`, `World/`, `Materials/`, `Items/`, `Crafting/`, `Economy/`, `Skills/`, `Quests/`, `Config/`, `Controls/`, `Power/` | Only ScriptableObjects for definitions | Main thread |
 
 The rule that keeps this tidy: **data and algorithms never reach up.** A
 `Chunk` doesn't know it is drawn; a generator doesn't know about chunks; the
@@ -55,6 +55,7 @@ Core/
   Crafting/      Recipe, CraftingStation (GL8; fixed batches GL61, fuel GL35; strike power and upgrade slot GL699/GL703; ingot-form alloy variants GL700, wood swap variants GL813; group inputs, `ItemAmount.Group`, GL903), RecipeFamily (recipes one station entry stands for, picked by a dropdown per axis: Arrowheads, Arrows, GL920), StationUpgrade, CraftingCheats (free crafting for testing, GL918: read by CraftingStation and StationPanel, switched from the lab panel)
   Economy/       Wallet, PriceList (GL12, GL13), ShopSpecialty (what a town shop buys, sells and teaches; its prices come
                  from the one PriceList, GL401), ShopHours (a keeper's day: counter, chores, sleep, GL404-GL406)
+  Power/         PowerNode, PowerNetwork (which parts of a water-power network get power), IPowerSource, IPoweredMachine (GL982)
   Controls/      ControlBindings: the player's key choices as plain data (one entry per rebindable binding, default and current
                  control path; a key in use swaps; saved as "id=path" lines). The game's KeyBindings (Game/Settings) fills it
                  from the input asset and applies it as binding overrides (GL978)
@@ -1100,6 +1101,10 @@ settlements of `Generation/`); the bodies are Game (`Game/People/`, `Game/Travel
 ### Clams and meteors (GL735, GL736)
 
 Both are made at run time, no scene holds them. `ClamBedsStarter` (scene load) adds `ClamBeds` and a `ClamPanel` on the player; `ClamBeds` asks `ClamScatter` (Core, pure) for hashed cells and keeps a `Clam` on those whose spot is under water. `MeteorEvent.Find()` makes the event on first call (debug cheat); the shape is `MeteorPlan` (Core: the fall path, gouge cuts, crater, ore ball with inclusions, scattered pieces); GL869–GL871 split the Game side into `MeteorFireball` (the seen meteor), `MeteorCrashSite` (the `WorldView.ApplyBrush` edits, held until `IsSettledAround` covers `MeteorPlan.Reach`), `MeteorSizzle` and `MeteorSounds` (a `Resources/Meteor` asset); `MeteorFx` holds the run-time materials. GL808: the clam is `ClamMeshes` (Core/Meshing/Models, two half shells and a pearl); what a clam closed with the Close button still holds is kept in `ClamBeds`, and taking from it plays `ClamBubbles` (Game) and destroys it.
+
+### Water power (GL982, DV2)
+
+Power is plain data in Core (`Power/`, a data folder): a part is a `PowerNode` (base position, axle direction on the ground, `PowerRole` Source / Shaft / Machine, and for a source whether it runs), and `PowerNetwork.Solve` floods power from running sources to parts on neighbouring 1 m cells (along x or z, within `MaxStep` 1.5 m of height) where each reaches the other: shafts and sources along their axle, machines from any side; machines don't pass power on. It compares every pair, fine for tens of parts; a cell lookup would take over for hundreds. `IPowerSource` (the water wheel; a working animal later) and `IPoweredMachine` (the grind wheel, GL983) are the hooks. In Game (`Game/Power`), a `PowerPart` on a placed object's prefab registers with the static `PowerGrid`, which solves four times a second and at once when a part comes or goes, and tells each part's `IPoweredMachine` components when power starts or stops. Nothing is saved: placed objects are (`PlacedObjectSaving`), and the network follows from where they stand. `WaterWheel` is the source: `RiverCurrent` (Core/Generation/Water) says whether the water map has a running river cell under it and how hard the current pushes its paddles (across the axle, within 45° of square to the current), and the world's live water at its paddles must be there too. Where it may be placed is an `IPlacementRule` on its prefab, which `PlayerBuilder` asks before showing a clear preview; any placeable can carry one. `PowerSpinner` turns a part's rotor child while it has power.
 
 ## 7. Where the next systems plug in
 
