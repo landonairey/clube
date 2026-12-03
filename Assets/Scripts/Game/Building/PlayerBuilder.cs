@@ -72,6 +72,8 @@ namespace Clube.Game
         private PlaceableDefinition aimedItem;
         private Vector3 aimedPosition;
         private Quaternion aimedRotation;
+        private PlaceableDefinition rulesItem;
+        private IPlacementRule[] rules;
 
         /// <summary>True while a placeable item is selected and aimed at free ground within reach.</summary>
         public bool CanPlace { get; private set; }
@@ -244,7 +246,8 @@ namespace Clube.Game
 
             ShowPreview(placeable, position, rotation, out Bounds bounds);
             bool locked = parcels != null && !parcels.CanEdit(position);
-            bool blocked = locked || steep || onWorktop || Blocked(bounds, rotation);
+            string ruled = RuleRefusal(placeable, position, rotation);
+            bool blocked = locked || steep || onWorktop || ruled != null || Blocked(bounds, rotation);
             properties.SetColor(BaseColorId, blocked ? blockedColor : clearColor);
             foreach (MeshRenderer part in preview.GetComponentsInChildren<MeshRenderer>())
             {
@@ -269,6 +272,7 @@ namespace Clube.Game
             aimedRotation = rotation;
             CanPlace = !blocked;
             hint = locked ? "You don't own this land"
+                : ruled != null ? ruled
                 : onWorktop ? $"A {placeable.DisplayName.ToLowerInvariant()} can't go on a stump"
                 : steep ? "Too steep to build here"
                 : blocked ? $"Something is in the way of the {placeable.DisplayName.ToLowerInvariant()}" : $"B  Place {placeable.DisplayName.ToLowerInvariant()}    R  Rotate";
@@ -402,6 +406,25 @@ namespace Clube.Game
             return worldView.Raycast(new Ray(above, -worldView.transform.up), out Vector3 ground)
                 ? ground
                 : worldView.transform.TransformPoint(local);
+        }
+
+        // The first refusal of the prefab's own placement rules (GL982: a water wheel in running river water); null when none refuses.
+        private string RuleRefusal(PlaceableDefinition placeable, Vector3 position, Quaternion rotation)
+        {
+            if (rulesItem != placeable)
+            {
+                rulesItem = placeable;
+                rules = placeable.Prefab.GetComponents<IPlacementRule>();
+            }
+            foreach (IPlacementRule rule in rules)
+            {
+                string refusal = rule.Refusal(worldView, position, rotation);
+                if (refusal != null)
+                {
+                    return refusal;
+                }
+            }
+            return null;
         }
 
         private bool Blocked(Bounds bounds, Quaternion rotation)
