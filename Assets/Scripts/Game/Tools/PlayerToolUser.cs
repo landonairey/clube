@@ -315,7 +315,7 @@ namespace Clube.Game
             // GL956: a claimed stump or boulder is left whole; the player is told how to free it.
             if (claimInReach && useAction != null && useAction.action.WasPressedThisFrame())
             {
-                lockHint = "Claimed: unclaim it from its screen (E) before cutting it away";
+                lockHint = $"Claimed: unclaim it from its screen ({KeyBindings.Key("Interact", "E")}) before cutting it away";
                 lockHintUntil = Time.time + 2.5f;
             }
             if (ShouldHit(tool))

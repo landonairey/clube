@@ -232,7 +232,7 @@ namespace Clube.Game
                 return;
             }
             if (slotAction != null && slotAction.action.WasPressedThisFrame()
-                && int.TryParse(slotAction.action.activeControl?.name, out int key) && key >= 1 && key <= count)
+                && KeyBindings.FiredBindingNumber(slotAction.action) is int key && key >= 1 && key <= count)
             {
                 Select(key - 1);
             }
@@ -262,7 +262,7 @@ namespace Clube.Game
         private void UpdateHands(int count)
         {
             if (slotAction != null && slotAction.action.WasPressedThisFrame()
-                && int.TryParse(slotAction.action.activeControl?.name, out int key) && key >= 1 && key <= count)
+                && KeyBindings.FiredBindingNumber(slotAction.action) is int key && key >= 1 && key <= count)
             {
                 Select(key - 1);
                 MarkStep(false);

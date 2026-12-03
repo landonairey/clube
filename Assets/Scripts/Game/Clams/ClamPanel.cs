@@ -115,7 +115,7 @@ namespace Clube.Game
             }
             Keyboard keys = Keyboard.current;
             bool fresh = Time.frameCount != openedFrame;
-            if (fresh && keys != null && keys.eKey.wasPressedThisFrame)
+            if (fresh && KeyBindings.WasPressed("Interact"))
             {
                 TakeAndClose();
             }
@@ -158,7 +158,7 @@ namespace Clube.Game
                 GUILayout.Label(message);
             }
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(id != null ? "Take and close (E)" : "Done (E)"))
+            if (GUILayout.Button(id != null ? $"Take and close ({KeyBindings.Key("Interact", "E")})" : $"Done ({KeyBindings.Key("Interact", "E")})"))
             {
                 TakeAndClose();
             }

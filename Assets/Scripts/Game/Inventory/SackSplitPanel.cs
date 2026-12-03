@@ -106,7 +106,7 @@ namespace Clube.Game
             GameUi.Apply();
             amount = Mathf.Clamp(amount, 1, pile.Sacks);
             Keyboard keys = Keyboard.current;
-            if (Time.frameCount > openedFrame && keys != null && (keys.escapeKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame))
+            if (Time.frameCount > openedFrame && ((keys != null && keys.escapeKey.wasPressedThisFrame) || KeyBindings.WasPressed("Interact")))
             {
                 Close();
                 return;

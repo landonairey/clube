@@ -226,7 +226,7 @@ namespace Clube.Game
             tradePanel = panel;
             float x = panel.x + Padding;
             float y = panel.y + Padding;
-            GUI.Label(new Rect(x, y, width - Padding * 2f, 28f), $"{Current.DisplayName}   (E to close)");
+            GUI.Label(new Rect(x, y, width - Padding * 2f, 28f), $"{Current.DisplayName}   ({KeyBindings.Key("Interact", "E")} to close)");
             y += 32f;
             DrawCoinBar(new Rect(x, y, width - Padding * 2f, 30f));
             y += 34f;
@@ -820,7 +820,7 @@ namespace Clube.Game
             gold.normal.textColor = new Color(1f, 0.85f, 0.35f);
             string me = playerName != null && !string.IsNullOrEmpty(playerName.Name) ? playerName.Name : "You";
             HeaderLine(new Rect(left.x, top, half, 36f), me, $"{Wallet.Format(wallet.Wallet.Coins)} COINS", bold, gold);
-            HeaderLine(new Rect(right.x, top, half, 36f), $"{Current.DisplayName}   (E to close)",
+            HeaderLine(new Rect(right.x, top, half, 36f), $"{Current.DisplayName}   ({KeyBindings.Key("Interact", "E")} to close)",
                 Current.Purse != null ? $"{Wallet.Format(Current.Purse.Coins)} COINS" : "Buys without limit", bold, gold);
             float y = top + 42f;
 

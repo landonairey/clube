@@ -381,6 +381,8 @@ namespace Clube.Game
             standingCenter = Body.center;
             currentHeight = standingHeight;
             headStandingY = head != null ? head.localPosition.y : 0f;
+            // The player's chosen keys (GL978) go onto the input asset before any action reads it.
+            KeyBindings.Use(InputAsset);
             if (!TryGetComponent(out PlayerUpgrades _))
             {
                 gameObject.AddComponent<PlayerUpgrades>(); // bought upgrades (GL585); no scene needs editing

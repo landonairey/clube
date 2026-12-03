@@ -67,7 +67,7 @@ namespace Clube.Game
             {
                 world.SetMaterial(sample, flatRock.Id);
             }
-            notice = $"You've made a {flatRock.DisplayName}: a worktop (E to use)";
+            notice = $"You've made a {flatRock.DisplayName}: a worktop ({KeyBindings.Key("Interact", "E")} to use)";
             noticeUntil = Time.time + 4f;
             Made?.Invoke(top);
         }

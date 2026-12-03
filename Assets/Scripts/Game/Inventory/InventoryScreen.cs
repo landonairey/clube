@@ -191,8 +191,8 @@ namespace Clube.Game
             Inventory items = inventory.Inventory;
             float width = InventoryGridGui.RowWidth + Padding * 2f;
             string title = inventory.UsesToolSlot
-                ? "Inventory (E to close): tool slot, then items; click a tool to equip it, drag to place"
-                : "Inventory (E to close): click to send to the hotbar or back, drag to place (Shift half, Ctrl one), right-click to split";
+                ? $"Inventory ({KeyBindings.Key("Interact", "E")} to close): tool slot, then items; click a tool to equip it, drag to place"
+                : $"Inventory ({KeyBindings.Key("Interact", "E")} to close): click to send to the hotbar or back, drag to place (Shift half, Ctrl one), right-click to split";
             // GL937: the title wraps, and the grid starts under however many lines it takes.
             float header = GameUi.WrappedHeight(width - Padding * 2f, title, 28f) + 4f;
             float height = Padding * 2f + header + InventoryGridGui.PlayerHeight(inventory) + InventoryGridGui.RowGap + InventoryGridGui.SlotSize;
@@ -240,7 +240,7 @@ namespace Clube.Game
             // The details window shows only once an item is clicked (closed with its button, or a second click).
             bool showDetails = list.Selected != null;
             float listWidth = (showDetails ? detailsArea.x - Padding : panel.xMax - Padding) - listX;
-            float header = GameUi.WrappedLabel(listX, panel.y + Padding, listWidth, "Inventory (E to close): click for details, right-click to hold in your right hand or wear clothing, drag to a hand or body slot, onto a stack to combine, or off the screen to drop") + 6f;
+            float header = GameUi.WrappedLabel(listX, panel.y + Padding, listWidth, $"Inventory ({KeyBindings.Key("Interact", "E")} to close): click for details, right-click to hold in your right hand or wear clothing, drag to a hand or body slot, onto a stack to combine, or off the screen to drop") + 6f;
             const float trashHeight = 56f;
             var listArea = new Rect(listX, panel.y + Padding + header, listWidth, panel.height - Padding * 2f - header - trashHeight - 8f);
             var trash = new Rect(listX, listArea.yMax + 8f, listWidth, trashHeight);
