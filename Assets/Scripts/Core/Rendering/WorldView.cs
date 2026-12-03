@@ -534,8 +534,10 @@ namespace Clube.Core
             {
                 generator = TerrainGenerators.Create(Config.Terrain);
                 ores = OreField.Create(Config.Terrain, generator);
-                trees = TreeField.Create(Config.Terrain, generator);
-                boulders = StampFields.Combine(BoulderField.Create(Config.Terrain, generator, Config.VoxelSize), RiverDebris.Create(Config.Terrain, generator));
+                // Trees keep off the large boulders (GL974).
+                BoulderField large = BoulderField.Create(Config.Terrain, generator, Config.VoxelSize);
+                trees = TreeField.Create(Config.Terrain, generator, large);
+                boulders = StampFields.Combine(large, RiverDebris.Create(Config.Terrain, generator));
                 Problem = null;
             }
             catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
