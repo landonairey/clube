@@ -64,6 +64,9 @@ namespace Clube.Debug
             {
                 return;
             }
+            // GL969: laid out in UI units like the minimap and the quest box under it, so the three never overlap at any
+            // UI size; the text itself is drawn at its final pixel size (GL968).
+            Clube.Game.GameUi.Apply();
             Transform focus = worldView.Focus;
             if (Event.current.type != EventType.Repaint || worldView.World == null || focus == null)
             {
@@ -111,7 +114,7 @@ namespace Clube.Debug
             // Under the minimap (GL461).
             var rect = new Rect(Margin, Clube.Game.HudLayout.BelowMinimap, Width, style.CalcHeight(content, Width));
             GuiDrawing.Rect(rect, new Color(0f, 0f, 0f, 0.65f));
-            GUI.Label(rect, content, style);
+            Clube.Game.GameUi.SharpLabel(rect, content, style);
             // The active quest goes under the box (GL216).
             Clube.Game.HudLayout.ReportTopLeft(rect.yMax);
         }
