@@ -6,10 +6,11 @@ using UnityEngine.InputSystem;
 namespace Clube.Game
 {
     /// <summary>
-    /// Esc in the game (GL204): a small popup over a stopped game with Back, Video and Audio (GL275, GL276; each a smaller
-    /// popup of its own, <see cref="AudioSettingsPage"/> and
-    /// <see cref="GraphicsSettingsPage"/>, GL209), Save and Exit, and Exit Without Saving. Esc first closes whatever player screen is open (inventory, journal, a station, the merchant);
-    /// with none open it opens the popup, and Esc again goes back. Save and Exit first asks for the save's name
+    /// Esc in the game (GL204): a small popup over a stopped game with Back, Settings (GL977: a page of Video, Audio and
+    /// Controls, each a popup of its own, <see cref="GraphicsSettingsPage"/> (GL209), <see cref="AudioSettingsPage"/>
+    /// (GL276) and <see cref="ControlsSettingsPage"/> (GL978)), Save and Exit, and Exit Without Saving, with Copy Debug
+    /// Info under them (GL976, <see cref="DebugInfoReport"/>). Esc first closes whatever player screen is open (inventory, journal, a station, the merchant);
+    /// with none open it opens the popup, and Esc again goes back a page. Save and Exit first asks for the save's name
     /// (GL207), filled in with the default (world, mode, time); saving goes through <see cref="GameSessionHost"/>.
     /// Both exits return to the main menu. The window's close button asks here first (GL926, <see cref="QuitGuard"/>):
     /// Yes quits, No goes back to this popup. A scene with no host to save through has no Save and Exit.
@@ -55,10 +56,18 @@ namespace Clube.Game
         // The graphics popup while it's open (GL209); null otherwise.
         private GraphicsSettingsPage graphics;
         private AudioSettingsPage audioPage;
+        private ControlsSettingsPage controlsPage;
+
+        // The Settings page (GL977) is showing, or one of its popups is open over it.
+        private bool settingsOpen;
+
+        // Copy Debug Info's "Copied" note shows until this unscaled time (GL976); the game is stopped under the popup.
+        private float copiedUntil;
         private CursorLockMode cursorBefore;
         private bool cursorVisibleBefore;
         private GUIStyle titleStyle;
         private GUIStyle buttonStyle;
+        private GUIStyle hintButtonStyle;
         private GUIStyle labelStyle;
         private GUIStyle hintStyle;
         private GUIStyle fieldStyle;
@@ -97,8 +106,7 @@ namespace Clube.Game
             }
             saveName = null;
             problem = null;
-            graphics = null;
-            audioPage = null;
+            CloseSettings();
             IsAskingToClose = true;
         }
 
@@ -155,6 +163,11 @@ namespace Clube.Game
             {
                 return;
             }
+            if (IsOpen && controlsPage != null && controlsPage.IsListening)
+            {
+                // Esc only stops the Controls page waiting for a key; the page reads it.
+                return;
+            }
             if (IsAskingToClose)
             {
                 // Esc is No.
@@ -166,10 +179,16 @@ namespace Clube.Game
                 saveName = null;
                 problem = null;
             }
-            else if (IsOpen && (graphics != null || audioPage != null))
+            else if (IsOpen && SettingsPopupOpen)
             {
+                // Back to the Settings page.
                 graphics = null;
                 audioPage = null;
+                controlsPage = null;
+            }
+            else if (IsOpen && settingsOpen)
+            {
+                settingsOpen = false;
             }
             else if (IsOpen)
             {
@@ -233,8 +252,8 @@ namespace Clube.Game
             IsAskingToClose = false;
             problem = null;
             saveName = null;
-            graphics = null;
-            audioPage = null;
+            CloseSettings();
+            copiedUntil = 0f;
             // The game stops under the popup: the clock, stations and the player.
             Time.timeScale = open ? 0f : 1f;
             IsPaused = open;
@@ -289,7 +308,7 @@ namespace Clube.Game
 
             // Lighter under the graphics popup, so a change to the field of view shows behind it.
             Color previous = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, graphics != null || audioPage != null ? 0.15f : 0.45f);
+            GUI.color = new Color(0f, 0f, 0f, SettingsPopupOpen ? 0.15f : 0.45f);
             GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
             GUI.color = previous;
 
@@ -319,26 +338,42 @@ namespace Clube.Game
                 }
                 EndPopup();
             }
+            else if (controlsPage != null)
+            {
+                BeginPopup(ControlsSettingsPage.Width, ControlsSettingsPage.Height);
+                if (controlsPage.Draw(titleStyle, labelStyle, hintStyle, buttonStyle))
+                {
+                    controlsPage = null;
+                }
+                EndPopup();
+            }
+            else if (settingsOpen)
+            {
+                DrawSettings();
+            }
             else
             {
                 DrawPaused();
             }
         }
 
-        private void DrawPaused()
+        private bool SettingsPopupOpen => graphics != null || audioPage != null || controlsPage != null;
+
+        private void CloseSettings()
         {
-            int buttonRows = host != null ? 4 : 3;
-            float height = 96f + buttonRows * (ButtonHeight + 10f) + 16f;
+            settingsOpen = false;
+            graphics = null;
+            audioPage = null;
+            controlsPage = null;
+        }
+
+        // Settings (GL977): Video, Audio and Controls, each opening its own popup, and Back to the pause popup.
+        private void DrawSettings()
+        {
+            float height = 96f + 4 * (ButtonHeight + 10f) + 16f;
             BeginPopup(Width, height);
-            GUILayout.Label("Paused", titleStyle);
+            GUILayout.Label("Settings", titleStyle);
             GUILayout.Space(8f);
-            if (GameUi.LayoutButton("Back", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
-            {
-                SetOpen(false);
-            }
-            GUILayout.Space(10f);
-            // Video and Audio side by side (GL275, GL276).
-            GUILayout.BeginHorizontal();
             if (GameUi.LayoutButton("Video", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
             {
                 OpenGraphics();
@@ -348,7 +383,38 @@ namespace Clube.Game
             {
                 audioPage = new AudioSettingsPage();
             }
-            GUILayout.EndHorizontal();
+            GUILayout.Space(10f);
+            if (GameUi.LayoutButton("Controls", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+            {
+                controlsPage = new ControlsSettingsPage();
+            }
+            GUILayout.Space(10f);
+            if (GameUi.LayoutButton("Back", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+            {
+                settingsOpen = false;
+            }
+            EndPopup();
+        }
+
+        private void DrawPaused()
+        {
+            int buttonRows = host != null ? 4 : 3;
+            // Copy Debug Info and its note under the menu buttons (GL976).
+            const float CopyHeight = 30f;
+            float height = 96f + buttonRows * (ButtonHeight + 10f) + 16f + CopyHeight + 34f;
+            BeginPopup(Width, height);
+            GUILayout.Label("Paused", titleStyle);
+            GUILayout.Space(8f);
+            if (GameUi.LayoutButton("Back", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+            {
+                SetOpen(false);
+            }
+            GUILayout.Space(10f);
+            // Video, Audio and Controls behind one button (GL977).
+            if (GameUi.LayoutButton("Settings", buttonStyle, GUILayout.MinHeight(ButtonHeight)))
+            {
+                settingsOpen = true;
+            }
             GUILayout.Space(10f);
             if (host != null)
             {
@@ -362,6 +428,13 @@ namespace Clube.Game
             {
                 Exit();
             }
+            GUILayout.Space(16f);
+            if (GameUi.LayoutButton("Copy Debug Info", hintButtonStyle, GUILayout.MinHeight(CopyHeight)))
+            {
+                GUIUtility.systemCopyBuffer = DebugInfoReport.Build(player != null ? player.transform : null);
+                copiedUntil = Time.unscaledTime + 2.5f;
+            }
+            GUILayout.Label(Time.unscaledTime < copiedUntil ? "Copied to the clipboard" : " ", versionStyle);
             EndPopup();
             // The game's version just under the box (GL429), for playtest reports.
             float boxBottom = (UiScale.Height + height) * 0.5f;
@@ -520,6 +593,7 @@ namespace Clube.Game
                 normal = { textColor = Color.white },
             };
             buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = GameUi.Font(16) };
+            hintButtonStyle = new GUIStyle(GUI.skin.button) { fontSize = GameUi.Font(13) };
             labelStyle = new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(14), normal = { textColor = Color.white } };
             hintStyle = new GUIStyle(GUI.skin.label) { fontSize = GameUi.Font(12), wordWrap = true, normal = { textColor = new Color(0.72f, 0.72f, 0.7f) } };
             fieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = GameUi.Font(16), alignment = TextAnchor.MiddleLeft, padding = new RectOffset(8, 8, 4, 4) };
