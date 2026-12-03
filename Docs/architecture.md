@@ -244,6 +244,8 @@ flowchart LR
   (`TreeStamp`): each sample takes the part it is deepest inside, then keeps
   whichever density is higher, the ground's or the tree's, with its material. A
   chunk wholly above the ground is only skipped when no tree reaches it.
+  Trees keep off the large boulders (GL974): `TreeField` takes an `IGroundFootprints` (the `BoulderField`, from
+  `WorldView`) and skips a spot within 1 m of a boulder's turned waist ellipse, near and far trees alike.
 - **Forests and ages** (GL164, GL165): `TreeForests` splits the land into forest and
   open field with a smooth value noise (a cell's chance is `Chance` in forest,
   `FieldChance` in the open), and gives each tree an age that scales its whole
