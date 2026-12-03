@@ -30,9 +30,13 @@ namespace Clube.Game
 
         public string DisplayName => displayName;
 
-        public Inventory Input { get; private set; }
+        private Inventory input;
+        private Inventory output;
 
-        public Inventory Output { get; private set; }
+        /// <summary>The 4 input slots; made on first use, so a wheel that has not woken yet (saved or picked up) still has them.</summary>
+        public Inventory Input => input ??= new Inventory(SlotCount);
+
+        public Inventory Output => output ??= new Inventory(SlotCount);
 
         public GrindingTable Table => table;
 
@@ -66,12 +70,6 @@ namespace Clube.Game
                 panel = by.gameObject.AddComponent<GrindWheelPanel>();
             }
             panel.Open(this);
-        }
-
-        private void Awake()
-        {
-            Input ??= new Inventory(SlotCount);
-            Output ??= new Inventory(SlotCount);
         }
 
         private void Update()

@@ -107,7 +107,8 @@ namespace Clube.Game
             float slots = GrindWheel.SlotCount * InventoryGridGui.SlotSize + (GrindWheel.SlotCount - 1) * InventoryGridGui.Gap;
             float width = InventoryGridGui.RowWidth + Padding * 2f;
             float height = Padding * 2f + 32f + 26f + InventoryGridGui.SlotSize + 12f + 26f + 16f + 30f + InventoryGridGui.PlayerHeight(inventory);
-            var panel = new Rect((UiScale.Width - width) * 0.5f, (UiScale.Height - height) * 0.5f, width, height);
+            // Kept on screen from the top, so the wheel's slots always show over a long inventory.
+            var panel = new Rect((UiScale.Width - width) * 0.5f, Mathf.Max(10f, (UiScale.Height - height) * 0.5f), width, height);
             InventoryGridGui.Panel(panel);
             float x = panel.x + Padding;
             float y = panel.y + Padding;
