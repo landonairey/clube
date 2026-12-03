@@ -1,6 +1,4 @@
-using System;
 using System.Collections;
-using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace Clube.Game
@@ -80,85 +78,69 @@ namespace Clube.Game
             return -1;
         }
 
-        /// <summary>Shows the game at a size and in a mode.</summary>
+        /// <summary>
+        /// Shows the game at a size and in a mode. A window gets exactly the asked drawing size (GL972), fitted to its monitor;
+        /// switching between bordered and borderless puts its top at the top of the monitor and keeps its left edge (GL973).
+        /// </summary>
         public static void Apply(int width, int height, DisplayMode mode)
         {
+            WindowPlacement placement = mode != Mode ? WindowPlacement.SnapToTop : WindowPlacement.KeepPosition;
             PlayerPrefs.SetInt(BorderlessKey, mode == DisplayMode.BorderlessWindow ? 1 : 0);
             PlayerPrefs.Save();
-            FullScreenMode screenMode = mode == DisplayMode.FullScreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-            Screen.SetResolution(width, height, screenMode);
-            // The border changes once the window has its new size, a frame or two later.
-            Runner.Instance.StartCoroutine(SetBorderLater(mode == DisplayMode.BorderlessWindow, width, height));
+            if (mode == DisplayMode.FullScreen)
+            {
+                Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
+                return;
+            }
+            bool wasWindowed = Screen.fullScreenMode == FullScreenMode.Windowed;
+            if (!WindowFrame.IsAvailable || !wasWindowed)
+            {
+                // Unity sizes the window counting its own frame, which is wrong once the border is off; the frame pass below
+                // sets the real size once the window is back.
+                Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            }
+            if (WindowFrame.IsAvailable)
+            {
+                Runner.Instance.Restart(SettleWindow(mode == DisplayMode.BorderlessWindow, width, height, placement, wasWindowed ? 0 : 2));
+            }
         }
 
         /// <summary>At startup: a borderless window comes back without its border (Unity restores the size and mode).</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void RestoreBorder()
         {
-            if (Mode == DisplayMode.BorderlessWindow)
+            if (Mode == DisplayMode.BorderlessWindow && WindowFrame.IsAvailable)
             {
-                Runner.Instance.StartCoroutine(SetBorderLater(true, Screen.width, Screen.height));
+                Runner.Instance.Restart(SettleWindow(true, Screen.width, Screen.height, WindowPlacement.SnapToTop, 2));
             }
         }
 
-        private static IEnumerator SetBorderLater(bool borderless, int width, int height)
+        // Sets the window's frame and size, then watches it for a moment: if Unity (still finishing a mode change) resizes the
+        // window by its own frame sums, the size is set again.
+        private static IEnumerator SettleWindow(bool borderless, int width, int height, WindowPlacement placement, int waitFrames)
         {
-            yield return null;
-            yield return null;
-            SetBorder(borderless, width, height);
-        }
-
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-        private const int StyleIndex = -16;
-        private const int Caption = 0x00C00000;
-        private const int ThickFrame = 0x00040000;
-        private const int SystemMenu = 0x00080000;
-        private const int MinimizeBox = 0x00020000;
-        private const int MaximizeBox = 0x00010000;
-        private const uint FrameChanged = 0x0020;
-        private const uint NoZOrder = 0x0004;
-        private const uint ShowWindow = 0x0040;
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetActiveWindow();
-
-        [DllImport("user32.dll")]
-        private static extern int GetWindowLong(IntPtr window, int index);
-
-        [DllImport("user32.dll")]
-        private static extern int SetWindowLong(IntPtr window, int index, int value);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
-
-        // Takes the border and title bar off the window, or puts them back, keeping it centred on the screen.
-        private static void SetBorder(bool borderless, int width, int height)
-        {
+            for (int i = 0; i < waitFrames || (Screen.fullScreenMode != FullScreenMode.Windowed && i < 60); i++)
+            {
+                yield return null;
+            }
             if (Screen.fullScreenMode != FullScreenMode.Windowed)
             {
-                return;
+                yield break;
             }
-            IntPtr window = GetActiveWindow();
-            if (window == IntPtr.Zero)
+            Vector2Int wanted = WindowFrame.Apply(borderless, width, height, placement);
+            int retries = 0;
+            for (int frame = 0; frame < 30; frame++)
             {
-                return;
+                yield return null;
+                if (WindowFrame.ClientSize != wanted && retries < 4)
+                {
+                    retries++;
+                    wanted = WindowFrame.Apply(borderless, wanted.x, wanted.y, placement);
+                }
             }
-            int frame = Caption | ThickFrame | SystemMenu | MinimizeBox | MaximizeBox;
-            int style = GetWindowLong(window, StyleIndex);
-            style = borderless ? style & ~frame : style | frame;
-            SetWindowLong(window, StyleIndex, style);
-            Resolution desktop = Screen.currentResolution;
-            int x = Mathf.Max(0, (desktop.width - width) / 2);
-            int y = Mathf.Max(0, (desktop.height - height) / 2);
-            SetWindowPos(window, IntPtr.Zero, x, y, width, height, FrameChanged | NoZOrder | ShowWindow);
         }
-#else
-        private static void SetBorder(bool borderless, int width, int height)
-        {
-        }
-#endif
 
-        // Runs the border change a frame later; lives for the whole run.
+        // Runs the window pass over a few frames; lives for the whole run.
         private sealed class Runner : MonoBehaviour
         {
             private static Runner instance;
@@ -175,6 +157,18 @@ namespace Clube.Game
                     }
                     return instance;
                 }
+            }
+
+            private Coroutine running;
+
+            /// <summary>Starts a window pass, stopping the one before so two never fight over the window.</summary>
+            public void Restart(IEnumerator pass)
+            {
+                if (running != null)
+                {
+                    StopCoroutine(running);
+                }
+                running = StartCoroutine(pass);
             }
         }
     }
