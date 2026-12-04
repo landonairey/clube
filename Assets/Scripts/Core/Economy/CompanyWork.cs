@@ -46,9 +46,10 @@ namespace Clube.Core
 
         /// <summary>
         /// The warehouse's footprint, across the fields' open south end: the crew's barracks. GL989: half the floor it had
-        /// (26 x 15 m against 36 x 22 m), the stores behind the dorm hall the part cut down.
+        /// (26 x 15 m against 36 x 22 m), the stores behind the dorm hall the part cut down. GL998: halved again, to 13 x 15 m
+        /// round the same middle (x 50), the bunks in two rows along the dorm hall's side walls.
         /// </summary>
-        public static readonly Rect Warehouse = new Rect(37f, 1f, 26f, 15f);
+        public static readonly Rect Warehouse = new Rect(43.5f, 1f, 13f, 15f);
 
         /// <summary>
         /// GL734: the ground the tutorial takes, the fields and the warehouse across their south end; on the bounded map it
@@ -59,9 +60,10 @@ namespace Clube.Core
 
         /// <summary>
         /// GL989: the company's level ground on the bounded map: the warehouse and the strip behind its back wall where the
-        /// player wakes, the crew lead waits and the tool shed and ore cart stand. Levelled like a building's plot.
+        /// player wakes, the crew lead waits and the tool shed and ore cart stand. Levelled like a building's plot. GL998:
+        /// narrowed with the warehouse to 23 x 21 m (was 38 x 21), room for the tool shed west of the back door and the cart east.
         /// </summary>
-        public static readonly Rect Grounds = Rect.MinMaxRect(31f, 0f, 69f, 21f);
+        public static readonly Rect Grounds = Rect.MinMaxRect(38.5f, 0f, 61.5f, 21f);
 
         /// <summary>GL989: the middle of the crew's open pit, north of the warehouse's back.</summary>
         public static readonly Vector2 PitCentre = new Vector2(50f, 38f);

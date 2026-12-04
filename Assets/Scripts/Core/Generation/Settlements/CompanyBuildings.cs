@@ -32,14 +32,17 @@ namespace Clube.Core
         /// <summary>A doorway's width and height.</summary>
         public const float DoorWidth = 1.6f, DoorHeight = 2.4f;
 
-        /// <summary>The dorm hall's south wall (map z) and where its locked door into the stores is (map x).</summary>
-        public const float HallSouth = 8f, StoreDoorX = 50f;
+        /// <summary>
+        /// The dorm hall's south wall (map z) and where its locked door into the stores is (map x). GL998: the stores are an L
+        /// round the hall's south and the crew lead's room's south (<see cref="LeadSouth"/>).
+        /// </summary>
+        public const float HallSouth = 7f, StoreDoorX = 47.25f;
 
-        /// <summary>The crew lead's room's west wall (map x) and its open doorway (map z).</summary>
-        public const float LeadWest = 55f, LeadDoorZ = 12f;
+        /// <summary>The crew lead's room's west wall (map x), its open doorway (map z) and its south wall onto the stores (map z).</summary>
+        public const float LeadWest = 51f, LeadDoorZ = 14.6f, LeadSouth = 10f;
 
-        /// <summary>The back door into the dorm hall (map x, in the north wall).</summary>
-        public const float BackDoorX = 44f;
+        /// <summary>The back door into the dorm hall (map x, in the north wall): the middle of the aisle between the bunks.</summary>
+        public const float BackDoorX = 47.25f;
 
         /// <summary>The tool shed's size along and across its facing, its walls' height at the front and back.</summary>
         public const float ShedDepth = 2.5f, ShedWidth = 3f, ShedFront = 2.2f, ShedBack = 2.7f;
@@ -67,13 +70,15 @@ namespace Clube.Core
             float t = WallThickness * 0.5f;
             // The floor, flush with the ground round it.
             b.Box(new Vector3(r.xMin - t, g - voxel, r.yMin - t), new Vector3(r.xMax + t, g, r.yMax + t), kinds.Boards);
-            // Outer walls and the two inner ones.
+            // Outer walls and the three inner ones: the dorm hall's south wall, the crew lead's room's west and south walls
+            // (GL998: the stores are an L round the hall and the lead's room).
             Wall(b, kinds, new Vector3(r.xMin - t, g, r.yMax - t), new Vector3(r.xMax + t, g + WallHeight, r.yMax + t));
             Wall(b, kinds, new Vector3(r.xMin - t, g, r.yMin - t), new Vector3(r.xMax + t, g + WallHeight, r.yMin + t));
             Wall(b, kinds, new Vector3(r.xMin - t, g, r.yMin - t), new Vector3(r.xMin + t, g + WallHeight, r.yMax + t));
             Wall(b, kinds, new Vector3(r.xMax - t, g, r.yMin - t), new Vector3(r.xMax + t, g + WallHeight, r.yMax + t));
-            Wall(b, kinds, new Vector3(r.xMin - t, g, HallSouth - t), new Vector3(r.xMax + t, g + WallHeight, HallSouth + t));
+            Wall(b, kinds, new Vector3(r.xMin - t, g, HallSouth - t), new Vector3(LeadWest + t, g + WallHeight, HallSouth + t));
             Wall(b, kinds, new Vector3(LeadWest - t, g, HallSouth - t), new Vector3(LeadWest + t, g + WallHeight, r.yMax + t));
+            Wall(b, kinds, new Vector3(LeadWest - t, g, LeadSouth - t), new Vector3(r.xMax + t, g + WallHeight, LeadSouth + t));
             // Stone posts at the outer corners.
             float p = Post * 0.5f;
             foreach (float x in new[] { r.xMin, r.xMax })

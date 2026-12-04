@@ -153,7 +153,7 @@ namespace Clube.Game
                 go.transform.localPosition = CompanyWarehouse.WorkerBedSpot(i) - Vector3.up * 0.55f;
                 go.transform.localRotation = Quaternion.identity;
                 figure.Pose = FigureAction.Lie;
-                figure.LieAlong(true, map.TransformPoint(CompanyWarehouse.WorkerBedSpot(i)), map.TransformDirection(Vector3.forward));
+                figure.LieAlong(true, map.TransformPoint(CompanyWarehouse.WorkerBedSpot(i)), map.TransformDirection(CompanyWarehouse.WorkerBedHeading(i)));
             }
             return result;
         }
@@ -394,7 +394,7 @@ namespace Clube.Game
                         w.Phase = Phase.Sleep;
                         t.localRotation = Quaternion.identity;
                         w.Figure.Pose = FigureAction.Lie;
-                        w.Figure.LieAlong(true, map.TransformPoint(CompanyWarehouse.WorkerBedSpot(w.Index)), map.TransformDirection(Vector3.forward));
+                        w.Figure.LieAlong(true, map.TransformPoint(CompanyWarehouse.WorkerBedSpot(w.Index)), map.TransformDirection(CompanyWarehouse.WorkerBedHeading(w.Index)));
                     }
                     break;
             }
