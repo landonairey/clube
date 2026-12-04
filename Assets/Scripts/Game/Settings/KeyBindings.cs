@@ -80,9 +80,6 @@ namespace Clube.Game
 
         public static IReadOnlyList<Row> Rows => rows;
 
-        /// <summary>True once the Controls page has been opened this run (the tutorial's keys step waits for it).</summary>
-        public static bool PageSeen { get; set; }
-
         /// <summary>Registers the game's input asset, reads the rows from it and applies the saved keys.</summary>
         public static void Use(InputActionAsset inputAsset)
         {

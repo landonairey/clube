@@ -8,10 +8,10 @@ namespace Clube.Game
     /// The opening tutorial (GL479, GL514), on its own map (the Tutorial scene): the Mining Corp's warehouse
     /// (<see cref="CompanyWarehouse"/>) across the end of its work fields, which a stone mountain closes in on three sides.
     /// The player wakes behind the warehouse talking to the crew lead (<see cref="CrewLead"/>), who asks their name
-    /// (<see cref="GameSession.CharacterName"/>). Steps teach looking, walking, jumping, sprinting, crouching, the key
-    /// sheet, talking (a <see cref="QuestArrow"/> over the lead and a mark on the <see cref="Minimap"/>), the hotbar,
-    /// digging the mountain with the company pick, the inventory, and handing the stone in at the ore cart
-    /// (<see cref="OreCart"/>), which pays <see cref="CompanyWork.Wage"/> of its price. All the land is the company's, so
+    /// (<see cref="GameSession.CharacterName"/>). Steps teach looking, walking, jumping, sprinting, crouching,
+    /// talking (a <see cref="QuestArrow"/> over the lead and a mark on the <see cref="Minimap"/>), the hotbar and
+    /// digging the mountain with the company pick; then the player mines freely, handing the stone in at the ore cart
+    /// (<see cref="OreCart"/>) or to the crew lead, which pays <see cref="CompanyWork.Wage"/> of its price. All the land is the company's, so
     /// any of it can be dug. Taking from a crate (<see cref="CompanyCrate"/>) gets the player caught: a fade to black,
     /// everything but their coins taken, and the game goes on in the world scene, on their family's parcel.
     /// </summary>
@@ -30,12 +30,9 @@ namespace Clube.Game
             Jump,
             Sprint,
             Crouch,
-            KeySheet,
             Talk,
             Hotbar,
             Dig,
-            Inventory,
-            HandIn,
             Free,
             Caught,
         }
@@ -83,7 +80,7 @@ namespace Clube.Game
         [SerializeField]
         private ItemDefinition[] valuables = new ItemDefinition[0];
 
-        [Tooltip("Volume of stone to dig before the inventory step.")]
+        [Tooltip("Volume of stone to dig before the player is left to mine freely.")]
         [SerializeField, Min(0.1f)]
         private float digTarget = 2f;
 
@@ -136,6 +133,8 @@ namespace Clube.Game
         private bool oreDiscussed;
         /// <summary>GL576: set once the player has dug up ore; "Discuss ore" is offered only after that (or while holding ore).</summary>
         private bool oreMined;
+        // The crew lead's first-hand-in speech (bunk, rules) is said once.
+        private bool handedIn;
         private readonly DailyQuota quota = new DailyQuota();
         private readonly System.Collections.Generic.HashSet<string> discussedOres = new System.Collections.Generic.HashSet<string>();
         private FieldLogScreen fieldLog;
@@ -596,18 +595,12 @@ namespace Clube.Game
                 case Step.Crouch:
                     Advance(player.IsCrouching);
                     break;
-                case Step.KeySheet:
-                    // GL979: the key list is in Settings > Controls now; the step waits for the player to open it.
-                    Advance(KeyBindings.PageSeen);
-                    break;
                 case Step.Hotbar:
                     Advance(tools != null && tools.Current == pick);
                     break;
                 case Step.Dig:
+                    // GL988: straight on to mining freely, with no inventory or hand-in steps between.
                     Advance(dug >= digTarget);
-                    break;
-                case Step.Inventory:
-                    Advance(inventoryScreen == null || inventoryScreen.IsOpen);
                     break;
             }
         }
@@ -810,10 +803,10 @@ namespace Clube.Game
             float wage = CompanyWork.Wage(price);
             wallet?.Wallet?.Earn(wage);
             note = $"Handed in stone worth {Wallet.Format(price)}. The company pays you {Wallet.Format(wage)}.";
-            if (step < Step.Free)
+            if (!handedIn)
             {
-                step = Step.Free;
-                speech = "Crew lead: \"That's the way. Mine all you want and hand it in at the cart. Sleep in your bunk when it's dark. "
+                handedIn = true;
+                speech = "Crew lead: \"That's the way. Mine all you want and hand it in at the cart or to me. Sleep in your bunk when it's dark. "
                     + "And remember: don't take anything that isn't yours. " + OutThere + "\"";
             }
             else
@@ -967,17 +960,15 @@ namespace Clube.Game
             {
                 case Step.Name: return "Type your character's name and press <b>Enter</b>.";
                 case Step.Look: return "Move the mouse to look around.";
-                case Step.Move: return $"Walk with {Keys("Move", "WASD")}.";
+                // GL988: the Move action's composite binding read as a jumble of key names.
+                case Step.Move: return "Use <b>WASD</b> keys to move around.";
                 case Step.Jump: return $"Jump with {Keys("Jump", "Space")}.";
                 case Step.Sprint: return $"Hold {Keys("Sprint", "Shift")} while walking to run.";
                 case Step.Crouch: return $"Crouch with {Keys("Crouch", "C")}.";
-                case Step.KeySheet: return "Every key is listed, and can be changed, in <b>Settings > Controls</b>: press <b>Esc</b>, choose Settings, then Controls.";
                 case Step.Talk: return $"Walk up to the crew lead (the yellow arrow, and the square on the map) and press {Keys("Interact", "E")} to talk.";
                 case Step.Hotbar: return $"Press {Keys("Interact", "E")} to open Inventory, put {(pick != null ? pick.DisplayName : "Stone Pick")} in Right Hand, then use <b>1-5</b> or mouse wheel to cycle equipped items.";
                 case Step.Dig: return $"Aim at the rock face behind the yard and dig with {Keys("Attack", "LMB")}.";
-                case Step.Inventory: return $"Open your inventory with {Keys("Interact", "E")} (facing nothing you can use) to see what you've dug.";
-                case Step.HandIn: return $"Close it, then hand the stone in at the ore cart or to the crew lead ({Keys("Interact", "E")}).";
-                case Step.Free: return "Mine all you want and hand it in at the ore cart: 10c for every 100c of stone.";
+                case Step.Free: return $"Mine all you want, and hand the stone in at the ore cart or to the crew lead ({Keys("Interact", "E")}): 10c for every 100c of stone.";
                 default: return "";
             }
         }

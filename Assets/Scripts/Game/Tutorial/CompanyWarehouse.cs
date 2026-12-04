@@ -22,7 +22,6 @@ namespace Clube.Game
         // How high a worker lies on a sleeping roll (its top is 0.28 m over the floor).
         private const float RollTop = 0.25f;
 
-        private static readonly Color Plank = new Color(0.55f, 0.43f, 0.3f);
         private static readonly Color DarkPlank = new Color(0.36f, 0.27f, 0.18f);
 
         private LowPolyMeshBuilder mesh;
@@ -235,18 +234,12 @@ namespace Clube.Game
         // A board on the wall beside the player's roll that will carry their name (GL899), facing +x into the hall.
         private void NameSign(Vector3 at)
         {
-            var board = new GameObject("Name sign");
-            board.transform.SetParent(transform, false);
-            board.transform.localPosition = at;
-            board.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            var boardMesh = new LowPolyMeshBuilder();
-            boardMesh.Box(Vector3.zero, new Vector3(1.1f, 0.36f, 0.05f), Quaternion.identity, Plank);
-            boardMesh.Box(new Vector3(0f, 0f, -0.01f), new Vector3(1.18f, 0.44f, 0.04f), Quaternion.identity, DarkPlank);
-            board.AddComponent<MeshFilter>().sharedMesh = boardMesh.Make("Name sign");
-            board.AddComponent<MeshRenderer>().sharedMaterial = material;
-            // Local +z faces the hall here (yaw 90), so the words face it at yaw 180 (see AddText).
-            bunkName = AddText(board.transform, "", new Vector3(0f, 0f, 0.04f), 180f, 0.03f, textMaterial);
+            // GL990: a board in the road signs' design, wide enough for the longest name (written when the player gives it).
+            bunkName = WallSign.Build(transform, "Name sign", "", at, 90f, NameLetters, new Vector2(NameBoardWidth, 0.4f), material, textMaterial, 899);
         }
+
+        private const float NameLetters = 0.03f;
+        private const float NameBoardWidth = 1.5f;
 
         // The game's own wooden crate (GL553), a StorageChest with an inventory; taking from it is theft (CompanyCrate).
         private void Crate(Vector3 at, float yaw, MiningCorpTutorial tutorial, ItemDefinition[] loot, string title)
@@ -285,44 +278,16 @@ namespace Clube.Game
         {
             if (bunkName != null)
             {
-                bunkName.text = name;
+                WallSign.Rewrite(bunkName, name, NameBoardWidth, NameLetters);
             }
         }
 
         // The Mining Corp's rules on a board on the warehouse's back wall, facing the work fields (GL526).
         private void RulesSign(Vector3 at)
         {
-            var board = new GameObject("Rules sign");
-            board.transform.SetParent(transform, false);
-            board.transform.localPosition = at;
-            var boardMesh = new LowPolyMeshBuilder();
-            boardMesh.Box(Vector3.zero, new Vector3(2.4f, 1.5f, 0.08f), Quaternion.identity, Plank);
-            boardMesh.Box(new Vector3(0f, 0f, -0.01f), new Vector3(2.5f, 1.6f, 0.05f), Quaternion.identity, DarkPlank);
-            board.AddComponent<MeshFilter>().sharedMesh = boardMesh.Make("Rules sign");
-            board.AddComponent<MeshRenderer>().sharedMaterial = material;
-            AddText(board.transform, "MINING CORP RULES\n\n1. No Stealing\n2. Fill your quota", new Vector3(0f, 0f, 0.05f), 180f, 0.032f, textMaterial);
-        }
-
-        // Words on a board: a TextMesh child, facing -z at yaw 0 (so yaw 180 reads from +z).
-        internal static TextMesh AddText(Transform parent, string text, Vector3 at, float yaw, float size, Material textMaterial, Color? color = null)
-        {
-            var go = new GameObject("Sign text");
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = at;
-            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            var mesh = go.AddComponent<TextMesh>();
-            Font font = GameFont.Get();
-            mesh.font = font;
-            mesh.text = text;
-            mesh.fontSize = 64;
-            mesh.characterSize = size;
-            mesh.anchor = TextAnchor.MiddleCenter;
-            mesh.alignment = TextAlignment.Center;
-            mesh.color = color ?? new Color(0.16f, 0.1f, 0.05f);
-            Material shown = textMaterial != null ? new Material(textMaterial) : font.material;
-            shown.mainTexture = font.material.mainTexture;
-            go.GetComponent<MeshRenderer>().sharedMaterial = shown;
-            return mesh;
+            // GL990: in the road signs' design.
+            WallSign.Build(transform, "Rules sign", "MINING CORP RULES\n\n1. No Stealing\n2. Fill your quota", at, 0f, 0.032f,
+                new Vector2(2.4f, 1.4f), material, textMaterial, 526 + Mathf.RoundToInt(at.x));
         }
 
         private void Lamp(Vector3 at)
