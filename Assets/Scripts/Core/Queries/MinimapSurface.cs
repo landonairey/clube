@@ -87,17 +87,23 @@ namespace Clube.Core
             float iso, int heightInChunks)
         {
             Origin = origin;
+            this.generated = generated;
             var reader = new WorldSampleReader(world);
             WorldGrid grid = world.Grid;
             int topSample = Mathf.Max(0, heightInChunks * grid.ChunkSize.y - 1);
             float worldTop = grid.SampleToWorld(new Vector3Int(0, topSample, 0)).y;
             float last = worldTop - Headroom;
             int coarseRows = -1;
+            // GL997: the look-ups sit on a grid fixed in the world, not on the origin, which follows the player. On the
+            // origin, every redraw lined the ground in between differently, and what was read off that line (boulders)
+            // jumped about in groups whenever the map was redrawn.
+            shiftX = Phase(origin.x);
+            shiftZ = Phase(origin.y);
             for (int z = 0; z < Side; z++)
             {
                 reader.Forget();
                 // The generated heights a coarse row at a time, as the rows reach them.
-                while (generated != null && coarseRows * NaturalStride < z + NaturalStride)
+                while (generated != null && coarseRows < (z + shiftZ) / NaturalStride + 1)
                 {
                     coarseRows++;
                     SampleNatural(generated, coarseRows);
@@ -117,12 +123,21 @@ namespace Clube.Core
         // The generated ground is looked up every few columns and filled in between: a look-up costs as much as reading
         // several columns of voxels, and the ground is smooth over a few metres.
         private const int NaturalStride = 4;
+        private HeightfieldGenerator generated;
         private float[] natural;
         private int naturalSide;
+        private int shiftX, shiftZ;
+
+        // Columns from the look-up grid line at or before the origin's edge to the origin's edge.
+        private int Phase(float edge)
+        {
+            int cells = Mathf.RoundToInt(edge / CellSize);
+            return ((cells % NaturalStride) + NaturalStride) % NaturalStride;
+        }
 
         private void SampleNatural(HeightfieldGenerator generated, int row)
         {
-            naturalSide = Side / NaturalStride + 2;
+            naturalSide = Side / NaturalStride + 3;
             if (natural == null || natural.Length != naturalSide * naturalSide)
             {
                 natural = new float[naturalSide * naturalSide];
@@ -133,13 +148,15 @@ namespace Clube.Core
             }
             for (int i = 0; i < naturalSide; i++)
             {
-                Vector2 at = CellCentre(i * NaturalStride, row * NaturalStride);
+                Vector2 at = CellCentre(i * NaturalStride - shiftX, row * NaturalStride - shiftZ);
                 natural[row * naturalSide + i] = generated.Height(at.x, at.y);
             }
         }
 
         private float NaturalAt(int x, int z)
         {
+            x += shiftX;
+            z += shiftZ;
             int cx = Mathf.Min(x / NaturalStride, naturalSide - 2), cz = Mathf.Min(z / NaturalStride, naturalSide - 2);
             float fx = (x - cx * NaturalStride) / (float)NaturalStride, fz = (z - cz * NaturalStride) / (float)NaturalStride;
             float south = Mathf.Lerp(natural[cz * naturalSide + cx], natural[cz * naturalSide + cx + 1], fx);
@@ -200,7 +217,7 @@ namespace Clube.Core
                             y = SkipPlant(reader, column, y, iso, materials);
                             continue;
                         }
-                        Finish(reader, grid, materials, column, top, iso, natural, knowsNatural, plantAbove, index);
+                        Finish(reader, grid, materials, column, top, iso, at, natural, knowsNatural, plantAbove, index);
                         return;
                     }
                 }
@@ -223,7 +240,7 @@ namespace Clube.Core
         }
 
         private void Finish(WorldSampleReader reader, WorldGrid grid, MaterialRegistry materials, Vector3Int column, int top,
-            float iso, float natural, bool knowsNatural, bool plantAbove, int index)
+            float iso, Vector2 at, float natural, bool knowsNatural, bool plantAbove, int index)
         {
             var solid = new Vector3Int(column.x, top, column.z);
             reader.TryRead(solid, out float below, out byte material);
@@ -263,8 +280,13 @@ namespace Clube.Core
                 {
                     feature = MapFeature.Ore;
                 }
-                else if (knowsNatural && kind.Kind == MaterialKind.Rock && height - natural > BoulderRise)
+                else if (knowsNatural && kind.Kind == MaterialKind.Rock && height - natural > BoulderRise
+                    && height - generated.Height(at.x, at.y) > BoulderRise)
                 {
+                    // GL997: the in-between height is a straight line across NaturalStride columns, and a curved
+                    // hillside or a ledge edge rises over that line by more than BoulderRise. Taken at its word, every
+                    // bend of a slope was inked as boulder: long, broken grey streaks along the hills that read as
+                    // cirrus on the map. A column only a boulder by the line is checked against the exact height.
                     feature = MapFeature.Boulder;
                 }
             }
