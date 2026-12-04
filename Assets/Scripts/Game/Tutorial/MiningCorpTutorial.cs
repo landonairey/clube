@@ -219,6 +219,11 @@ namespace Clube.Game
                 journal.Journal.Frozen = true;
             }
             minimap = player.GetComponentInChildren<Minimap>();
+            // GL987: no minimap in the tutorial; it shows again once the tutorial is gone (the next scene loads a fresh one).
+            if (minimap != null)
+            {
+                minimap.Hidden = true;
+            }
             dayNight = FindAnyObjectByType<DayNightCycle>();
             if (questHud != null)
             {
@@ -254,6 +259,10 @@ namespace Clube.Game
             if (bashing != null)
             {
                 bashing.HandAxeDisabled = false;
+            }
+            if (minimap != null)
+            {
+                minimap.Hidden = false;
             }
             if (tools != null)
             {

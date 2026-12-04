@@ -74,6 +74,12 @@ namespace Clube.Game
         /// <summary>Something to mark on the map, such as who a quest says to talk to (GL513); null for nothing.</summary>
         public Transform Marker { get; set; }
 
+        /// <summary>
+        /// True keeps the map off the HUD and stops reading it (GL987: the opening tutorial has no minimap); back to false and
+        /// it shows again.
+        /// </summary>
+        public bool Hidden { get; set; }
+
         /// <summary>The layer moving things are drawn on (GL981): add an <see cref="IMinimapMarkerSource"/> to it. Null until the map is first shown.</summary>
         public MinimapMarkerLayer Markers { get; private set; }
 
@@ -114,7 +120,7 @@ namespace Clube.Game
         private void LateUpdate()
         {
             WorldView view = tools != null ? tools.WorldView : null;
-            if (view != null && player != null && player.enabled)
+            if (view != null && player != null && player.enabled && !Hidden)
             {
                 baseMap ??= new MinimapBaseMap(Window, slack);
                 baseMap.Tick(view, PlayerInView(view), drawBudget);
@@ -132,7 +138,7 @@ namespace Clube.Game
         // The map on the HUD canvas (GL777): built once, then only moved: the picture turns and the marks slide.
         private void Refresh(WorldView view)
         {
-            bool visible = baseMap != null && baseMap.HasPicture && player != null && player.enabled && view != null;
+            bool visible = !Hidden && baseMap != null && baseMap.HasPicture && player != null && player.enabled && view != null;
             if (frame == null)
             {
                 BuildView();
@@ -272,7 +278,7 @@ namespace Clube.Game
                 bool home = waypoint.Current.IsHome;
                 string icon = settlement != null ? settlement.Type.Icon : home ? "home" : "pin";
                 // GL953: Home keeps its gold, as on the map.
-                Color shape = settlement != null ? new Color(0.78f, 0.80f, 0.84f) : home ? new Color(1f, 0.78f, 0.12f) : WorldMapScreen.WaypointColour;
+                Color shape = settlement != null ? new Color(0.78f, 0.80f, 0.84f) : home ? WorldMapScreen.HomeGold : WorldMapScreen.WaypointColour;
                 waypointIcon = MapIconTexture.Paint(icon, 44, new Color(0.17f, 0.10f, 0.06f), WorldMapScreen.WaypointColour, shape);
                 waypointImage.texture = waypointIcon;
             }
@@ -297,7 +303,7 @@ namespace Clube.Game
             HudCanvas.Place(markerEdge.rectTransform, at.x - 7f, at.y - 7f, 14f, 14f);
         }
 
-        // A white arrow with a dark edge, pointing up.
+        // A gold arrow with a dark edge, pointing up (GL991: the Home marker's gold, so "you" and "home" read alike).
         private static Texture2D PaintArrow()
         {
             const int width = 18, tall = 22;
@@ -312,7 +318,7 @@ namespace Clube.Game
                     float dx = Mathf.Abs(x + 0.5f - width * 0.5f);
                     bool inside = dx <= half && !(y < 5 && dx < (5 - y) * 0.9f);
                     bool edge = inside && (dx > half - 1.5f || y < 1);
-                    texture.SetPixel(x, y, !inside ? Color.clear : edge ? new Color(0.1f, 0.1f, 0.1f) : Color.white);
+                    texture.SetPixel(x, y, !inside ? Color.clear : edge ? new Color(0.1f, 0.1f, 0.1f) : WorldMapScreen.HomeGold);
                 }
             }
             texture.Apply();

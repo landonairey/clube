@@ -814,7 +814,8 @@ namespace Clube.Game
 
         // GL764: the family's parcel is the brightest thing on the map: a gold disc with a white rim.
         private const float HomeIconSize = 11f;
-        private static readonly Color HomeGold = new Color(1f, 0.78f, 0.12f);
+        /// <summary>The Home marker's gold (GL953); the minimap's Home icon and player arrow use it too (GL991).</summary>
+        public static readonly Color HomeGold = new Color(1f, 0.78f, 0.12f);
 
         private static void HomeBadge(Vector2 at, float size, float rim)
         {

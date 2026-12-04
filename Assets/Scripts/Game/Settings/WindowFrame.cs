@@ -4,13 +4,16 @@ using UnityEngine;
 
 namespace Clube.Game
 {
-    /// <summary>Where a resized window goes on its monitor (GL973).</summary>
+    /// <summary>
+    /// Where a resized window goes on its monitor (GL973). Either way its horizontal centre stays where it was (GL992), moved
+    /// only as far as it takes to stay on the monitor.
+    /// </summary>
     public enum WindowPlacement
     {
-        /// <summary>Its top meets the top of the monitor's work area; its left edge stays.</summary>
+        /// <summary>Its top meets the top of the monitor's work area.</summary>
         SnapToTop,
 
-        /// <summary>It stays where it is, moved only as far as it takes to stay on the monitor.</summary>
+        /// <summary>Its top stays where it is, moved only as far as it takes to stay on the monitor.</summary>
         KeepPosition,
     }
 
@@ -71,7 +74,9 @@ namespace Clube.Game
             }
             int shownWidth = outer.Width - insetLeft - insetRight;
             int shownHeight = outer.Height - insetTop - insetBottom;
-            int left = Mathf.Clamp(shownBefore.Left, work.Left, Mathf.Max(work.Left, work.Right - shownWidth));
+            // GL992: the window's horizontal centre stays where it was (GL973 kept the left edge), as far as the work area allows.
+            int centre = shownBefore.Left + shownBefore.Width / 2;
+            int left = Mathf.Clamp(centre - shownWidth / 2, work.Left, Mathf.Max(work.Left, work.Right - shownWidth));
             int top = placement == WindowPlacement.SnapToTop
                 ? work.Top
                 : Mathf.Clamp(shownBefore.Top, work.Top, Mathf.Max(work.Top, work.Bottom - shownHeight));
