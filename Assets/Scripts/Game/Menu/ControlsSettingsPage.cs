@@ -24,11 +24,6 @@ namespace Clube.Game
         private int polledFrame = -1;
         private GUIStyle dimStyle;
 
-        public ControlsSettingsPage()
-        {
-            KeyBindings.PageSeen = true;
-        }
-
         /// <summary>True while a line waits for a key: Esc then only stops the waiting.</summary>
         public bool IsListening => listening >= 0;
 
