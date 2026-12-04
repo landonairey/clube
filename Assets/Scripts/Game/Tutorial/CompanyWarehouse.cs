@@ -125,9 +125,10 @@ namespace Clube.Game
             {
                 house.Bed(new Vector3(WorkerBeds[i].x, 0f, WorkerBeds[i].y), Yaw(WorkerBedHeading(i)), false);
             }
-            // GL998: the crew lead's room (5 x 6 m) north of the stores: his roll along its east wall, his crate at its foot.
-            house.Bed(new Vector3(55.2f, 0f, 11.2f), 90f, false);
-            house.Crate(new Vector3(53.6f, 0f, 11.2f), 90f, tutorial, valuables, "The crew lead's crate");
+            // GL998: the crew lead's room (5 x 4 m) north of the stores: the lead's roll along its east wall, head north, the
+            // crate at its foot and a small table by the south wall (BuildDoors).
+            house.Bed(new Vector3(55.6f, 0f, 14.7f), 0f, false);
+            house.Crate(new Vector3(55.6f, 0f, 13.1f), 0f, tutorial, valuables, "The crew lead's crate");
             // One on the back wall facing the work fields (GL526), one inside the dorm hall (GL546) west of the stores' door,
             // and the Employee of the Month east of it (GL999).
             float hallSouthFace = CompanyBuildings.HallSouth + Thick * 0.5f + 0.05f;
@@ -135,7 +136,7 @@ namespace Clube.Game
             house.RulesSign(new Vector3(45f, G + 2.4f, hallSouthFace));
             EmployeePoster.Build(go.transform, new Vector3(49.6f, G + 1.7f, hallSouthFace), 0f, material, textMaterial);
             house.Lamp(new Vector3(DoorX, WallHeight - 0.6f, 11.5f));
-            house.Lamp(new Vector3(53.8f, WallHeight - 0.6f, 13f));
+            house.Lamp(new Vector3(53.8f, WallHeight - 0.6f, 13.7f));
 
             // GL989: all on the company's level ground behind the warehouse and beside it, clear of the pit.
             Vector3[] yard = { new Vector3(44.2f, 0f, 17.4f), new Vector3(52.5f, 0f, 17.6f), new Vector3(41.2f, 0f, 12f), new Vector3(58.8f, 0f, 12.2f) };
@@ -192,6 +193,26 @@ namespace Clube.Game
             Rect r = CompanyWork.Warehouse;
             mesh.Box(new Vector3(r.center.x, G + 1.8f, r.yMin - Thick * 0.5f - 0.03f), new Vector3(6f, 3.6f, 0.05f), Quaternion.identity, DarkPlank);
             Door(new Vector3(CompanyBuildings.StoreDoorX, G + DoorHeight * 0.5f, CompanyBuildings.HallSouth), new Vector3(DoorWidth, DoorHeight, Thick * 0.6f));
+            Table(new Vector3(53.2f, G, CompanyBuildings.LeadSouth + Thick * 0.5f + 0.5f));
+        }
+
+        // GL998: the crew lead's small table and stool, against the south wall of the lead's room.
+        private void Table(Vector3 at)
+        {
+            var top = new Vector3(1.2f, 0.05f, 0.7f);
+            mesh.Box(at + new Vector3(0f, 0.75f, 0f), top, Quaternion.identity, DarkPlank);
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    mesh.Box(at + new Vector3(sx * 0.52f, 0.37f, sz * 0.27f), new Vector3(0.06f, 0.74f, 0.06f), Quaternion.identity, DarkPlank);
+                }
+            }
+            mesh.Box(at + new Vector3(0f, 0.22f, 0.65f), new Vector3(0.4f, 0.44f, 0.4f), Quaternion.identity, new Color(0.43f, 0.32f, 0.22f));
+            var solid = new GameObject("Table");
+            solid.transform.SetParent(transform, false);
+            solid.transform.localPosition = at + new Vector3(0f, 0.39f, 0f);
+            solid.AddComponent<BoxCollider>().size = new Vector3(top.x, 0.78f, top.z);
         }
 
         /// <summary>

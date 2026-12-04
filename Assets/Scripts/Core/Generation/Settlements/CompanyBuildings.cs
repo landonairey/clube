@@ -39,7 +39,7 @@ namespace Clube.Core
         public const float HallSouth = 7f, StoreDoorX = 47.25f;
 
         /// <summary>The crew lead's room's west wall (map x), its open doorway (map z) and its south wall onto the stores (map z).</summary>
-        public const float LeadWest = 51f, LeadDoorZ = 14.6f, LeadSouth = 10f;
+        public const float LeadWest = 51f, LeadDoorZ = 14.6f, LeadSouth = 11.5f;
 
         /// <summary>The back door into the dorm hall (map x, in the north wall): the middle of the aisle between the bunks.</summary>
         public const float BackDoorX = 47.25f;
