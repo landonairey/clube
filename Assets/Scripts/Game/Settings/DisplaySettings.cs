@@ -49,6 +49,18 @@ namespace Clube.Game
         };
 
         private const string BorderlessKey = "display.borderless";
+        // Set once the game has started at least once: from then on Unity's own saved size and mode are the player's choice.
+        private const string StartedKey = "display.started";
+        // Unity's own key for the saved window width (Screenmanager); present once any earlier run has saved a size.
+        private const string UnityWidthKey = "Screenmanager Resolution Width";
+
+        /// <summary>The window the very first start opens (GL986), fitted to the monitor when that is smaller.</summary>
+        public const int FirstWidth = 1920;
+
+        public const int FirstHeight = 1080;
+
+        // No start has saved display settings: neither this class nor Unity has written its keys.
+        private static bool IsFirstStart => !PlayerPrefs.HasKey(StartedKey) && !PlayerPrefs.HasKey(UnityWidthKey) && !PlayerPrefs.HasKey(BorderlessKey);
 
         /// <summary>The mode the window is in now.</summary>
         public static DisplayMode Mode
@@ -80,7 +92,8 @@ namespace Clube.Game
 
         /// <summary>
         /// Shows the game at a size and in a mode. A window gets exactly the asked drawing size (GL972), fitted to its monitor;
-        /// switching between bordered and borderless puts its top at the top of the monitor and keeps its left edge (GL973).
+        /// switching between bordered and borderless puts its top at the top of the monitor (GL973); any change keeps the
+        /// window's horizontal centre where it was (GL992).
         /// </summary>
         public static void Apply(int width, int height, DisplayMode mode)
         {
@@ -105,10 +118,25 @@ namespace Clube.Game
             }
         }
 
-        /// <summary>At startup: a borderless window comes back without its border (Unity restores the size and mode).</summary>
+        /// <summary>
+        /// At startup: the very first start (no display settings saved yet) opens a <see cref="FirstWidth"/> x
+        /// <see cref="FirstHeight"/> window, fitted to the monitor (GL986); later starts get what Unity saved, and a borderless
+        /// window comes back without its border.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void RestoreBorder()
+        private static void RestoreWindow()
         {
+            if (Application.isEditor)
+            {
+                return;
+            }
+            if (IsFirstStart)
+            {
+                PlayerPrefs.SetInt(StartedKey, 1);
+                Apply(FirstWidth, FirstHeight, DisplayMode.Window);
+                return;
+            }
+            PlayerPrefs.SetInt(StartedKey, 1);
             if (Mode == DisplayMode.BorderlessWindow && WindowFrame.IsAvailable)
             {
                 Runner.Instance.Restart(SettleWindow(true, Screen.width, Screen.height, WindowPlacement.SnapToTop, 2));
