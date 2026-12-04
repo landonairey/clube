@@ -14,6 +14,8 @@ namespace Clube.Game
     /// The wheel zooms on the pointer and a drag pans. The lab layer adds a resource of the survey and, under the
     /// pointer, why a site and its shops were picked (ST7). In a scene with no map session the key does nothing.
     /// A left click sets the waypoint (<see cref="PlayerWaypoint"/>, GL866) on a settlement or as a pin; a right click removes it.
+    /// GL994: fog of war (<see cref="MapExploration"/>): unexplored land shows only the seed preview's contour sketch
+    /// (<see cref="MapContours"/>), without its settlements, roads, routes or vessels; Home, the waypoint and the player always show.
     /// </summary>
     public class WorldMapScreen : MonoBehaviour, IGuiDrawer
     {
@@ -45,6 +47,13 @@ namespace Clube.Game
         private SlicedWork drawing;
         private int drawingVersion;
         private Color32[] drawn;
+        // GL994: the full picture's pixels and the seed preview's contour sketch of the same map; the fogged picture
+        // shows the one where explored and the other elsewhere, and is laid again when more is explored.
+        private Color32[] full, sketch, fogPixels;
+        private Texture2D fogged;
+        private int foggedVersion = -1;
+        private ExploredLand foggedLand;
+        private MapExploration exploration;
         private const float DrawMilliseconds = 3f, DrawBehindCurtainMilliseconds = 30f;
         private Material shapes;
         private List<SurveyResource> resources;
@@ -90,6 +99,12 @@ namespace Clube.Game
             {
                 waypoint = gameObject.AddComponent<PlayerWaypoint>();
             }
+            // GL994: the fog of war likewise; added in Awake so the save host finds it to restore into.
+            exploration = GetComponent<MapExploration>();
+            if (exploration == null)
+            {
+                exploration = gameObject.AddComponent<MapExploration>();
+            }
         }
 
         private void Start()
@@ -116,6 +131,10 @@ namespace Clube.Game
             if (picture != null)
             {
                 Destroy(picture);
+            }
+            if (fogged != null)
+            {
+                Destroy(fogged);
             }
             if (shapes != null)
             {
@@ -216,7 +235,8 @@ namespace Clube.Game
             if (drawing == null)
             {
                 drawingVersion = session.Version;
-                drawing = new SlicedWork(MapPicture.RenderSteps(session.Map, session.Survey, resolution, done => drawn = done));
+                drawing = new SlicedWork(MapPicture.RenderSteps(session.Map, session.Survey, resolution, done => drawn = done,
+                    heights => sketch = MapContours.Render(heights, resolution, session.Map.Layout.SeaLevel)));
             }
             if (!drawing.Run(milliseconds))
             {
@@ -236,6 +256,8 @@ namespace Clube.Game
                 };
             }
             picture.SetPixels32(drawn);
+            full = drawn;
+            foggedVersion = -1;
             drawn = null;
             picture.Apply(false);
             pictureVersion = session.Version;
@@ -247,6 +269,48 @@ namespace Clube.Game
             zoom = 1f;
             centre = new Vector2(0.5f, 0.5f);
             LastPictureSeconds = Time.realtimeSinceStartup - start;
+        }
+
+        // GL994: the picture to show: fogged where unexplored, laid again only when more has been explored.
+        private Texture2D Shown()
+        {
+            if (exploration == null || !exploration.Fogged || full == null || sketch == null || sketch.Length != full.Length)
+            {
+                return picture;
+            }
+            ExploredLand land = exploration.Land;
+            if (fogged == null || fogged.width != picture.width)
+            {
+                if (fogged != null)
+                {
+                    Destroy(fogged);
+                }
+                fogged = new Texture2D(picture.width, picture.height, TextureFormat.RGB24, false)
+                {
+                    name = "World map (fogged)", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
+                };
+                foggedVersion = -1;
+            }
+            if (foggedVersion != land.Version || foggedLand != land)
+            {
+                fogPixels ??= new Color32[full.Length];
+                if (fogPixels.Length != full.Length)
+                {
+                    fogPixels = new Color32[full.Length];
+                }
+                land.Compose(full, sketch, picture.width, fogPixels);
+                fogged.SetPixels32(fogPixels);
+                fogged.Apply(false);
+                foggedVersion = land.Version;
+                foggedLand = land;
+            }
+            return fogged;
+        }
+
+        // True when a place on the map shows through the fog (GL994).
+        private bool Shows(Vector2 at)
+        {
+            return exploration == null || exploration.Shows(at);
         }
 
         // GL751: what a settlement is known for (its shops' economy specialties), not how many people live there.
@@ -332,7 +396,7 @@ namespace Clube.Game
             GUI.DrawTexture(new Rect(0f, 0f, UiScale.Width, UiScale.Height), Texture2D.whiteTexture);
             GUI.color = Color.white;
             float span = 1f / zoom;
-            GUI.DrawTextureWithTexCoords(view, picture, new Rect(centre.x - span * 0.5f, centre.y - span * 0.5f, span, span));
+            GUI.DrawTextureWithTexCoords(view, Shown(), new Rect(centre.x - span * 0.5f, centre.y - span * 0.5f, span, span));
 
             float ui = GameUi.Font(100) / 100f;
             if (TryGetHome(out _) != legendHasHome)
@@ -439,7 +503,7 @@ namespace Clube.Game
             foreach (PlannedSettlement settlement in session.Plan.Settlements)
             {
                 Vector2 at = ToScreen(area, settlement.Position);
-                if (!view.Contains(at))
+                if (!view.Contains(at) || !Shows(settlement.Position))
                 {
                     continue;
                 }
@@ -501,7 +565,7 @@ namespace Clube.Game
             foreach (PlannedSettlement settlement in session.Plan.Settlements)
             {
                 Vector2 at = ToScreen(area, settlement.Position);
-                if (!view.Contains(at))
+                if (!view.Contains(at) || !Shows(settlement.Position))
                 {
                     continue;
                 }
@@ -551,7 +615,7 @@ namespace Clube.Game
                     continue;
                 }
                 Vector2 at = ToScreen(area, boats.PositionOf(i));
-                if (!view.Contains(at))
+                if (!view.Contains(at) || !Shows(boats.PositionOf(i)))
                 {
                     continue;
                 }
@@ -566,7 +630,7 @@ namespace Clube.Game
             for (int i = 0; boats != null && i < boats.Runs.Count; i++)
             {
                 Vector2 at = ToScreen(area, boats.PositionOf(i));
-                if (boats.Runs[i].Cargo != null && boats.Sails(i) && view.Contains(at))
+                if (boats.Runs[i].Cargo != null && boats.Sails(i) && view.Contains(at) && Shows(boats.PositionOf(i)))
                 {
                     GameUi.OutlinedLabel(new Rect(at.x - 120f, at.y + 6f, 240f, GameUi.Font(11) * 2f), boats.Runs[i].Name, smallNameStyle);
                 }
@@ -647,6 +711,12 @@ namespace Clube.Game
             float drawn = 0f;
             for (int i = 1; i < points.Count; i++)
             {
+                // GL994: a piece in unexplored land is not drawn; the dashes keep their phase past it.
+                if (!Shows((points[i - 1] + points[i]) * 0.5f))
+                {
+                    drawn += Vector2.Distance(ToScreen(area, points[i - 1]), ToScreen(area, points[i]));
+                    continue;
+                }
                 Stroke(ToScreen(area, points[i - 1]), ToScreen(area, points[i]), style, grow, casing, ref drawn);
             }
         }
@@ -900,7 +970,7 @@ namespace Clube.Game
             foreach (PlannedSettlement settlement in session.Plan.Settlements)
             {
                 Vector2 at = ToScreen(area, settlement.Position);
-                if (!view.Contains(at))
+                if (!view.Contains(at) || !Shows(settlement.Position))
                 {
                     continue;
                 }

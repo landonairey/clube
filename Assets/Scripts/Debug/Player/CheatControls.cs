@@ -7,7 +7,7 @@ namespace Clube.Debug
     /// <summary>
     /// The Cheats section of the lab panel (GL43): coins at a click, any item from the
     /// <see cref="ItemCatalog"/> in any amount (<see cref="ItemLookupControls"/>), free crafting
-    /// (<see cref="CraftingCheats"/>, GL918), a test ground of every material (<see cref="DebugMaterialChunk"/>,
+    /// (<see cref="CraftingCheats"/>, GL918), the map's fog of war (<see cref="MapExploration.FogOn"/>, GL994), a test ground of every material (<see cref="DebugMaterialChunk"/>,
     /// GL89), and a command line for <see cref="CheatCommands"/>.
     /// Works in Play mode, on the player's inventory and wallet.
     /// </summary>
@@ -87,6 +87,13 @@ namespace Clube.Debug
                 state.Result = CraftingCheats.Free
                     ? "Free crafting on: at a station pick a recipe, then Strike"
                     : "Free crafting off";
+            }
+
+            // The world map's fog of war (GL994).
+            if (frame.ButtonRow(MapExploration.FogOn ? "Map fog of war: on" : "Map fog of war: off") == 0)
+            {
+                MapExploration.FogOn = !MapExploration.FogOn;
+                state.Result = MapExploration.FogOn ? "Map fog on: unexplored land is a sketch" : "Map fog off: the whole map shows";
             }
 
             // A test ground with a pile of every material (GL89).
