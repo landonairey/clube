@@ -409,6 +409,7 @@ namespace Clube.Game
                 {
                     body.AddComponent<Bandit>().Setup(villager, Thieves);
                 }
+                MinimapBlip.Mark(body, resident.Occupation.Outlaw ? MinimapSpriteKind.Outlaw : MinimapSpriteKind.Person);
                 people.Add(villager);
                 Living++;
                 arrived++;

@@ -61,6 +61,8 @@ namespace Clube.Game
         private RawImage mapImage;
         private Material mapMaterial;
         private Text north;
+        // Made once, so drawing the markers allocates nothing a frame.
+        private System.Func<Vector3, Vector2> toMapPixels;
         private DayNightCycle dayNight;
         private Image markerEdge, markerFill;
         private PlayerWaypoint waypoint;
@@ -156,7 +158,8 @@ namespace Clube.Game
             mapImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, yaw);
             Brighten();
             ShowNorth();
-            Markers.Draw(transform.position, radius * Spare, size * 0.5f, yaw, FromPlayer);
+            toMapPixels ??= OnMapPixels;
+            Markers.Draw(transform.position, radius * Spare, size * 0.5f, yaw, toMapPixels);
             ShowMarker();
             ShowWaypoint();
             HudLayout.ReportMinimap(Margin + size + 3f);
@@ -190,6 +193,7 @@ namespace Clube.Game
             markerRoot.anchorMin = markerRoot.anchorMax = markerRoot.pivot = new Vector2(0f, 1f);
             HudCanvas.Place(markerRoot, 3f, 3f, size, size);
             Markers = new MinimapMarkerLayer(markerRoot);
+            Markers.Add(new MinimapBlips());
             // The player: an arrow at the middle, always pointing up.
             arrow ??= PaintArrow();
             RawImage arrowImage = HudCanvas.Picture(frame, "Arrow");
@@ -236,6 +240,12 @@ namespace Clube.Game
         {
             Vector3 offset = world - transform.position;
             return MapWaypoint.TurnedToFacing(new Vector2(offset.x, offset.z), transform.eulerAngles.y);
+        }
+
+        // GL981: the same in the map's pixels from its middle (x right, y up), which the marker layer places by.
+        private Vector2 OnMapPixels(Vector3 world)
+        {
+            return FromPlayer(world) * (size * 0.5f / Mathf.Max(0.001f, radius));
         }
 
         // GL867: the map waypoint (GL866) as its highlighted icon, the settlement's badge or the pin: at its real spot

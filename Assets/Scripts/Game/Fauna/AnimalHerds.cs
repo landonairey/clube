@@ -278,6 +278,7 @@ namespace Clube.Game
                     go.transform.SetParent(root, false);
                     go.transform.localPosition = new Vector3(x, height, z);
                     var animal = go.AddComponent<Animal>();
+                    MinimapBlip.Mark(go, MinimapSpriteKind.Animal, MinimapSpriteKind.AnimalSize(site.Species));
                     animal.Setup(this, herd, site.Species, seed, key, material);
                     herd.Members.Add(animal);
                     animals.Add(animal);

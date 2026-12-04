@@ -180,6 +180,7 @@ namespace Clube.Game
                 var body = new GameObject($"{session.Plan.Settlements[raider.Run.Camp].Name}: {raider.Run.Class.Name}");
                 body.transform.SetParent(boats.Root, false);
                 raider.Boat = body.AddComponent<Boat>();
+                MinimapBlip.Mark(body, MinimapSpriteKind.Raider, MinimapSpriteKind.BoatSize(raider.Run.Class));
                 raider.Boat.Build(raider.Run.Class, raider.Run.Class.Name, boats.Material, boats.CratePrefab, FigurePreset.Thief, raider.Run.Camp * 131 + 7);
                 raider.Boat.Surface = boats.SeaLevel;
                 raider.Boat.Describe($"A {raider.Run.Class.Name.ToLowerInvariant()} out of {session.Plan.Settlements[raider.Run.Camp].Name}");
