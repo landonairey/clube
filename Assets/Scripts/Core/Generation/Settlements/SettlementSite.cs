@@ -143,10 +143,8 @@ namespace Clube.Core
         /// <summary>GL715: the side of the square tower at each corner of a town wall, and how far it rises over the wall.</summary>
         public float WallTower = 3.5f;
         public float WallTowerRise = 2.5f;
-        /// <summary>GL734: metres between the quarry settlement's ground and its quarry pit's banks (<see cref="QuarryYard"/>).</summary>
+        /// <summary>GL734: metres between the quarry settlement's ground and its quarry yard's banks (<see cref="QuarryYard"/>).</summary>
         public float QuarryGap = 6f;
-        /// <summary>GL734: metres the quarry pit's floor is sunk under the lowest land round it.</summary>
-        public float QuarryDepth = 4f;
         /// <summary>GL716: the kinds of light settlements stand (torch, bonfire, lantern).</summary>
         public List<SettlementLightKind> LightKinds = SettlementLightKind.Defaults();
     }
@@ -244,6 +242,12 @@ namespace Clube.Core
                         max = Vector2.Max(max, point + Vector2.one * Rules.StreetWidth);
                     }
                 }
+                // GL989: the quarry's yard, only part of it levelled, is the settlement's ground all the same (its wall rings it).
+                if (Quarry != null)
+                {
+                    min = Vector2.Min(min, Quarry.Area.min - Vector2.one * Rules.Ramp);
+                    max = Vector2.Max(max, Quarry.Area.max + Vector2.one * Rules.Ramp);
+                }
                 return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
             }
         }
@@ -269,6 +273,7 @@ namespace Clube.Core
         /// <summary>
         /// The height the ground at (x, z) is set to, given the land's height there: level on a terrace, a smooth bank
         /// back to the land past its edge, and the land itself on and beside a planned road (the road shapes its own ground).
+        /// GL989: in the quarry's open pit, its terraces where they are under that.
         /// </summary>
         public float HeightAt(float x, float z, float ground)
         {
@@ -276,6 +281,13 @@ namespace Clube.Core
             {
                 return RoadSurface(x, z, ground);
             }
+            float terraced = TerracedAt(x, z, ground);
+            return Quarry != null ? Quarry.GroundAt(x, z, terraced) : terraced;
+        }
+
+        // The ground's height with the terraces and their banks.
+        private float TerracedAt(float x, float z, float ground)
+        {
             float best = 0f;
             float height = ground;
             var point = new Vector2(x, z);

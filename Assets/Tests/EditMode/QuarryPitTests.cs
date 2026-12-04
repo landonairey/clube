@@ -6,7 +6,7 @@ namespace Clube.Core.Tests
 {
     /// <summary>
     /// GL849: the tutorial's quarry pit on seed 1 had thin stone walls of uncut ground across its floor, one right in front of
-    /// the spawn, and a tree drawn in stone.
+    /// the spawn, and a tree drawn in stone. GL989: the sunken yard is gone; the pit is cut into the land instead.
     /// </summary>
     public class QuarryPitTests
     {
@@ -87,12 +87,13 @@ namespace Clube.Core.Tests
         }
 
         [Test]
-        public void TheQuarryPit_IsOpenOverItsWholeFloor_AndLeavesATreeOverItWood()
+        public void TheQuarryPit_IsCutIntoTheLand_UnderItsSoil_AndTheLandRoundItIsLeft()
         {
+            // GL989: no sunken yard; the writer cuts the open pit into the land beside the company's level ground.
             VoxelMaterial grass = VoxelMaterial.Create(1, "Grass"), stone = VoxelMaterial.Create(2, "Stone"), oak = VoxelMaterial.Create(3, "Oak boards"),
-                maple = VoxelMaterial.Create(4, "Maple boards"), wood = VoxelMaterial.Create(5, "Wood", VoxelMaterialCategory.Plant);
-            made.AddRange(new Object[] { grass, stone, oak, maple, wood });
-            MaterialRegistry registry = MaterialRegistry.Create(grass, stone, oak, maple, wood);
+                maple = VoxelMaterial.Create(4, "Maple boards");
+            made.AddRange(new Object[] { grass, stone, oak, maple });
+            MaterialRegistry registry = MaterialRegistry.Create(grass, stone, oak, maple);
             made.Add(registry);
             const float land = 40f;
             var generator = new FlatGenerator(land);
@@ -104,39 +105,40 @@ namespace Clube.Core.Tests
             };
             village.Shops.Add(new PlannedShop { Specialty = EconomySpecialty.Defaults()[0], Reason = "test" });
             SettlementSite site = SettlementLayout.Plan(village, 32f, rules, (x, z) => land, voxel: Voxel);
-            QuarryYard pit = site.Quarry;
-            Assert.IsNotNull(pit);
+            QuarryYard yard = site.Quarry;
+            Assert.IsNotNull(yard);
+            TerracedPit pit = yard.Pit;
+            Assert.AreEqual(CompanyWork.PitStartLevel, yard.PitLevel, "level land needs only the starting depth");
             var street = new RoadClassDefinition { Class = RoadClass.Footpath, Width = 2.5f, Surface = "Grass", GradeLength = 8f, MaxCut = 8f, Shoulder = 0.75f };
             var writer = new SettlementWriter(site, street, street);
             var materials = new SettlementWriter.Materials { Bank = stone, Stone = stone, Boards = oak, Trim = maple };
             World world = NewWorld();
-            Rect bank = Rect.MinMaxRect(pit.Area.xMin - rules.Ramp, pit.Area.yMin - rules.Ramp, pit.Area.xMax + rules.Ramp, pit.Area.yMax + rules.Ramp);
-            LoadAround(world, generator, bank, pit.Floor - QuarryYard.StoneDepth - 1f, land + 8f);
-            // A tree on the bank leans its crown over the pit's corner, in the air above the land.
-            Vector3Int crown = world.Grid.WorldToNearestSample(new Vector3(pit.Area.xMin + 1f, land + 4.5f, pit.Area.yMin + 1f));
-            world.SetDensity(crown, 1f);
-            world.SetMaterial(crown, wood.Id);
+            float rim = pit.Rim(yard.PitLevel);
+            var box = new Rect(pit.Centre - Vector2.one * (rim + 2f), Vector2.one * (rim + 2f) * 2f);
+            LoadAround(world, generator, box, pit.Floor(yard.PitLevel) - 2f, land + 6f);
 
             for (int i = 0; i < writer.Pieces; i++)
             {
-                Rect box = writer.Footprint(i);
-                if (writer.KindOf(i) == 0 && box.Overlaps(pit.Area))
+                if (writer.KindOf(i) == 0 && writer.Footprint(i).Overlaps(box))
                 {
                     writer.Write(world, registry, materials, (x, z) => land, Iso, i);
                 }
             }
 
-            // The spawn (the yard's south-west corner) looks north up the floor: open ground all the way, and none anywhere else.
-            for (float z = pit.Area.yMin + 0.5f; z <= pit.Area.yMax - 0.5f; z += Voxel)
+            float floor = pit.Floor(yard.PitLevel);
+            Assert.LessOrEqual(floor, land - CompanyWork.PitSoil, "the floor is under the grass and dirt");
+            for (float d = -pit.FloorReach + 0.5f; d <= pit.FloorReach - 0.5f; d += 0.5f)
             {
-                for (float x = pit.Area.xMin + 0.5f; x <= pit.Area.xMax - 0.5f; x += 1f)
-                {
-                    Assert.IsFalse(Solid(world, x, pit.Floor + 1f, z), $"no wall on the floor at ({x}, {z})");
-                }
-                Vector3Int under = world.Grid.WorldToNearestSample(new Vector3(pit.Area.center.x, pit.Floor - 0.5f, z));
-                Assert.AreEqual(stone.Id, world.GetMaterial(under).Value, "the floor is stone");
+                Assert.IsFalse(Solid(world, pit.Centre.x + d, floor + 0.5f, pit.Centre.y), $"open over the floor at {d}");
+                Assert.IsTrue(Solid(world, pit.Centre.x + d, floor - 0.5f, pit.Centre.y), $"the floor itself at {d}");
             }
-            Assert.AreEqual(wood.Id, world.GetMaterial(crown).Value, "the crown is still wood, not stone");
+            // A bench halfway out stands at its own height, and past the rim the land is as it was.
+            float half = (pit.FloorReach + rim) * 0.5f;
+            float bench = pit.GroundAt(pit.Centre + new Vector2(half, 0f), yard.PitLevel);
+            Assert.IsFalse(Solid(world, pit.Centre.x + half, bench + 0.5f, pit.Centre.y));
+            Assert.IsTrue(Solid(world, pit.Centre.x + half, bench - 0.5f, pit.Centre.y));
+            Assert.IsTrue(Solid(world, pit.Centre.x + rim + 1.5f, land - 0.5f, pit.Centre.y), "the land past the rim");
+            Assert.IsFalse(Solid(world, pit.Centre.x + rim + 1.5f, land + 0.5f, pit.Centre.y));
         }
     }
 }

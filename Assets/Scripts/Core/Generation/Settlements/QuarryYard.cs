@@ -1,38 +1,50 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Clube.Core
 {
     /// <summary>
-    /// GL734: the stone quarry pit beside the tutorial's quarry settlement (<see cref="PlannedSettlement.IsQuarry"/>), where
-    /// the opening tutorial is played: a level floor the size of the tutorial's yard (<see cref="CompanyWork.Yard"/>: the
-    /// warehouse at its south end, the work fields north of it), sunk <see cref="SettlementSiteRules.QuarryDepth"/> under
-    /// the lowest of the land round it so stone faces close it in, and all of it stone (<see cref="StoneDepth"/> down). It is
-    /// one of the site's terraces, so the settlement's writer levels it and its town wall rings it.
+    /// GL734: the Mining Corp's quarry beside the tutorial's quarry settlement (<see cref="PlannedSettlement.IsQuarry"/>),
+    /// where the opening tutorial is played: a place the size of the tutorial's yard (<see cref="CompanyWork.Yard"/>).
+    /// GL989: nothing is sunk there any more. Only the company's ground (<see cref="CompanyWork.Grounds"/>: the warehouse and
+    /// the strip behind it) is levelled, at the land's own height, as a building's plot is; the crew's terraced open pit
+    /// (<see cref="Pit"/>) is cut into the land just north of it, its rim at the land's height and its floor under the grass
+    /// and dirt (<see cref="CompanyWork.PitSoil"/>), so the workers dig stone. The settlement's writer cuts both, and its
+    /// town wall rings the whole yard.
     /// </summary>
     public sealed class QuarryYard
     {
-        /// <summary>Metres under the floor the quarry's ground is stone.</summary>
-        public const float StoneDepth = 6f;
+        /// <summary>The deepest the pit starts, however steep the land it is cut into.</summary>
+        public const int MaxPitLevel = 14;
 
-        // Places tried for the pit: rings out from the settlement, and slides along each side either way of its middle.
+        // Places tried for the yard: rings out from the settlement, and slides along each side either way of its middle.
         private const int QuarryRings = 3;
         private const float QuarryRingStep = 16f;
         private const int QuarrySlides = 3;
         private const float QuarrySlideStep = 16f;
 
-        // Metres between the samples of the land under the pit, and the furthest any point of it is from one.
+        // Metres between the samples of the land under the yard, and the furthest any point of it is from one.
         private const float SurveyStep = 4f;
         private const float SampleReach = SurveyStep * 0.7072f;
 
-        /// <summary>The floor (x, z): <see cref="CompanyWork.Yard"/>'s size, north up.</summary>
+        // Metres between the samples of the land under the company's ground and the pit.
+        private const float GroundStep = 2f;
+
+        /// <summary>The yard (x, z): <see cref="CompanyWork.Yard"/>'s size, north up. Its town wall rings it.</summary>
         public Rect Area;
 
-        /// <summary>The floor's height.</summary>
+        /// <summary>The company's ground's height: the warehouse floor.</summary>
         public float Floor;
 
-        /// <summary>Its terrace in <see cref="SettlementSite.Terraces"/>.</summary>
+        /// <summary>The company's ground's terrace in <see cref="SettlementSite.Terraces"/>.</summary>
         public int Terrace;
+
+        /// <summary>GL989: the crew's open pit in the world, its rim (<see cref="TerracedPit.Top"/>) at the land's height.</summary>
+        public TerracedPit Pit;
+
+        /// <summary>GL989: the level the pit is cut to before the tutorial starts: deep enough that its floor is stone.</summary>
+        public int PitLevel;
 
         /// <summary>
         /// Where the tutorial's map space (<see cref="CompanyWork"/>, whose ground is <see cref="CompanyWork.Ground"/>) puts
@@ -40,13 +52,29 @@ namespace Clube.Core
         /// </summary>
         public Vector3 Origin => new Vector3(Area.xMin - CompanyWork.Yard.xMin, Floor - CompanyWork.Ground, Area.yMin - CompanyWork.Yard.yMin);
 
+        /// <summary>The pit in the tutorial's map space.</summary>
+        public TerracedPit MapPit => Pit.Shifted(-Origin);
+
         /// <summary>A point of the tutorial's map space, in the world.</summary>
         public Vector3 ToWorld(Vector3 company)
         {
             return company + Origin;
         }
 
-        /// <summary>Metres the quarry's walls and its stone reach past its floor: the banks round it.</summary>
+        /// <summary>True for a point (x, z) inside the pit's rim at its starting level.</summary>
+        public bool InPit(float x, float z)
+        {
+            return Pit.DepthAt(Vector2.Distance(new Vector2(x, z), Pit.Centre), PitLevel) > 0f;
+        }
+
+        /// <summary>The ground's height at (x, z) once the pit is cut: the pit's terraces where they are under the given ground, the ground elsewhere.</summary>
+        public float GroundAt(float x, float z, float ground)
+        {
+            float depth = Pit.DepthAt(Vector2.Distance(new Vector2(x, z), Pit.Centre), PitLevel);
+            return depth > 0f ? Mathf.Min(ground, Pit.Top - depth) : ground;
+        }
+
+        /// <summary>Metres the quarry's walls reach past the settlement's ground: the yard and its banks.</summary>
         public static float Reach(SettlementSiteRules rules)
         {
             return rules.QuarryGap + (QuarryRings - 1) * QuarryRingStep + QuarrySlides * QuarrySlideStep
@@ -56,6 +84,7 @@ namespace Clube.Core
         /// <summary>
         /// Finds the yard's place beside a laid-out settlement: on one of its four sides, <see cref="SettlementSiteRules.QuarryGap"/>
         /// past everything it changes, clear of planned roads and closed ground, on the most level land; null when no side has room.
+        /// Then levels the company's ground and lays out the pit there.
         /// </summary>
         /// <param name="heightAt">The land's height at (x, z), as generated.</param>
         /// <param name="closedAt">True where nothing may be built (water, ground the player is held back from); may be null.</param>
@@ -66,7 +95,8 @@ namespace Clube.Core
             Vector2 size = CompanyWork.Yard.size;
             float gap = rules.QuarryGap + rules.Ramp;
             Vector2 centre = bounds.center;
-            QuarryYard best = null;
+            Rect best = default;
+            bool found = false;
             float bestScore = float.MaxValue;
             // Each side of the settlement (north, south, east, west), sliding along it, and in rings further out.
             for (int ring = 0; ring < QuarryRings; ring++)
@@ -94,27 +124,79 @@ namespace Clube.Core
                         if (score < bestScore)
                         {
                             bestScore = score;
-                            best = new QuarryYard { Area = area, Floor = Snap(low - rules.QuarryDepth, voxel) };
-                            best.natural = new Vector2(low, high);
+                            best = area;
+                            found = true;
                         }
                     }
                 }
             }
-            if (best == null)
+            if (!found)
             {
-                site.Notes.Add($"{site.Settlement.Name}: no room beside it for the quarry pit.");
+                site.Notes.Add($"{site.Settlement.Name}: no room beside it for the quarry.");
                 return null;
             }
-            best.Terrace = site.Terraces.Count;
-            site.Terraces.Add(new SettlementTerrace
-            {
-                Area = best.Area, Height = best.Floor, NaturalLow = best.natural.x, NaturalHigh = best.natural.y, Row = -1,
-            });
-            site.Quarry = best;
-            return best;
+            QuarryYard yard = Lay(best, heightAt, voxel);
+            yard.Terrace = site.Terraces.Count;
+            site.Terraces.Add(yard.grounds);
+            site.Quarry = yard;
+            return yard;
         }
 
-        private Vector2 natural;
+        // The company's level ground for its terrace.
+        private SettlementTerrace grounds;
+
+        // GL989: the company's ground at the median of the land under it (as a building's), and the pit: its rim at the
+        // highest land round it, and deep enough that the floor is PitSoil under the lowest land at its middle.
+        private static QuarryYard Lay(Rect area, Func<float, float, float> heightAt, float voxel)
+        {
+            Vector2 shift = area.min - CompanyWork.Yard.min;
+            var plot = new Rect(CompanyWork.Grounds.position + shift, CompanyWork.Grounds.size);
+            var heights = new List<float>();
+            float low = float.MaxValue, high = float.MinValue;
+            for (float x = plot.xMin; x <= plot.xMax + 0.01f; x += GroundStep)
+            {
+                for (float z = plot.yMin; z <= plot.yMax + 0.01f; z += GroundStep)
+                {
+                    float h = heightAt(x, z);
+                    heights.Add(h);
+                    low = Mathf.Min(low, h);
+                    high = Mathf.Max(high, h);
+                }
+            }
+            heights.Sort();
+            float floor = Snap(heights[heights.Count / 2], voxel);
+
+            Vector2 middle = CompanyWork.PitCentre + shift;
+            float under = float.MaxValue, over = float.MinValue;
+            float inner = CompanyWork.PitFloor + TerracedPit.BenchWidth + TerracedPit.RiserRun;
+            for (float dx = -CompanyWork.PitRim; dx <= CompanyWork.PitRim + 0.01f; dx += GroundStep)
+            {
+                for (float dz = -CompanyWork.PitRim; dz <= CompanyWork.PitRim + 0.01f; dz += GroundStep)
+                {
+                    float d = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (d > CompanyWork.PitRim + GroundStep)
+                    {
+                        continue;
+                    }
+                    float h = heightAt(middle.x + dx, middle.y + dz);
+                    over = Mathf.Max(over, h);
+                    if (d <= inner)
+                    {
+                        under = Mathf.Min(under, h);
+                    }
+                }
+            }
+            float top = Mathf.Ceil(over / voxel) * voxel;
+            int level = Mathf.Clamp(Mathf.CeilToInt((top - (under - CompanyWork.PitSoil)) / TerracedPit.BenchHeight - 1e-3f), CompanyWork.PitStartLevel, MaxPitLevel);
+            return new QuarryYard
+            {
+                Area = area,
+                Floor = floor,
+                Pit = new TerracedPit(middle, top, CompanyWork.PitRim, CompanyWork.PitFloor),
+                PitLevel = level,
+                grounds = new SettlementTerrace { Area = plot, Height = floor, NaturalLow = low, NaturalHigh = high, Row = -1 },
+            };
+        }
 
         // The land under the yard and its banks: false where any of it is closed or a planned road's.
         private static bool Survey(SettlementSite site, Rect area, float ramp, Func<float, float, float> heightAt, Func<float, float, bool> closedAt,

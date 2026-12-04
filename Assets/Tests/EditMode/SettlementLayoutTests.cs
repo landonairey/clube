@@ -476,22 +476,45 @@ namespace Clube.Core.Tests
         }
 
         [Test]
-        public void TheQuarrySettlement_HasAStoneQuarryPit_SunkBesideIt_InsideItsWall()
+        public void TheQuarrySettlement_LevelsOnlyTheCompanysGround_AndCutsItsPitThroughTheSoil_InsideItsWall()
         {
             var rules = new SettlementSiteRules();
             PlannedSettlement village = Settlement("village", 6, 1, new Vector2(1000f, 1000f));
             village.IsQuarry = true;
             // A gentle hillside rising to the north.
-            SettlementSite site = SettlementLayout.Plan(village, 32f, rules, (x, z) => 40f + (z - 1000f) * 0.05f);
+            System.Func<float, float, float> land = (x, z) => 40f + (z - 1000f) * 0.05f;
+            SettlementSite site = SettlementLayout.Plan(village, 32f, rules, land);
 
             QuarryYard yard = site.Quarry;
-            Assert.IsNotNull(yard, "GL734: the quarry pit");
-            Assert.AreEqual(CompanyWork.Yard.size, yard.Area.size, "the tutorial's yard fits its floor");
-            SettlementTerrace floor = site.Terraces[yard.Terrace];
-            Assert.AreEqual(yard.Area, floor.Area);
-            Assert.AreEqual(yard.Floor, floor.Height);
-            Assert.That(yard.Floor, Is.LessThanOrEqualTo(floor.NaturalLow - rules.QuarryDepth + 0.13f), "sunk under the land round it");
-            Assert.AreEqual(yard.Floor, site.HeightAt(yard.Area.center.x, yard.Area.center.y), 1e-3f);
+            Assert.IsNotNull(yard, "GL734: the quarry");
+            Assert.AreEqual(CompanyWork.Yard.size, yard.Area.size, "the tutorial's yard");
+            // GL989: only the company's ground is a terrace, at the land's own height (no sunken rectangle).
+            SettlementTerrace grounds = site.Terraces[yard.Terrace];
+            Assert.AreEqual(CompanyWork.Grounds.size, grounds.Area.size);
+            Assert.AreEqual(yard.Floor, grounds.Height);
+            Assert.That(yard.Floor, Is.InRange(grounds.NaturalLow - 0.13f, grounds.NaturalHigh + 0.13f), "on the land, not sunk under it");
+            Rect house = CompanyWork.Warehouse;
+            foreach (Vector2 corner in new[] { house.min, house.max, new Vector2(house.xMin, house.yMax), new Vector2(house.xMax, house.yMin) })
+            {
+                Vector3 at = yard.ToWorld(new Vector3(corner.x, CompanyWork.Ground, corner.y));
+                Assert.AreEqual(yard.Floor, at.y, 1e-4f);
+                Assert.AreEqual(yard.Floor, site.HeightAt(at.x, at.z), 1e-3f, "the warehouse stands on level ground");
+            }
+            // The pit: just north of the company's ground, its rim at the land, its floor under the grass and dirt.
+            TerracedPit pit = yard.Pit;
+            float rim = pit.Rim(yard.PitLevel);
+            Assert.GreaterOrEqual(SettlementSite.Beyond(grounds.Area, pit.Centre), rim, "the pit is outside the company's ground");
+            Assert.Less(SettlementSite.Beyond(grounds.Area, pit.Centre), rim + rules.Ramp + 4f, "and just outside it");
+            Assert.GreaterOrEqual(pit.Top, land(pit.Centre.x, pit.Centre.y + rim) - 1e-3f, "the rim is at the land's height");
+            float floor = pit.Floor(yard.PitLevel);
+            for (float d = -pit.FloorReach; d <= pit.FloorReach; d += 1f)
+            {
+                Assert.LessOrEqual(floor, land(pit.Centre.x, pit.Centre.y + d) - CompanyWork.PitSoil, "the floor is under the soil");
+                Assert.AreEqual(floor, site.HeightAt(pit.Centre.x + d, pit.Centre.y), 1e-3f, "the floor is cut");
+            }
+            // The rest of the yard is the land as it lies.
+            Vector3 corner2 = yard.ToWorld(new Vector3(CompanyWork.Yard.xMin + 0.5f, CompanyWork.Ground, CompanyWork.Yard.yMax - 0.5f));
+            Assert.AreEqual(land(corner2.x, corner2.z), site.HeightAt(corner2.x, corner2.z), 1e-3f, "uncut beyond the pit and the plot");
             // Beside the buildings, not under them.
             foreach (SettlementBuilding building in site.Buildings)
             {
@@ -500,13 +523,10 @@ namespace Clube.Core.Tests
                     Assert.Greater(SettlementSite.Beyond(yard.Area, corner), rules.Ramp, "clear of the buildings");
                 }
             }
-            // The wall rings the settlement and the pit.
+            // The wall rings the settlement and the yard.
             Assert.AreEqual(5, site.Wall.Count, "a closed ring");
             Rect ring = Rect.MinMaxRect(site.Wall.Min(p => p.x), site.Wall.Min(p => p.y), site.Wall.Max(p => p.x), site.Wall.Max(p => p.y));
-            Assert.That(ring.Contains(yard.Area.min) && ring.Contains(yard.Area.max), "the pit is inside the wall");
-            // The tutorial's map space lands on the floor.
-            Vector3 spawn = yard.ToWorld(new Vector3(CompanyWork.Yard.xMin, CompanyWork.Ground, CompanyWork.Yard.yMin));
-            Assert.AreEqual(new Vector3(yard.Area.xMin, yard.Floor, yard.Area.yMin), spawn);
+            Assert.That(ring.Contains(yard.Area.min) && ring.Contains(yard.Area.max), "the yard is inside the wall");
 
             PlannedSettlement plain = Settlement("village", 6, 2, new Vector2(1000f, 1000f));
             SettlementSite plainSite = SettlementLayout.Plan(plain, 32f, rules, (x, z) => 40f);
@@ -537,8 +557,12 @@ namespace Clube.Core.Tests
             {
                 for (float z = site.Quarry.Area.yMin; z <= site.Quarry.Area.yMax; z += 0.5f)
                 {
-                    Assert.Greater(site.RoadBeyond(x, z), rules.RoadBlend, "no road shapes the floor");
-                    Assert.AreEqual(site.Quarry.Floor, site.HeightAt(x, z), 1e-3f, "the floor is level everywhere");
+                    Assert.Greater(site.RoadBeyond(x, z), rules.RoadBlend, "no road shapes the yard");
+                    // GL989: the company's ground is level everywhere.
+                    if (site.Terraces[site.Quarry.Terrace].Area.Contains(new Vector2(x, z)))
+                    {
+                        Assert.AreEqual(site.Quarry.Floor, site.HeightAt(x, z), 1e-3f, "the company's ground is level everywhere");
+                    }
                 }
             }
         }

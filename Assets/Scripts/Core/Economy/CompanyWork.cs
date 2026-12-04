@@ -38,17 +38,45 @@ namespace Clube.Core
             return QuotaStep << Mathf.Clamp(day - 1, 0, 20);
         }
 
-        /// <summary>The work fields (and the warehouse south of them): x from <see cref="Fields"/>.xMin to xMax, z up to yMax.</summary>
-        public static readonly Rect Fields = new Rect(30f, 18f, 40f, 28f);
-
-        /// <summary>The warehouse's footprint, across the fields' open south end.</summary>
-        public static readonly Rect Warehouse = new Rect(32f, -6f, 36f, 22f);
+        /// <summary>
+        /// The work fields (and the warehouse south of them): x from <see cref="Fields"/>.xMin to xMax, z up to yMax. GL989:
+        /// deep enough north for the open pit (<see cref="PitCentre"/>) to sit wholly inside them, past the warehouse's back.
+        /// </summary>
+        public static readonly Rect Fields = new Rect(30f, 18f, 40f, 37f);
 
         /// <summary>
-        /// GL734: the yard the tutorial needs level, the fields and the warehouse across their south end; on the bounded map
-        /// it is the floor of the quarry settlement's pit (<see cref="QuarryYard"/>).
+        /// The warehouse's footprint, across the fields' open south end: the crew's barracks. GL989: half the floor it had
+        /// (26 x 15 m against 36 x 22 m), the stores behind the dorm hall the part cut down.
         /// </summary>
-        public static readonly Rect Yard = Rect.MinMaxRect(30f, -6f, 70f, 46f);
+        public static readonly Rect Warehouse = new Rect(37f, 1f, 26f, 15f);
+
+        /// <summary>
+        /// GL734: the ground the tutorial takes, the fields and the warehouse across their south end; on the bounded map it
+        /// is the quarry's place beside its settlement (<see cref="QuarryYard"/>). GL989: only <see cref="Grounds"/> is
+        /// levelled there; the rest is the land as it lies, with the pit cut into it.
+        /// </summary>
+        public static readonly Rect Yard = Rect.MinMaxRect(30f, 0f, 70f, 55f);
+
+        /// <summary>
+        /// GL989: the company's level ground on the bounded map: the warehouse and the strip behind its back wall where the
+        /// player wakes, the crew lead waits and the tool shed and ore cart stand. Levelled like a building's plot.
+        /// </summary>
+        public static readonly Rect Grounds = Rect.MinMaxRect(31f, 0f, 69f, 21f);
+
+        /// <summary>GL989: the middle of the crew's open pit, north of the warehouse's back.</summary>
+        public static readonly Vector2 PitCentre = new Vector2(50f, 38f);
+
+        /// <summary>GL989: the open pit's floor radius (a working floor, not a hole) and the furthest its rim reaches.</summary>
+        public const float PitFloor = 4f, PitRim = 16f;
+
+        /// <summary>The pit's levels already dug when the tutorial starts on level ground: five, so its floor is under the dirt.</summary>
+        public const int PitStartLevel = 5;
+
+        /// <summary>
+        /// GL989: metres of grass and dirt the pit's floor is cut under: the generated top layers (0.25 m of grass, dirt down to
+        /// 4 m) and half a metre more, so the workers' floor is stone.
+        /// </summary>
+        public const float PitSoil = 4.5f;
 
         /// <summary>Metres the mountain climbs for each metre out from the fields: steeper than the player can walk.</summary>
         public const float MountainSlope = 1.6f;
