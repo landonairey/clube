@@ -193,6 +193,25 @@ namespace Clube.Core
             scanPending = true;
         }
 
+        /// <summary>Adds every drawn bush and reed clump standing in a world (x, z) rectangle (the minimap, GL980).</summary>
+        public void CollectBushes(Rect area, List<Bush> into)
+        {
+            foreach (Scattered scattered in bushes.Values)
+            {
+                if (!scattered.Drawn)
+                {
+                    continue;
+                }
+                foreach (Bush bush in scattered.Bushes)
+                {
+                    if (area.Contains(new Vector2(bush.Position.x, bush.Position.z)))
+                    {
+                        into.Add(bush);
+                    }
+                }
+            }
+        }
+
         /// <summary>The nearest drawn bush the ray passes through within <paramref name="maxDistance"/> metres.</summary>
         public bool Raycast(Ray ray, float maxDistance, out Bush hit, out float distance)
         {

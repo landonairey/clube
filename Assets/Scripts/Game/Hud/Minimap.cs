@@ -1,16 +1,17 @@
 using Clube.Core;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Rendering.Universal;
 
 namespace Clube.Game
 {
     /// <summary>
-    /// A minimap in the top-left corner (GL461): a top-down view of the land round the player, turned so the way they face
-    /// is up (GL927), with an arrow for them pointing up and an N on the rim towards north. After dark the picture is
-    /// brightened (GL928). An orthographic camera above the player renders into a small texture a few times a
-    /// second (switched on for one frame at a time), so the map shows the real terrain, trees, water and buildings, edits
-    /// included, without drawing the world a second time every frame. The lab HUD box sits under it (<see cref="HudLayout"/>).
+    /// A minimap in the top-left corner (GL461): a hand-sketched map of the land round the player (GL980), turned so the
+    /// way they face is up (GL927), with an arrow for them pointing up and an N on the rim towards north. It is drawn
+    /// from the world's data, not filmed: <see cref="MinimapBaseMap"/> reads heights, ground colours, water, trees, ore,
+    /// boulders, bushes, buildings and towns round the player into textures now and then, and the Minimap shader
+    /// sketches them every frame (elevation lines, blue waterways, outlines in inks). After dark the picture is
+    /// brightened (GL928). Over the map, under the arrow, the <see cref="Markers"/> layer draws moving things (GL981).
+    /// The lab HUD box sits under it (<see cref="HudLayout"/>).
     /// </summary>
     public class Minimap : MonoBehaviour
     {
@@ -22,37 +23,39 @@ namespace Clube.Game
         [SerializeField, Min(64f)]
         private float size = 390f;
 
-        [Tooltip("Seconds between redraws of the map.")]
-        [SerializeField, Min(0.05f)]
-        private float interval = 0.4f;
+        [Tooltip("Metres between the map's elevation lines (GL980); every fourth is drawn heavier.")]
+        [SerializeField, Min(0.5f)]
+        private float contourInterval = 5f;
 
-        [Tooltip("How high over the land round the player the map's camera looks down from, in metres: under the clouds.")]
-        [SerializeField, Min(10f)]
-        private float height = 60f;
+        [Tooltip("Metres the base map reaches past what shows on each side: how far the player walks before it is read again.")]
+        [SerializeField, Min(4f)]
+        private float slack = 20f;
 
-        [Tooltip("Pixels of the map's texture a side, across the part that shows.")]
-        [SerializeField, Min(64)]
-        private int resolution = 384;
+        [Tooltip("Milliseconds a frame the base map may spend being read again, while it is.")]
+        [SerializeField, Min(0.1f)]
+        private float drawBudget = 1.5f;
 
         [Tooltip("The gamma the map is brightened by at midnight (GL928): 1 leaves it as drawn. Fades in as daylight goes.")]
         [SerializeField, Range(1f, 4f)]
         private float nightGamma = 2f;
 
         private const float Margin = 10f;
-        // The camera sees this much more than the map shows (the square's diagonal), so the picture fills it at any turn.
+        // The picture is this much larger than the map shows (the square's diagonal), so it fills it at any turn.
         private const float Spare = 1.4143f;
         private const float NorthInset = 11f;
         // In Resources, so the demo build carries it.
         private const string ShaderName = "Minimap";
         private static readonly int GammaId = Shader.PropertyToID("_Gamma");
-        // Where the land's height is looked up round the player, as a share of the radius, and at how many points (GL888).
-        private const float LookOut = 0.75f;
-        private const int LookPoints = 8;
+        private static readonly int GroundId = Shader.PropertyToID("_GroundTex");
+        private static readonly int FeatureId = Shader.PropertyToID("_FeatureTex");
+        private static readonly int CellsId = Shader.PropertyToID("_Cells");
+        private static readonly int DetailId = Shader.PropertyToID("_Detail");
+        private static readonly int CellSizeId = Shader.PropertyToID("_CellSize");
+        private static readonly int ContourId = Shader.PropertyToID("_ContourInterval");
 
         private PlayerController player;
         private PlayerToolUser tools;
-        private Camera mapCamera;
-        private RenderTexture texture;
+        private MinimapBaseMap baseMap;
         private Texture2D arrow;
         private RectTransform frame;
         private RawImage mapImage;
@@ -65,11 +68,17 @@ namespace Clube.Game
         private Texture2D waypointIcon;
         private int waypointShown = -1;
         private const float WaypointIconSize = 22f;
-        private float nextDraw;
-        private bool drawnThisFrame;
 
         /// <summary>Something to mark on the map, such as who a quest says to talk to (GL513); null for nothing.</summary>
         public Transform Marker { get; set; }
+
+        /// <summary>The layer moving things are drawn on (GL981): add an <see cref="IMinimapMarkerSource"/> to it. Null until the map is first shown.</summary>
+        public MinimapMarkerLayer Markers { get; private set; }
+
+        /// <summary>The base map the sketch is drawn from (timings, for the lab).</summary>
+        public MinimapBaseMap BaseMap => baseMap;
+
+        private float Window => radius * 2f * Spare;
 
         private void Awake()
         {
@@ -78,53 +87,14 @@ namespace Clube.Game
             tools = GetComponent<PlayerToolUser>();
         }
 
-        private void OnEnable()
-        {
-            if (mapCamera == null)
-            {
-                int side = Mathf.CeilToInt(resolution * Spare);
-                texture = new RenderTexture(side, side, 24) { name = "Minimap" };
-                var host = new GameObject("Minimap camera");
-                mapCamera = host.AddComponent<Camera>();
-                mapCamera.orthographic = true;
-                mapCamera.orthographicSize = radius * Spare;
-                mapCamera.nearClipPlane = 1f;
-                mapCamera.clearFlags = CameraClearFlags.SolidColor;
-                mapCamera.backgroundColor = new Color(0.1f, 0.12f, 0.14f);
-                mapCamera.targetTexture = texture;
-                mapCamera.depth = -10f;
-                mapCamera.enabled = false;
-                UniversalAdditionalCameraData data = mapCamera.GetUniversalAdditionalCameraData();
-                data.renderShadows = false;
-                data.renderPostProcessing = false;
-                data.requiresDepthTexture = false;
-                data.requiresColorTexture = false;
-            }
-        }
-
-        private void OnDisable()
-        {
-            if (mapCamera != null)
-            {
-                mapCamera.enabled = false;
-            }
-        }
-
         private void OnDestroy()
         {
             if (frame != null)
             {
                 Destroy(frame.gameObject);
             }
-            if (mapCamera != null)
-            {
-                Destroy(mapCamera.gameObject);
-            }
-            if (texture != null)
-            {
-                texture.Release();
-                Destroy(texture);
-            }
+            baseMap?.Dispose();
+            baseMap = null;
             if (arrow != null)
             {
                 Destroy(arrow);
@@ -141,62 +111,26 @@ namespace Clube.Game
 
         private void LateUpdate()
         {
-            Refresh();
-            if (mapCamera == null)
+            WorldView view = tools != null ? tools.WorldView : null;
+            if (view != null && player != null && player.enabled)
             {
-                return;
+                baseMap ??= new MinimapBaseMap(Window, slack);
+                baseMap.Tick(view, PlayerInView(view), drawBudget);
             }
-            // Off again after the frame it drew in.
-            if (drawnThisFrame)
-            {
-                mapCamera.enabled = false;
-                drawnThisFrame = false;
-            }
-            if (Time.unscaledTime < nextDraw || player == null || !player.enabled)
-            {
-                return;
-            }
-            nextDraw = Time.unscaledTime + interval;
-            Vector3 at = transform.position;
-            float eye = LandHeightRound(at) + height;
-            mapCamera.transform.SetPositionAndRotation(new Vector3(at.x, eye, at.z), Quaternion.Euler(90f, 0f, 0f));
-            // Far enough to see the bottom of the deepest pit under the land round it.
-            mapCamera.farClipPlane = eye - at.y + 200f;
-            mapCamera.enabled = true;
-            drawnThisFrame = true;
+            Refresh(view);
         }
 
-        // The highest ground (world y) at the player and round them, looked up from the top of the world, so the camera
-        // stays above the land however deep the player has dug (GL888). Never below the player.
-        private float LandHeightRound(Vector3 at)
+        // The player's (x, z) in the world view's frame, which the base map is read in.
+        private Vector2 PlayerInView(WorldView view)
         {
-            WorldView view = tools != null ? tools.WorldView : null;
-            if (view == null || view.World == null)
-            {
-                return at.y;
-            }
-            float top = view.transform.position.y + view.Config.WorldHeightInChunks * view.World.Grid.ChunkWorldSize.y + 1f;
-            float highest = at.y;
-            for (int i = 0; i <= LookPoints; i++)
-            {
-                Vector3 offset = Vector3.zero;
-                if (i > 0)
-                {
-                    float angle = (i - 1) * Mathf.PI * 2f / LookPoints;
-                    offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (radius * LookOut);
-                }
-                if (view.Raycast(new Ray(new Vector3(at.x + offset.x, top, at.z + offset.z), Vector3.down), out Vector3 hit))
-                {
-                    highest = Mathf.Max(highest, hit.y);
-                }
-            }
-            return highest;
+            Vector3 local = view.transform.InverseTransformPoint(transform.position);
+            return new Vector2(local.x, local.z);
         }
 
         // The map on the HUD canvas (GL777): built once, then only moved: the picture turns and the marks slide.
-        private void Refresh()
+        private void Refresh(WorldView view)
         {
-            bool visible = texture != null && player != null && player.enabled;
+            bool visible = baseMap != null && baseMap.HasPicture && player != null && player.enabled && view != null;
             if (frame == null)
             {
                 BuildView();
@@ -206,10 +140,23 @@ namespace Clube.Game
             {
                 return;
             }
-            // The picture is drawn north up and turned here every frame, so it follows the player between redraws.
-            mapImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, transform.eulerAngles.y);
+            mapImage.texture = baseMap.Heights;
+            mapImage.uvRect = baseMap.UvRect(PlayerInView(view), Window);
+            if (mapMaterial != null)
+            {
+                mapMaterial.SetTexture(GroundId, baseMap.Ground);
+                mapMaterial.SetTexture(FeatureId, baseMap.Features);
+                mapMaterial.SetFloat(CellsId, baseMap.Side);
+                mapMaterial.SetFloat(DetailId, MinimapBaseMap.Detail);
+                mapMaterial.SetFloat(CellSizeId, MinimapBaseMap.CellSize);
+                mapMaterial.SetFloat(ContourId, contourInterval);
+            }
+            // The picture is drawn north up and turned here every frame.
+            float yaw = transform.eulerAngles.y;
+            mapImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, yaw);
             Brighten();
             ShowNorth();
+            Markers.Draw(transform.position, radius * Spare, size * 0.5f, yaw, FromPlayer);
             ShowMarker();
             ShowWaypoint();
             HudLayout.ReportMinimap(Margin + size + 3f);
@@ -227,7 +174,6 @@ namespace Clube.Game
             window.SetParent(frame, false);
             HudCanvas.Place(window, 3f, 3f, size, size);
             mapImage = HudCanvas.Picture(window, "Map");
-            mapImage.texture = texture;
             RectTransform picture = mapImage.rectTransform;
             picture.anchorMin = picture.anchorMax = picture.pivot = new Vector2(0.5f, 0.5f);
             picture.anchoredPosition = Vector2.zero;
@@ -238,6 +184,12 @@ namespace Clube.Game
                 mapMaterial ??= new Material(shader) { name = "Minimap" };
                 mapImage.material = mapMaterial;
             }
+            // Moving things (GL981), clipped to the map's square, under the player's arrow.
+            var markerRoot = (RectTransform)new GameObject("Markers", typeof(RectTransform), typeof(RectMask2D)).transform;
+            markerRoot.SetParent(frame, false);
+            markerRoot.anchorMin = markerRoot.anchorMax = markerRoot.pivot = new Vector2(0f, 1f);
+            HudCanvas.Place(markerRoot, 3f, 3f, size, size);
+            Markers = new MinimapMarkerLayer(markerRoot);
             // The player: an arrow at the middle, always pointing up.
             arrow ??= PaintArrow();
             RawImage arrowImage = HudCanvas.Picture(frame, "Arrow");
