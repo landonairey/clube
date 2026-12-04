@@ -132,8 +132,9 @@ Shader "Clube/Minimap"
                 fixed3 paper = _Paper.rgb * (0.93 + 0.07 * grain);
                 fixed4 groundSample = tex2D(_GroundTex, drawn);
                 int here = FeatureAt(drawn);
-                bool unexplored = here == 6;
-                fixed3 colour = unexplored ? paper : lerp(paper, groundSample.rgb * (0.9 + 0.2 * grain), _TerrainShare);
+                // GL993: ground not loaded yet is washed in its plain ground colour like the rest, not left as bare
+                // paper: those pale patches drifted over the map as chunks streamed in and read as clouds.
+                fixed3 colour = lerp(paper, groundSample.rgb * (0.9 + 0.2 * grain), _TerrainShare);
 
                 // Elevation lines.
                 float height = tex2D(_MainTex, drawn).r;

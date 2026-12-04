@@ -34,8 +34,12 @@ namespace Clube.Core
             return pixels;
         }
 
-        /// <summary>The picture a row at a time (GL762, <see cref="SlicedWork"/>); <paramref name="done"/> is given its pixels.</summary>
-        public static IEnumerator RenderSteps(BoundedMapGenerator map, ResourceSurvey survey, int resolution, Action<Color32[]> done)
+        /// <summary>
+        /// The picture a row at a time (GL762, <see cref="SlicedWork"/>); <paramref name="done"/> is given its pixels, and
+        /// <paramref name="heightsDone"/> (if any) the ground heights they were drawn from, for the fog's sketch (GL994).
+        /// </summary>
+        public static IEnumerator RenderSteps(BoundedMapGenerator map, ResourceSurvey survey, int resolution, Action<Color32[]> done,
+            Action<float[]> heightsDone = null)
         {
             resolution = Mathf.Max(8, resolution);
             Rect area = map.Layout.Bounds;
@@ -45,6 +49,7 @@ namespace Clube.Core
             var points = new NativeArray<float2>(count, Allocator.Persistent);
             var heights = new NativeArray<float>(count, Allocator.Persistent);
             var pixels = new Color32[count];
+            float[] kept = null;
             JobHandle job = default;
             try
             {
@@ -59,6 +64,7 @@ namespace Clube.Core
                     RenderRow(z, map, survey, resolution, step, points, heights, pixels);
                     yield return null;
                 }
+                kept = heightsDone != null ? heights.ToArray() : null;
             }
             finally
             {
@@ -67,6 +73,7 @@ namespace Clube.Core
                 heights.Dispose();
             }
             done(pixels);
+            heightsDone?.Invoke(kept);
         }
 
         private static void RenderRow(int z, BoundedMapGenerator map, ResourceSurvey survey, int resolution, float step,

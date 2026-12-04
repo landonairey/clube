@@ -111,6 +111,9 @@ namespace Clube.Game
             restoring = null;
         }
 
+        /// <summary>True while a loaded save waits for the player to be restored into (it moves them, GL994).</summary>
+        public bool IsRestoring => restoring != null;
+
         /// <summary>The world's name (GL206): the session's, or the default when played from the Editor.</summary>
         public string WorldName => GameSession.IsActive ? GameSession.WorldName : SaveNames.DefaultWorldName;
 
