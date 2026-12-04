@@ -23,9 +23,9 @@ namespace Clube.Game
         [SerializeField, Min(64f)]
         private float size = 390f;
 
-        [Tooltip("Metres between the map's elevation lines (GL980); every fourth is drawn heavier.")]
+        [Tooltip("Metres between the map's elevation lines (GL980; GL995: 3.75, was 5); every fourth is drawn heavier.")]
         [SerializeField, Min(0.5f)]
-        private float contourInterval = 5f;
+        private float contourInterval = 3.75f;
 
         [Tooltip("Metres the base map reaches past what shows on each side: how far the player walks before it is read again.")]
         [SerializeField, Min(4f)]

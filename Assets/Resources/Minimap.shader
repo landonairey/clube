@@ -14,7 +14,7 @@ Shader "Clube/Minimap"
         _Cells ("Base map columns a side", Float) = 176
         _Detail ("Feature cells per column", Float) = 2
         _CellSize ("Metres a column", Float) = 1
-        _ContourInterval ("Metres between elevation lines", Float) = 5
+        _ContourInterval ("Metres between elevation lines", Float) = 3.75
         _TerrainShare ("How much of the terrain's colour shows on the paper", Range(0, 1)) = 0.55
         _Gamma ("Gamma boost", Range(1, 4)) = 1
         _Paper ("Paper", Color) = (0.91, 0.87, 0.77, 1)
