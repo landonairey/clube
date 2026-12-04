@@ -33,7 +33,7 @@ change starts pulling in a later chapter's direction.
 
 ## Current state
 Milestone 1 (Chapters 0–3) is built; work is Milestone 2's gameplay passes (GL items),
-tracked in the objectives doc. **Now: "Playtest notes of 2026-12-03" (GL968–GL984: X90–X93, X96–X99, then build 7; GL985 parked); one branch and PR per batch, cut from `main`; the world is a bounded 5 km map (P15 decided), scene `MapGen`.** A driver session runs the queue from [Docs/handoff-20261203.md](Docs/handoff-20261203.md) alone; a batch session starts from [Docs/batch-brief.md](Docs/batch-brief.md).
+tracked in the objectives doc. **Now: "Playtest notes of 2026-12-03" (GL968–GL984 done, build 7 v0.2.3FC531; follow-ups GL986–GL992: X100–X102, then build 8; GL985 parked); one branch and PR per batch, cut from `main`; the world is a bounded 5 km map (P15 decided), scene `MapGen`.** A driver session runs the queue from [Docs/handoff-20261203.md](Docs/handoff-20261203.md) alone; a batch session starts from [Docs/batch-brief.md](Docs/batch-brief.md).
 
 What's built, pass by pass, with class names: [Docs/history.md](Docs/history.md). Don't
 read it whole — grep it for a class name or ID (`GL344`, `TreeFeller`) to find how and
