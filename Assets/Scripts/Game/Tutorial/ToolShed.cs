@@ -43,7 +43,6 @@ namespace Clube.Game
             float front = CompanyBuildings.ShedDepth * 0.5f;
             var mesh = new LowPolyMeshBuilder();
             mesh.Box(new Vector3(0f, 0.85f, front + 0.02f), new Vector3(1.0f, 1.7f, 0.04f), Quaternion.identity, dark);
-            mesh.Box(new Vector3(0f, 2.0f, front + 0.28f), new Vector3(2.4f, 0.42f, 0.05f), Quaternion.identity, dark);
             var go = new GameObject("Tool shed");
             go.transform.position = at;
             Vector3 flat = Vector3.ProjectOnPlane(facing, Vector3.up);
@@ -57,8 +56,9 @@ namespace Clube.Game
             var box = go.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, CompanyBuildings.ShedFront * 0.5f, 0f);
             box.size = new Vector3(CompanyBuildings.ShedWidth + 0.1f, CompanyBuildings.ShedFront, CompanyBuildings.ShedDepth + 0.1f);
-            // The sign is on the roof's front edge, facing +z at yaw 180 (see CompanyWarehouse.AddText).
-            CompanyWarehouse.AddText(go.transform, "TOOL SHED", new Vector3(0f, 2.0f, front + 0.31f), 180f, 0.05f, textMaterial, Color.white);
+            // GL990: the sign on the roof's front edge, facing +z, in the road signs' design.
+            WallSign.Build(go.transform, "Tool shed sign", "TOOL SHED", new Vector3(0f, 2.0f, front + 0.28f), 0f, 0.05f, new Vector2(2.4f, 0.4f),
+                material, textMaterial, 533);
             ToolShed shed = go.AddComponent<ToolShed>();
             shed.Tutorial = tutorial;
             return shed;

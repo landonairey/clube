@@ -21,8 +21,8 @@ namespace Clube.Game
         private const float LetterSize = 0.0165f;
         private const float BracketRun = 0.1f;
 
-        private static readonly Color Ink = new Color(0.13f, 0.08f, 0.04f);
-        private static readonly Color BoardWood = new Color(0.72f, 0.58f, 0.4f);
+        internal static readonly Color Ink = new Color(0.13f, 0.08f, 0.04f);
+        internal static readonly Color BoardWood = new Color(0.72f, 0.58f, 0.4f);
 
         private static Material sharedText;
 
@@ -162,7 +162,7 @@ namespace Clube.Game
         }
 
         // Words on a board's face: a TextMesh facing -z at yaw 0, in the shared sign-text material (hidden behind things).
-        internal static void Text(Transform parent, string words, Vector3 at, float yaw, Material textMaterial, float letterSize = LetterSize)
+        internal static TextMesh Text(Transform parent, string words, Vector3 at, float yaw, Material textMaterial, float letterSize = LetterSize)
         {
             var go = new GameObject("Words");
             go.transform.SetParent(parent, false);
@@ -184,6 +184,7 @@ namespace Clube.Game
                 sharedText.mainTexture = font.material.mainTexture;
             }
             go.GetComponent<MeshRenderer>().sharedMaterial = sharedText;
+            return text;
         }
     }
 }
