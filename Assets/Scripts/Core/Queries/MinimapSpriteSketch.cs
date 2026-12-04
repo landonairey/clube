@@ -14,10 +14,10 @@ namespace Clube.Core
         public static readonly Color32 Ink = new Color32(26, 26, 41, 255);
 
         /// <summary>The outline's width, in the shape's units (2 across the picture).</summary>
-        public const float InkWidth = 0.13f;
+        public const float InkWidth = 0.18f;
 
         private const float FillAlpha = 0.92f;
-        private const float Wobble = 0.03f;
+        private const float Wobble = 0.014f;
 
         /// <summary>Paints <paramref name="shape"/> into <paramref name="side"/> x <paramref name="side"/> pixels, bottom row first.</summary>
         public static Color32[] Paint(Func<Vector2, float> shape, int side, int seed)
@@ -32,7 +32,7 @@ namespace Clube.Core
                     var p = new Vector2((x + 0.5f) * pixel - 1f, (y + 0.5f) * pixel - 1f);
                     float angle = Mathf.Atan2(p.y, p.x);
                     // The hand's wobble: the line drifts a little in and out round the shape.
-                    float d = shape(p) + Wobble * (Mathf.Sin(angle * 5f + phase) + 0.5f * Mathf.Sin(angle * 11f + phase * 2.3f));
+                    float d = shape(p) + Wobble * (Mathf.Sin(angle * 3f + phase) + 0.5f * Mathf.Sin(angle * 7f + phase * 2.3f));
                     float ink = Mathf.Clamp01((InkWidth * 0.5f - Mathf.Abs(d)) / pixel + 0.5f);
                     float fill = Mathf.Clamp01(-d / pixel + 0.5f);
                     float alpha = Mathf.Max(fill * FillAlpha, ink);
@@ -69,7 +69,7 @@ namespace Clube.Core
         /// <summary>A person from above: shoulders and a head.</summary>
         public static float Person(Vector2 p)
         {
-            return Mathf.Min(Oval(p, new Vector2(0f, -0.08f), new Vector2(0.62f, 0.3f)), Circle(p, new Vector2(0f, 0.08f), 0.3f));
+            return Mathf.Min(Oval(p, new Vector2(0f, -0.22f), new Vector2(0.62f, 0.3f)), Circle(p, new Vector2(0f, 0.32f), 0.27f));
         }
 
         /// <summary>A person on foot with a pack on their back.</summary>
@@ -93,15 +93,15 @@ namespace Clube.Core
             Vector2 wheel = new Vector2(Mathf.Abs(p.x), p.y);
             float wheels = Mathf.Min(Box(wheel, new Vector2(0.52f, -0.55f), new Vector2(0.09f, 0.17f)),
                 Box(wheel, new Vector2(0.52f, 0.15f), new Vector2(0.09f, 0.17f)));
-            float shaft = Box(p, new Vector2(0f, 0.6f), new Vector2(0.06f, 0.28f));
+            float shaft = Box(p, new Vector2(0f, 0.58f), new Vector2(0.06f, 0.24f));
             return Mathf.Min(bed, Mathf.Min(wheels, shaft));
         }
 
         /// <summary>A boat from above: a hull pointed at the bow, square at the stern.</summary>
         public static float Boat(Vector2 p)
         {
-            float hull = Mathf.Max(Circle(p, new Vector2(-0.55f, 0f), 0.98f), Circle(p, new Vector2(0.55f, 0f), 0.98f));
-            return Mathf.Max(hull, -(p.y + 0.62f));
+            float hull = Mathf.Max(Circle(p, new Vector2(-0.75f, 0f), 1.12f), Circle(p, new Vector2(0.75f, 0f), 1.12f));
+            return Mathf.Max(hull, -(p.y + 0.6f));
         }
     }
 }

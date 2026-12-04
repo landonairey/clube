@@ -13,22 +13,22 @@ namespace Clube.Game
         private const int Side = 32;
 
         /// <summary>Villagers.</summary>
-        public static readonly MinimapSpriteKind Person = new MinimapSpriteKind("Person", MinimapSpriteSketch.Person, new Color(0.95f, 0.74f, 0.42f), 12f, true);
+        public static readonly MinimapSpriteKind Person = new MinimapSpriteKind("Person", MinimapSpriteSketch.Person, new Color(0.98f, 0.96f, 0.88f), 14f, true);
 
         /// <summary>Outlaws (GL618): red, so a waylayer on the road shows before it is met.</summary>
-        public static readonly MinimapSpriteKind Outlaw = new MinimapSpriteKind("Outlaw", MinimapSpriteSketch.Person, new Color(0.88f, 0.26f, 0.2f), 12f, true);
+        public static readonly MinimapSpriteKind Outlaw = new MinimapSpriteKind("Outlaw", MinimapSpriteSketch.Person, new Color(0.9f, 0.24f, 0.18f), 14f, true);
 
         /// <summary>Sherpas walking a road with their packs (GL868).</summary>
-        public static readonly MinimapSpriteKind Porter = new MinimapSpriteKind("Porter", MinimapSpriteSketch.Porter, new Color(0.82f, 0.64f, 0.4f), 14f, true);
+        public static readonly MinimapSpriteKind Porter = new MinimapSpriteKind("Porter", MinimapSpriteSketch.Porter, new Color(0.95f, 0.85f, 0.62f), 16f, true);
 
         /// <summary>Carts on the roads (`MapCarts`).</summary>
-        public static readonly MinimapSpriteKind Wagon = new MinimapSpriteKind("Wagon", MinimapSpriteSketch.Wagon, new Color(0.74f, 0.52f, 0.3f), 18f, true);
+        public static readonly MinimapSpriteKind Wagon = new MinimapSpriteKind("Wagon", MinimapSpriteSketch.Wagon, new Color(0.74f, 0.52f, 0.3f), 20f, true);
 
         /// <summary>Boats on the water routes (`MapBoats`).</summary>
         public static readonly MinimapSpriteKind Boat = new MinimapSpriteKind("Boat", MinimapSpriteSketch.Boat, new Color(0.66f, 0.47f, 0.28f), 24f, true);
 
         /// <summary>Animals of the herds (`AnimalHerds`); sized by their species' length.</summary>
-        public static readonly MinimapSpriteKind Animal = new MinimapSpriteKind("Animal", MinimapSpriteSketch.Animal, new Color(0.96f, 0.93f, 0.82f), 12f, true);
+        public static readonly MinimapSpriteKind Animal = new MinimapSpriteKind("Animal", MinimapSpriteSketch.Animal, new Color(0.7f, 0.5f, 0.32f), 13f, true);
 
         /// <summary>Pirate boats (GL617): a boat washed red.</summary>
         public static readonly MinimapSpriteKind Raider = new MinimapSpriteKind("Raider", MinimapSpriteSketch.Boat, new Color(0.85f, 0.3f, 0.24f), 24f, true);
@@ -39,10 +39,10 @@ namespace Clube.Game
             return Mathf.Clamp(12f + vessel.Length * 1.2f, 16f, 40f);
         }
 
-        /// <summary>An animal's size on the map by its species' length: a hare about 9, a bear about 14.</summary>
+        /// <summary>An animal's size on the map by its species' length: a hare about 11, a bear about 15.</summary>
         public static float AnimalSize(AnimalSpecies species)
         {
-            return Mathf.Clamp(8f + species.Length * 3f, 9f, 20f);
+            return Mathf.Clamp(9f + species.Length * 3f, 11f, 20f);
         }
 
         private readonly Func<Vector2, float> shape;
