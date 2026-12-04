@@ -31,41 +31,67 @@ namespace Clube.Game
         private GameObject rollPrefab;
         private TextMesh bunkName;
 
+        private const float DoorX = CompanyBuildings.BackDoorX;
+
         /// <summary>Where the player starts (map space): by the back door, facing the crew lead.</summary>
-        public static readonly Vector3 Spawn = new Vector3(44f, CompanyWork.Ground, 18.2f);
+        public static readonly Vector3 Spawn = new Vector3(DoorX, CompanyWork.Ground, 18.2f);
 
         /// <summary>Where the crew lead stands (map space), out in the work fields.</summary>
-        public static readonly Vector3 LeadSpot = new Vector3(44f, CompanyWork.Ground, 20.6f);
+        public static readonly Vector3 LeadSpot = new Vector3(DoorX, CompanyWork.Ground, 20.6f);
 
         /// <summary>Where the ore cart stands (map space): GL989, on the level ground behind the warehouse, east of the back door.</summary>
-        public static readonly Vector3 CartSpot = new Vector3(66.5f, CompanyWork.Ground, 18.6f);
+        public static readonly Vector3 CartSpot = new Vector3(59.2f, CompanyWork.Ground, 18.6f);
 
         /// <summary>Where the tool shed stands (map space): GL989, on the level ground behind the warehouse, west of the back door, its door facing it.</summary>
-        public static readonly Vector3 ShedSpot = new Vector3(33.5f, CompanyWork.Ground, 18.5f);
+        public static readonly Vector3 ShedSpot = new Vector3(40.8f, CompanyWork.Ground, 18.5f);
 
-        // The dorm hall's bunks along its north wall, head to +z: the six diggers sleep here (GL551).
-        private static readonly float[] WorkerBedX = { 40.6f, 43f, 45.4f, 47.8f, 51.8f, 54f };
-        private const float BedZ = 9.4f;
+        // GL998: the dorm hall's rolls lie in two rows along its side walls, heads to the wall, an aisle down the middle from
+        // the back door to the stores' door. The west row has the player's roll at its north end (by the name sign) and three
+        // diggers'; the east row three more, the crew lead's doorway past them.
+        private const float WestRowX = 44.8f, EastRowX = 49.7f;
+        private static readonly Vector2[] WorkerBeds =
+        {
+            new Vector2(WestRowX, 8.3f), new Vector2(WestRowX, 10.3f), new Vector2(WestRowX, 12.3f),
+            new Vector2(EastRowX, 8.3f), new Vector2(EastRowX, 10.3f), new Vector2(EastRowX, 12.3f),
+        };
+        private static readonly Vector2 PlayerBed = new Vector2(WestRowX, 14.3f);
 
-        /// <summary>Where a worker lies in the dorm hall bunk <paramref name="index"/> (map space, middle of the mattress), and the way it points (+z).</summary>
+        // How far the middle of the mattress lies from the roll's middle, towards its foot.
+        private const float MattressOffset = 0.05f;
+
+        /// <summary>Where a worker lies in the dorm hall bunk <paramref name="index"/> (map space, middle of the mattress).</summary>
         public static Vector3 WorkerBedSpot(int index)
         {
-            return new Vector3(WorkerBedX[index % WorkerBedX.Length], G + RollTop, BedZ - 0.05f);
+            Vector2 at = WorkerBeds[index % WorkerBeds.Length];
+            return new Vector3(at.x, G + RollTop, at.y) - WorkerBedHeading(index) * MattressOffset;
+        }
+
+        /// <summary>The way bunk <paramref name="index"/>'s head points (map space): to the wall its row stands against.</summary>
+        public static Vector3 WorkerBedHeading(int index)
+        {
+            return WorkerBeds[index % WorkerBeds.Length].x < DoorX ? Vector3.left : Vector3.right;
         }
 
         /// <summary>Number of bunks the diggers have.</summary>
-        public static int WorkerBedCount => WorkerBedX.Length;
+        public static int WorkerBedCount => WorkerBeds.Length;
 
         /// <summary>Just inside the back door, in the dorm hall (map space): the diggers pass it to reach their bunks.</summary>
-        public static readonly Vector3 DoorInside = new Vector3(44f, CompanyWork.Ground, 14f);
+        public static readonly Vector3 DoorInside = new Vector3(DoorX, CompanyWork.Ground, 14.6f);
 
         /// <summary>Just outside the back door (map space).</summary>
-        public static readonly Vector3 DoorOutside = new Vector3(44f, CompanyWork.Ground, 17.6f);
+        public static readonly Vector3 DoorOutside = new Vector3(DoorX, CompanyWork.Ground, 17.6f);
 
-        /// <summary>Where a digger stops beside its bunk's head before lying down (map space).</summary>
+        /// <summary>Where a digger stops in the aisle at its bunk's foot before lying down (map space).</summary>
         public static Vector3 WorkerBedSide(int index)
         {
-            return new Vector3(WorkerBedX[index % WorkerBedX.Length], CompanyWork.Ground, 11.6f);
+            Vector2 at = WorkerBeds[index % WorkerBeds.Length];
+            return new Vector3(at.x, CompanyWork.Ground, at.y) - WorkerBedHeading(index) * 1.5f;
+        }
+
+        // A roll's yaw for a head pointing along heading (a roll's head is +z at yaw 0).
+        private static float Yaw(Vector3 heading)
+        {
+            return Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg;
         }
 
         /// <summary>The player's bunk.</summary>
@@ -93,22 +119,27 @@ namespace Clube.Game
             filter.sharedMesh = house.mesh.Make("Company warehouse");
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
 
-            house.Bunk = house.Bed(new Vector3(PlayerBedX, 0f, BedZ), 0f, true);
-            house.NameSign(new Vector3(CompanyWork.Warehouse.xMin + Thick * 0.5f + 0.05f, G + 1.5f, BedZ));
-            foreach (float x in WorkerBedX)
+            house.Bunk = house.Bed(new Vector3(PlayerBed.x, 0f, PlayerBed.y), Yaw(Vector3.left), true);
+            house.NameSign(new Vector3(CompanyWork.Warehouse.xMin + Thick * 0.5f + 0.05f, G + 1.5f, PlayerBed.y));
+            for (int i = 0; i < WorkerBeds.Length; i++)
             {
-                house.Bed(new Vector3(x, 0f, BedZ), 0f, false);
+                house.Bed(new Vector3(WorkerBeds[i].x, 0f, WorkerBeds[i].y), Yaw(WorkerBedHeading(i)), false);
             }
-            house.Bed(new Vector3(61.4f, 0f, 14.2f), 90f, false);
-            house.Crate(new Vector3(59.8f, 0f, 14.2f), 90f, tutorial, valuables, "The crew lead's crate");
-            // One on the back wall facing the work fields (GL526), one inside the dorm hall (GL546).
-            house.RulesSign(new Vector3(56f, G + 2.4f, CompanyWork.Warehouse.yMax + Thick * 0.5f + 0.05f));
-            house.RulesSign(new Vector3(44f, G + 2.4f, 8f + Thick * 0.5f + 0.05f));
-            house.Lamp(new Vector3(44f, WallHeight - 0.6f, 12f));
-            house.Lamp(new Vector3(59f, WallHeight - 0.6f, 12f));
+            // GL998: the crew lead's room (5 x 4 m) north of the stores: the lead's roll along its east wall, head north, the
+            // crate at its foot and a small table by the south wall (BuildDoors).
+            house.Bed(new Vector3(55.6f, 0f, 14.7f), 0f, false);
+            house.Crate(new Vector3(55.6f, 0f, 13.1f), 0f, tutorial, valuables, "The crew lead's crate");
+            // One on the back wall facing the work fields (GL526), one inside the dorm hall (GL546) west of the stores' door,
+            // and the Employee of the Month east of it (GL999).
+            float hallSouthFace = CompanyBuildings.HallSouth + Thick * 0.5f + 0.05f;
+            house.RulesSign(new Vector3(52.5f, G + 2.4f, CompanyWork.Warehouse.yMax + Thick * 0.5f + 0.05f));
+            house.RulesSign(new Vector3(45f, G + 2.4f, hallSouthFace));
+            EmployeePoster.Build(go.transform, new Vector3(49.6f, G + 1.7f, hallSouthFace), 0f, material, textMaterial);
+            house.Lamp(new Vector3(DoorX, WallHeight - 0.6f, 11.5f));
+            house.Lamp(new Vector3(53.8f, WallHeight - 0.6f, 13.7f));
 
             // GL989: all on the company's level ground behind the warehouse and beside it, clear of the pit.
-            Vector3[] yard = { new Vector3(39.2f, 0f, 17.4f), new Vector3(60.8f, 0f, 17.6f), new Vector3(33f, 0f, 12f), new Vector3(67f, 0f, 12.2f) };
+            Vector3[] yard = { new Vector3(44.2f, 0f, 17.4f), new Vector3(52.5f, 0f, 17.6f), new Vector3(41.2f, 0f, 12f), new Vector3(58.8f, 0f, 12.2f) };
             for (int i = 0; i < yard.Length; i++)
             {
                 ItemDefinition item = supplies != null && supplies.Length > 0 ? supplies[i % supplies.Length] : null;
@@ -162,6 +193,26 @@ namespace Clube.Game
             Rect r = CompanyWork.Warehouse;
             mesh.Box(new Vector3(r.center.x, G + 1.8f, r.yMin - Thick * 0.5f - 0.03f), new Vector3(6f, 3.6f, 0.05f), Quaternion.identity, DarkPlank);
             Door(new Vector3(CompanyBuildings.StoreDoorX, G + DoorHeight * 0.5f, CompanyBuildings.HallSouth), new Vector3(DoorWidth, DoorHeight, Thick * 0.6f));
+            Table(new Vector3(53.2f, G, CompanyBuildings.LeadSouth + Thick * 0.5f + 0.5f));
+        }
+
+        // GL998: the crew lead's small table and stool, against the south wall of the lead's room.
+        private void Table(Vector3 at)
+        {
+            var top = new Vector3(1.2f, 0.05f, 0.7f);
+            mesh.Box(at + new Vector3(0f, 0.75f, 0f), top, Quaternion.identity, DarkPlank);
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    mesh.Box(at + new Vector3(sx * 0.52f, 0.37f, sz * 0.27f), new Vector3(0.06f, 0.74f, 0.06f), Quaternion.identity, DarkPlank);
+                }
+            }
+            mesh.Box(at + new Vector3(0f, 0.22f, 0.65f), new Vector3(0.4f, 0.44f, 0.4f), Quaternion.identity, new Color(0.43f, 0.32f, 0.22f));
+            var solid = new GameObject("Table");
+            solid.transform.SetParent(transform, false);
+            solid.transform.localPosition = at + new Vector3(0f, 0.39f, 0f);
+            solid.AddComponent<BoxCollider>().size = new Vector3(top.x, 0.78f, top.z);
         }
 
         /// <summary>
@@ -207,9 +258,6 @@ namespace Clube.Game
             door.AddComponent<BoxCollider>().size = size;
             door.AddComponent<LockedDoor>();
         }
-
-        // The player's roll in the dorm hall, against its west wall so the name sign hangs beside it.
-        private const float PlayerBedX = 38.2f;
 
         // The game's own sleeping roll (GL899) lying on the floor at a point, its head towards +z turned by yaw; the
         // player's own can be slept in.
