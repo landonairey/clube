@@ -94,11 +94,16 @@ namespace Clube.Core
             float worldTop = grid.SampleToWorld(new Vector3Int(0, topSample, 0)).y;
             float last = worldTop - Headroom;
             int coarseRows = -1;
+            // GL997: the look-ups sit on a grid fixed in the world, not on the origin, which follows the player. On the
+            // origin, every redraw lined the ground in between differently, and what was read off that line (boulders)
+            // jumped about in groups whenever the map was redrawn.
+            shiftX = Phase(origin.x);
+            shiftZ = Phase(origin.y);
             for (int z = 0; z < Side; z++)
             {
                 reader.Forget();
                 // The generated heights a coarse row at a time, as the rows reach them.
-                while (generated != null && coarseRows * NaturalStride < z + NaturalStride)
+                while (generated != null && coarseRows < (z + shiftZ) / NaturalStride + 1)
                 {
                     coarseRows++;
                     SampleNatural(generated, coarseRows);
@@ -121,10 +126,18 @@ namespace Clube.Core
         private HeightfieldGenerator generated;
         private float[] natural;
         private int naturalSide;
+        private int shiftX, shiftZ;
+
+        // Columns from the look-up grid line at or before the origin's edge to the origin's edge.
+        private int Phase(float edge)
+        {
+            int cells = Mathf.RoundToInt(edge / CellSize);
+            return ((cells % NaturalStride) + NaturalStride) % NaturalStride;
+        }
 
         private void SampleNatural(HeightfieldGenerator generated, int row)
         {
-            naturalSide = Side / NaturalStride + 2;
+            naturalSide = Side / NaturalStride + 3;
             if (natural == null || natural.Length != naturalSide * naturalSide)
             {
                 natural = new float[naturalSide * naturalSide];
@@ -135,13 +148,15 @@ namespace Clube.Core
             }
             for (int i = 0; i < naturalSide; i++)
             {
-                Vector2 at = CellCentre(i * NaturalStride, row * NaturalStride);
+                Vector2 at = CellCentre(i * NaturalStride - shiftX, row * NaturalStride - shiftZ);
                 natural[row * naturalSide + i] = generated.Height(at.x, at.y);
             }
         }
 
         private float NaturalAt(int x, int z)
         {
+            x += shiftX;
+            z += shiftZ;
             int cx = Mathf.Min(x / NaturalStride, naturalSide - 2), cz = Mathf.Min(z / NaturalStride, naturalSide - 2);
             float fx = (x - cx * NaturalStride) / (float)NaturalStride, fz = (z - cz * NaturalStride) / (float)NaturalStride;
             float south = Mathf.Lerp(natural[cz * naturalSide + cx], natural[cz * naturalSide + cx + 1], fx);

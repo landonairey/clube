@@ -101,6 +101,23 @@ namespace Clube.Core.Tests
             }
         }
 
+        [Test]
+        public void Boulders_StayPut_WhenTheOriginMoves()
+        {
+            // GL997: the map is read again round the player as they walk; what it marks must not jump with the origin.
+            var here = new MinimapSurface(9, 1f);
+            SlicedWork.RunToEnd(here.Read(world, materials, new Scallops(), Vector2.zero, Iso, 2));
+            var moved = new MinimapSurface(9, 1f);
+            SlicedWork.RunToEnd(moved.Read(world, materials, new Scallops(), new Vector2(2f, 1f), Iso, 2));
+            for (int z = 0; z < 7; z++)
+            {
+                for (int x = 0; x < 7; x++)
+                {
+                    Assert.AreEqual(here.Features[(z + 1) * 9 + x + 2], moved.Features[z * 9 + x], $"at x {x + 2.5f}, z {z + 1.5f}");
+                }
+            }
+        }
+
         // Level 3 m down at x 0.5, 4.5, 8.5..., back up to Level half-way between.
         private sealed class Scallops : HeightfieldGenerator<ScallopHeight>
         {
