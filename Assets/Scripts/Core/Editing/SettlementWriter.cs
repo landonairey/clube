@@ -22,6 +22,9 @@ namespace Clube.Core
         // Metres of air made over a terrace, for what stands on it.
         private const float Headroom = 3f;
 
+        // GL989: the terrace index of a tile of the quarry's open pit (a ground piece, but cut to the pit, not levelled).
+        private const int PitTerrace = -1;
+
         private enum Kind
         {
             Ground,
@@ -117,6 +120,25 @@ namespace Clube.Core
                         var box = new Rect(outer.xMin + i * outer.width / across, outer.yMin + j * outer.height / deep, outer.width / across, outer.height / deep);
                         float low = Mathf.Min(terrace.Height, terrace.NaturalLow) - ramp, high = Mathf.Max(terrace.Height, terrace.NaturalHigh) + ramp;
                         pieces.Add(new Piece { Kind = Kind.Ground, Box = box, Low = low, High = high + Headroom, Index = t });
+                    }
+                }
+            }
+            // GL989: the quarry's open pit, cut into the land in tiles as a terrace is, to its starting level.
+            if (site.Quarry != null)
+            {
+                TerracedPit pit = site.Quarry.Pit;
+                float rim = pit.Rim(site.Quarry.PitLevel);
+                var outer = new Rect(pit.Centre - Vector2.one * rim, Vector2.one * rim * 2f);
+                int across = Mathf.Max(1, Mathf.CeilToInt(outer.width / TileSize));
+                for (int j = 0; j < across; j++)
+                {
+                    for (int i = 0; i < across; i++)
+                    {
+                        var box = new Rect(outer.xMin + i * outer.width / across, outer.yMin + j * outer.height / across, outer.width / across, outer.height / across);
+                        pieces.Add(new Piece
+                        {
+                            Kind = Kind.Ground, Box = box, Low = pit.Floor(site.Quarry.PitLevel) - 1f, High = pit.Top + 1f + Headroom, Index = PitTerrace,
+                        });
                     }
                 }
             }
@@ -429,6 +451,23 @@ namespace Clube.Core
             SettlementSite site = Site;
             switch (piece.Kind)
             {
+                case Kind.Ground when piece.Index == PitTerrace:
+                {
+                    // GL989: the land is cut down to the pit's terraces and left as generated under them (the dirt of the
+                    // upper benches, the stone of the floor): nothing is laid on top.
+                    QuarryYard quarry = site.Quarry;
+                    yield return GroundLeveling.LevelSteps(world, registry, new GroundLeveling.Area
+                    {
+                        Centre = piece.Box.center,
+                        Half = piece.Box.size * 0.5f,
+                        Natural = natural,
+                        Headroom = Headroom,
+                        TreeReach = treeRoom.Spread,
+                        Surface = (x, z, ground) => site.HeightAt(x, z, ground),
+                        Inside = (x, z) => site.RoadBeyond(x, z) > 0f && (wetAt == null || !wetAt(x, z)) && quarry.InPit(x, z),
+                    }, iso);
+                    break;
+                }
                 case Kind.Ground:
                 {
                     SettlementTerrace terrace = site.Terraces[piece.Index];
@@ -451,11 +490,6 @@ namespace Clube.Core
                         Paving = materials.Bank,
                         Paved = (x, z) => IsBank(site, x, z, natural(x, z)),
                     }, iso);
-                    // GL734: the quarry pit is stone, floor and faces.
-                    if (site.Quarry != null && site.Quarry.Terrace == piece.Index && materials.Stone != null)
-                    {
-                        StoneOver(world, registry, piece, site.Quarry.Floor - QuarryYard.StoneDepth, materials.Stone.Id);
-                    }
                     break;
                 }
                 case Kind.Lane:
@@ -485,30 +519,6 @@ namespace Clube.Core
             Mark(index);
         }
 
-        // Every sample of a tile with any density, from a height up to the tile's top, becomes stone (GL734, as GL557's tutorial
-        // map); not a tree's wood or leaves (GL849: a tree on the bank leaning over the pit was drawn as stone).
-        private static void StoneOver(World world, MaterialRegistry registry, Piece piece, float bottom, byte stone)
-        {
-            WorldGrid grid = world.Grid;
-            Vector3Int min = grid.WorldToNearestSample(new Vector3(piece.Box.xMin, bottom, piece.Box.yMin));
-            Vector3Int max = grid.WorldToNearestSample(new Vector3(piece.Box.xMax, piece.High, piece.Box.yMax));
-            for (int x = min.x; x <= max.x; x++)
-            {
-                for (int z = min.z; z <= max.z; z++)
-                {
-                    for (int y = min.y; y <= max.y; y++)
-                    {
-                        var sample = new Vector3Int(x, y, z);
-                        if (world.TryGetOwner(sample, out Chunk chunk, out Vector3Int local) && chunk.GetDensity(local) > 0
-                            && !(registry != null && registry.Get(chunk.GetMaterial(local)) is VoxelMaterial was && was.Kind == MaterialKind.Plant))
-                        {
-                            world.SetMaterial(sample, stone);
-                        }
-                    }
-                }
-            }
-        }
-
         /// <summary>True where the settlement's ground is a steep bank between a terrace and the land: over a metre off the land, and off the level.</summary>
         public static bool IsBank(SettlementSite site, float x, float z, float ground)
         {
@@ -519,6 +529,11 @@ namespace Clube.Core
                 {
                     return false;
                 }
+            }
+            // GL989: the quarry's pit is dug land, not a bank to face with stone.
+            if (site.Quarry != null && site.Quarry.InPit(x, z))
+            {
+                return false;
             }
             return Mathf.Abs(site.HeightAt(x, z, ground) - ground) > 1f;
         }

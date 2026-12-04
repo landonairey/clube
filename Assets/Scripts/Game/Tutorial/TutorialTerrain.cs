@@ -5,66 +5,72 @@ namespace Clube.Game
 {
     /// <summary>
     /// The tutorial map's terrain touches, written through the world's edit path once the ground has streamed in
-    /// (GL545, GL547): the crew's terraced open pit in the fields (GL900), a short stone wall from each side of the warehouse into the mountain, and rock instead of grass at the mountain's foot.
-    /// Both only add to the ground, so they can be run again as more of it loads. On the bounded map (GL734) the map space
-    /// is the quarry pit's, whose floor is all stone already; the walls then stand on its floor and run into its banks.
+    /// (GL545, GL547): the crew's terraced open pit (GL900, GL989), a short stone wall from each side of the warehouse into
+    /// the mountain, and rock instead of grass at the mountain's foot. All only add to the ground or empty it, so they can be
+    /// run again as more of it loads. On the bounded map (GL734, GL989) the settlement's writer has already levelled the
+    /// company's ground and cut the pit into the land; only the pit is carved again there (it changes nothing that is
+    /// already dug), since no mountain closes the yard in.
     /// </summary>
     public static class TutorialTerrain
     {
         private const float WallHeight = 4f;
         private const float WallThickness = 1.5f;
-        // How far the walls reach out from the building (the mountain starts 2 m past it).
-        private const float WallReach = 8f;
+        // How far into the mountain each wall runs past the fields' side.
+        private const float WallInto = 3f;
 
         // The mountain's grass reaches this far up and out from the fields' edge; past it the face is already rock.
         private const float FootHeight = 5f;
         private const float FootReach = 8f;
 
         /// <summary>
-        /// GL900: the crew's terraced open pit in the middle of the work fields (map space), its rim kept inside them, off
-        /// the warehouse and the faces. It replaced the old square pit's digging into the north face.
+        /// The crew's terraced open pit on the Tutorial map (map space, GL900): north of the warehouse in the fields, its rim
+        /// inside them. GL989: a wide floor, started deep enough that it is stone. On the bounded map the quarry's own
+        /// (<see cref="QuarryYard.MapPit"/>) is used, its rim at the land's height.
         /// </summary>
-        public static readonly TerracedPit Pit = new TerracedPit(CompanyWork.Fields.center, CompanyWork.Ground, 13.5f);
+        public static readonly TerracedPit Pit = new TerracedPit(CompanyWork.PitCentre, CompanyWork.Ground, CompanyWork.PitRim, CompanyWork.PitFloor);
 
-        /// <summary>The levels already dug when the tutorial starts, so the pit is there from the first look.</summary>
-        public const int PitStartLevel = 3;
-
-        /// <summary>Stamps the walls and turns the mountain's foot to stone. Map space.</summary>
-        /// <param name="origin">Where the map space's origin is in the world's own space: zero on the Tutorial map, the quarry pit's offset on the bounded map.</param>
-        public static void Apply(WorldView world, Vector3 origin = default)
+        /// <summary>
+        /// Stamps the walls, turns the mountain's foot to stone and carves the pit to its starting level. Map space.
+        /// </summary>
+        /// <param name="origin">Where the map space's origin is in the world's own space: zero on the Tutorial map, the quarry's offset on the bounded map.</param>
+        /// <param name="pit">The pit in map space.</param>
+        /// <param name="level">The pit's starting level.</param>
+        public static void Apply(WorldView world, Vector3 origin, TerracedPit pit, int level)
         {
             MaterialRegistry materials = world.Config.Materials;
             if (materials == null || world.World == null)
             {
                 return;
             }
-            VoxelMaterial wall = materials.Find("Loose stone");
-            VoxelMaterial stone = materials.Find("Stone");
             float iso = world.Config.IsoLevel;
-            bool ownMap = origin == Vector3.zero;
-            if (wall != null)
+            // GL989: the walls and the stone foot belong to the Tutorial map's mountain; the bounded map has neither.
+            if (origin == Vector3.zero)
             {
-                StampWalls(world.World, wall.Id, iso, origin, ownMap);
-            }
-            if (stone != null && ownMap)
-            {
-                StoneFoot(world.World, stone.Id, iso);
+                VoxelMaterial wall = materials.Find("Loose stone");
+                VoxelMaterial stone = materials.Find("Stone");
+                if (wall != null)
+                {
+                    StampWalls(world.World, wall.Id, iso);
+                }
+                if (stone != null)
+                {
+                    StoneFoot(world.World, stone.Id, iso);
+                }
             }
             // Only empties ground, so running it again as more loads (or after the crew has dug deeper) undoes nothing.
-            Pit.Shifted(origin).Carve(world.World, PitStartLevel, 0.5f, iso);
+            pit.Shifted(origin).Carve(world.World, level, 0.5f, iso);
         }
 
         // One short wall from the middle of each side of the building out into the mountain, so the only way to the front
         // doors is through the building (GL532). The mountain is steeper than a player can walk, so the wall ends well
-        // inside its face, with no gap round the end. In the quarry pit both walls stand on its floor.
-        private static void StampWalls(World world, byte material, float iso, Vector3 origin, bool ownMap)
+        // inside its face, with no gap round the end.
+        private static void StampWalls(World world, byte material, float iso)
         {
             Rect r = CompanyWork.Warehouse;
             float midZ = r.center.y;
-            var shift = new Vector2(origin.x, origin.z);
-            System.Func<Vector2, float> ground = ownMap ? Ground : (at => CompanyWork.Ground + origin.y);
-            TownStructures.StampWallRun(world, shift + new Vector2(r.xMin + 0.3f, midZ), shift + new Vector2(r.xMin - WallReach, midZ), WallThickness, WallHeight, ground, material, iso);
-            TownStructures.StampWallRun(world, shift + new Vector2(r.xMax - 0.3f, midZ), shift + new Vector2(r.xMax + WallReach, midZ), WallThickness, WallHeight, ground, material, iso);
+            float west = CompanyWork.Fields.xMin - WallInto, east = CompanyWork.Fields.xMax + WallInto;
+            TownStructures.StampWallRun(world, new Vector2(r.xMin + 0.3f, midZ), new Vector2(west, midZ), WallThickness, WallHeight, Ground, material, iso);
+            TownStructures.StampWallRun(world, new Vector2(r.xMax - 0.3f, midZ), new Vector2(east, midZ), WallThickness, WallHeight, Ground, material, iso);
         }
 
         private static float Ground(Vector2 at)

@@ -114,5 +114,19 @@ namespace Clube.Core.Tests
                 Assert.IsTrue(AnimalFooting.WayClear(down[i + 1], back, 2, 0.5f, 0f, limit), $"coming up at step {i}");
             }
         }
+
+        [Test]
+        public void AWiderFloor_IsLevelOutToItsRadius_AndMovesWithThePit()
+        {
+            // GL989: the quarry's pit has a working floor, not a hole.
+            var wide = new TerracedPit(new Vector2(50f, 38f), 20f, 16f, 4f);
+            Assert.AreEqual(4f, wide.FloorReach);
+            Assert.AreEqual(4f + 5 * (TerracedPit.BenchWidth + TerracedPit.RiserRun), wide.Rim(5), 1e-4f);
+            Assert.AreEqual(5f, wide.DepthAt(3.9f, 5), 1e-4f, "the floor reaches its radius");
+            Assert.Less(wide.DepthAt(4.1f + TerracedPit.BenchWidth, 5), 5f, "and the first riser starts a bench past it");
+            Assert.AreEqual(16f, wide.Rim(9), 1e-4f, "past the rim's room the benches narrow inside it");
+            Assert.AreEqual(4f, wide.Shifted(new Vector3(1f, 2f, 3f)).FloorReach);
+            Assert.AreEqual(25f, wide.WithTop(25f).Floor(0), 1e-4f);
+        }
     }
 }

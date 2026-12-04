@@ -6,7 +6,8 @@ namespace Clube.Core
     /// <summary>
     /// GL900: a terraced conical open pit, dug a level at a time. Level n is n benches deep: from the rim inward the ground
     /// drops <see cref="BenchHeight"/> down a riser <see cref="RiserRun"/> wide (gentler than 45°, so animals and people
-    /// walk it), then runs flat for a bench, down to a floor of <see cref="FloorRadius"/>. Each new level pushes the rim out
+    /// walk it), then runs flat for a bench, down to a floor of <see cref="FloorReach"/> (GL989: given per pit,
+    /// <see cref="FloorRadius"/> unless; the quarry's is wide, a working floor). Each new level pushes the rim out
     /// a bench and a riser and sinks the floor one bench, until the rim reaches <see cref="MaxRim"/>; past that the benches
     /// narrow so the pit keeps going down inside the same rim, with no last level. Pure geometry, plus
     /// <see cref="Carve"/>, which empties a level through the world's edit path (A7).
@@ -34,30 +35,40 @@ namespace Clube.Core
         /// <summary>The furthest the rim ever reaches from the middle.</summary>
         public readonly float MaxRim;
 
-        public TerracedPit(Vector2 centre, float top, float maxRim)
+        /// <summary>The floor's radius: the flat middle at every level.</summary>
+        public readonly float FloorReach;
+
+        public TerracedPit(Vector2 centre, float top, float maxRim, float floorRadius = FloorRadius)
         {
             Centre = centre;
             Top = top;
-            MaxRim = Mathf.Max(maxRim, FloorRadius + BenchWidth + RiserRun);
+            FloorReach = Mathf.Max(0.5f, floorRadius);
+            MaxRim = Mathf.Max(maxRim, FloorReach + BenchWidth + RiserRun);
         }
 
         /// <summary>The same pit moved by an offset (map space to the world's).</summary>
         public TerracedPit Shifted(Vector3 offset)
         {
-            return new TerracedPit(Centre + new Vector2(offset.x, offset.z), Top + offset.y, MaxRim);
+            return new TerracedPit(Centre + new Vector2(offset.x, offset.z), Top + offset.y, MaxRim, FloorReach);
+        }
+
+        /// <summary>The same pit with its rim at another height (GL989: the quarry's follows the land it is cut into).</summary>
+        public TerracedPit WithTop(float top)
+        {
+            return new TerracedPit(Centre, top, MaxRim, FloorReach);
         }
 
         // The width of one bench and riser at a level: the full width while the rim has room, narrower after.
         private float Period(int level)
         {
             float full = BenchWidth + RiserRun;
-            return level <= 0 ? full : Mathf.Min(full, (MaxRim - FloorRadius) / level);
+            return level <= 0 ? full : Mathf.Min(full, (MaxRim - FloorReach) / level);
         }
 
         /// <summary>The rim's radius at a level (the floor's, at none).</summary>
         public float Rim(int level)
         {
-            return FloorRadius + Mathf.Max(0, level) * Period(level);
+            return FloorReach + Mathf.Max(0, level) * Period(level);
         }
 
         /// <summary>The floor's height at a level.</summary>

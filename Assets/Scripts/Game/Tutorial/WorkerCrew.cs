@@ -6,7 +6,7 @@ namespace Clube.Game
 {
     /// <summary>
     /// Other Mining Corp hands at the tutorial's open pit (GL531, GL548, GL549, GL551, GL552, GL556, GL900). Each owns a
-    /// sixth of <see cref="TutorialTerrain.Pit"/> (a wedge from its middle out past the rim) and works it like the player
+    /// sixth of the pit (<see cref="TutorialTerrain.Pit"/>, or the quarry's on the bounded map, GL989) (a wedge from its middle out past the rim) and works it like the player
     /// does: it walks down the terraces to a spot beside the next piece of its wedge, turns to it and swings the company
     /// pick, each landing a real strike (<see cref="SphereStrike"/> targets through <see cref="ToolStrike.Hit"/> with the same
     /// sounds and debris as the player's hit), then moves on. Pieces come top first, rim before floor
@@ -67,6 +67,8 @@ namespace Clube.Game
 
         private Worker[] workers;
         private Transform map;
+        // GL989: the pit the crew digs, in map space (the Tutorial map's, or the quarry's cut into the land).
+        private TerracedPit pit;
         private WorldView world;
         private DayNightCycle dayNight;
         private float lookupAt;
@@ -100,14 +102,17 @@ namespace Clube.Game
         }
 
         /// <summary>Puts the workers at the foot of the north wall and starts their day.</summary>
+        /// <param name="pit">The pit they dig, in map space (GL989).</param>
+        /// <param name="startLevel">The level it is already dug to; each worker starts on the next.</param>
         /// <param name="tools">The player's tools, whose strike settings, sounds and debris the workers borrow; may be null.</param>
         /// <param name="pickDefinition">The company pick the workers swing; may be null (they then dig with nothing and are silent).</param>
-        public static WorkerCrew Build(Transform map, Material material, WorldView world, PlayerToolUser tools = null, ToolDefinition pickDefinition = null)
+        public static WorkerCrew Build(Transform map, Material material, WorldView world, TerracedPit pit, int startLevel, PlayerToolUser tools = null, ToolDefinition pickDefinition = null)
         {
             var crew = new GameObject("Mining crew");
             crew.transform.SetParent(map, false);
             var result = crew.AddComponent<WorkerCrew>();
             result.map = map;
+            result.pit = pit;
             result.world = world;
             result.tools = tools;
             result.pick = pickDefinition;
@@ -138,7 +143,7 @@ namespace Clube.Game
                     Audio = audio,
                     FromAngle = i * wedge,
                     ToAngle = (i + 1) * wedge,
-                    Level = TutorialTerrain.PitStartLevel + 1,
+                    Level = startLevel + 1,
                     Queue = CompanyWarehouse.LeadSpot + new Vector3((i - (count - 1) * 0.5f) * 0.8f, 0f, 1.6f),
                 };
                 w.LastBeat = 0f;
@@ -155,9 +160,8 @@ namespace Clube.Game
 
         // GL900: just outside the pit's rim at the middle of the worker's wedge: the way in and out, down the terraces
         // (straight walks from the yard would cut across the pit's untouched ground).
-        private static Vector3 LaneOf(Worker w)
+        private Vector3 LaneOf(Worker w)
         {
-            TerracedPit pit = TutorialTerrain.Pit;
             float angle = (w.FromAngle + w.ToAngle) * 0.5f;
             float r = Mathf.Min(pit.Rim(w.Level) + 1f, pit.MaxRim + 0.5f);
             return new Vector3(pit.Centre.x + Mathf.Cos(angle) * r, pit.Top, pit.Centre.y + Mathf.Sin(angle) * r);
@@ -177,11 +181,11 @@ namespace Clube.Game
         }
 
         // GL900: the piece of its wedge the worker is on, working out the level's pieces when it starts one.
-        private static Vector3 PieceOf(Worker w)
+        private Vector3 PieceOf(Worker w)
         {
             if (w.Pieces.Count == 0)
             {
-                TutorialTerrain.Pit.StrikePoints(w.Level, w.FromAngle, w.ToAngle, PieceSpacing, StrikeRadius, w.Pieces);
+                pit.StrikePoints(w.Level, w.FromAngle, w.ToAngle, PieceSpacing, StrikeRadius, w.Pieces);
                 w.PieceAt = 0;
             }
             return w.Pieces.Count > 0 ? w.Pieces[Mathf.Min(w.PieceAt, w.Pieces.Count - 1)] : LaneOf(w);
@@ -189,9 +193,8 @@ namespace Clube.Game
 
         // Where a worker stands to strike its piece: a step towards the pit's middle (out from it at the middle), on the
         // ground of the level already dug; the ground cast puts the feet on what is really there.
-        private static Vector3 PostOf(Worker w)
+        private Vector3 PostOf(Worker w)
         {
-            TerracedPit pit = TutorialTerrain.Pit;
             Vector3 piece = PieceOf(w);
             var flat = new Vector2(piece.x, piece.z);
             Vector2 outward = flat - pit.Centre;

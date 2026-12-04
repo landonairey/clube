@@ -147,6 +147,9 @@ namespace Clube.Game
         private Transform yard;
         private Vector3 origin;
         private Rect yardArea;
+        // GL989: the crew's pit in map space and the level it starts dug to: the Tutorial map's, or the quarry's cut into the land.
+        private TerracedPit pit = TutorialTerrain.Pit;
+        private int pitLevel = CompanyWork.PitStartLevel;
         // GL801: the quarry settlement's town wall ring (x, z, map space): the tutorial's bounds; empty when it has none.
         private Vector2[] wall = System.Array.Empty<Vector2>();
         // GL801: set once the player has been brought back from outside the wall; the next time they are thrown out.
@@ -292,7 +295,7 @@ namespace Clube.Game
                 // The ground streams in over the first seconds: clear it once more so nothing grows in the building (GL520).
                 regroundAt = 0f;
                 CompanyWarehouse.ClearGround(worldView, origin);
-                TutorialTerrain.Apply(worldView, origin);
+                TutorialTerrain.Apply(worldView, origin, pit, pitLevel);
                 WriteBuildings();
             }
             KeepInYard();
@@ -437,6 +440,8 @@ namespace Clube.Game
             }
             origin = site.Quarry.Origin;
             yardArea = site.Quarry.Area;
+            pit = site.Quarry.MapPit;
+            pitLevel = site.Quarry.PitLevel;
             wall = site.Wall.ToArray();
             var anchor = new GameObject($"Mining Corp yard ({quarry.Name})").transform;
             anchor.SetParent(worldView.transform, false);
@@ -523,7 +528,7 @@ namespace Clube.Game
             }
             // The ground round the player is loaded now: no grass under the warehouse floor.
             CompanyWarehouse.ClearGround(worldView, origin);
-            TutorialTerrain.Apply(worldView, origin);
+            TutorialTerrain.Apply(worldView, origin, pit, pitLevel);
             WriteBuildings();
             regroundAt = Time.time + 4f;
             // GL577: the tutorial starts when work does (09:00), so the player can dig at once; the crew gets up from bed on the usual schedule.
@@ -537,7 +542,7 @@ namespace Clube.Game
             Vector3 cartAt = OnMap(CompanyWarehouse.CartSpot);
             cart = OreCart.Build(cartAt, Vector3.right, material, this);
             shed = ToolShed.Build(OnMap(CompanyWarehouse.ShedSpot), Vector3.right, material, this, textMaterial);
-            WorkerCrew.Build(yard, material, worldView, tools, pick as ToolDefinition);
+            WorkerCrew.Build(yard, material, worldView, pit, pitLevel, tools, pick as ToolDefinition);
             player.LookTowards(leadAt);
             // A new hire owns nothing but the rags they stand in (GL892): the rest of what a new game hands out waits for
             // the player's own land.

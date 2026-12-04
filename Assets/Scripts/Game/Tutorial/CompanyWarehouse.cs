@@ -37,14 +37,14 @@ namespace Clube.Game
         /// <summary>Where the crew lead stands (map space), out in the work fields.</summary>
         public static readonly Vector3 LeadSpot = new Vector3(44f, CompanyWork.Ground, 20.6f);
 
-        /// <summary>Where the ore cart stands (map space), near the mountain's foot.</summary>
-        public static readonly Vector3 CartSpot = new Vector3(52f, CompanyWork.Ground, 38f);
+        /// <summary>Where the ore cart stands (map space): GL989, on the level ground behind the warehouse, east of the back door.</summary>
+        public static readonly Vector3 CartSpot = new Vector3(66.5f, CompanyWork.Ground, 18.6f);
 
-        /// <summary>Where the tool shed stands (map space), off to the side of the fields, its door facing the yard.</summary>
-        public static readonly Vector3 ShedSpot = new Vector3(34f, CompanyWork.Ground, 27f);
+        /// <summary>Where the tool shed stands (map space): GL989, on the level ground behind the warehouse, west of the back door, its door facing it.</summary>
+        public static readonly Vector3 ShedSpot = new Vector3(33.5f, CompanyWork.Ground, 18.5f);
 
         // The dorm hall's bunks along its north wall, head to +z: the six diggers sleep here (GL551).
-        private static readonly float[] WorkerBedX = { 37f, 40f, 43f, 46f, 50f, 54f };
+        private static readonly float[] WorkerBedX = { 40.6f, 43f, 45.4f, 47.8f, 51.8f, 54f };
         private const float BedZ = 9.4f;
 
         /// <summary>Where a worker lies in the dorm hall bunk <paramref name="index"/> (map space, middle of the mattress), and the way it points (+z).</summary>
@@ -99,15 +99,16 @@ namespace Clube.Game
             {
                 house.Bed(new Vector3(x, 0f, BedZ), 0f, false);
             }
-            house.Bed(new Vector3(66.4f, 0f, 14.2f), 90f, false);
-            house.Crate(new Vector3(64.8f, 0f, 14.2f), 90f, tutorial, valuables, "The crew lead's crate");
+            house.Bed(new Vector3(61.4f, 0f, 14.2f), 90f, false);
+            house.Crate(new Vector3(59.8f, 0f, 14.2f), 90f, tutorial, valuables, "The crew lead's crate");
             // One on the back wall facing the work fields (GL526), one inside the dorm hall (GL546).
             house.RulesSign(new Vector3(56f, G + 2.4f, CompanyWork.Warehouse.yMax + Thick * 0.5f + 0.05f));
             house.RulesSign(new Vector3(44f, G + 2.4f, 8f + Thick * 0.5f + 0.05f));
             house.Lamp(new Vector3(44f, WallHeight - 0.6f, 12f));
-            house.Lamp(new Vector3(62f, WallHeight - 0.6f, 12f));
+            house.Lamp(new Vector3(59f, WallHeight - 0.6f, 12f));
 
-            Vector3[] yard = { new Vector3(33.4f, 0f, 19f), new Vector3(66.6f, 0f, 19.2f), new Vector3(31.4f, 0f, 38f), new Vector3(68.6f, 0f, 30f) };
+            // GL989: all on the company's level ground behind the warehouse and beside it, clear of the pit.
+            Vector3[] yard = { new Vector3(39.2f, 0f, 17.4f), new Vector3(60.8f, 0f, 17.6f), new Vector3(33f, 0f, 12f), new Vector3(67f, 0f, 12.2f) };
             for (int i = 0; i < yard.Length; i++)
             {
                 ItemDefinition item = supplies != null && supplies.Length > 0 ? supplies[i % supplies.Length] : null;
@@ -208,7 +209,7 @@ namespace Clube.Game
         }
 
         // The player's roll in the dorm hall, against its west wall so the name sign hangs beside it.
-        private const float PlayerBedX = 33.2f;
+        private const float PlayerBedX = 38.2f;
 
         // The game's own sleeping roll (GL899) lying on the floor at a point, its head towards +z turned by yaw; the
         // player's own can be slept in.
