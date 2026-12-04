@@ -595,7 +595,7 @@ namespace Clube.Game
             }
             float yaw = who.eulerAngles.y;
             Shape(Arrow, at, 11f * scale, yaw, Color.black);
-            Shape(Arrow, at, 8f * scale, yaw, new Color(1f, 0.25f, 0.2f));
+            Shape(Arrow, at, 8f * scale, yaw, HomeGold);
         }
 
         // The survey's amount of the chosen resource per cell, as squares fading with the amount.
@@ -724,7 +724,7 @@ namespace Clube.Game
                         break;
                     case MapLegendSymbol.Player:
                         Shape(Arrow, mid, 8f * ui, 0f, Color.black);
-                        Shape(Arrow, mid, 6f * ui, 0f, new Color(1f, 0.25f, 0.2f));
+                        Shape(Arrow, mid, 6f * ui, 0f, HomeGold);
                         break;
                 }
             }
@@ -814,7 +814,7 @@ namespace Clube.Game
 
         // GL764: the family's parcel is the brightest thing on the map: a gold disc with a white rim.
         private const float HomeIconSize = 11f;
-        /// <summary>The Home marker's gold (GL953); the minimap's Home icon and player arrow use it too (GL991).</summary>
+        /// <summary>The Home marker's gold (GL953); the minimap's Home icon and both maps' player arrows use it too (GL991).</summary>
         public static readonly Color HomeGold = new Color(1f, 0.78f, 0.12f);
 
         private static void HomeBadge(Vector2 at, float size, float rim)
