@@ -143,6 +143,7 @@ namespace Clube.Game
                     body.transform.SetParent(root, false);
                     // GL868: a kind on foot is a sherpa with a pack, every other kind a cart.
                     carts[i] = run.Kind.OnFoot ? body.AddComponent<Sherpa>() : body.AddComponent<RoadCart>();
+                    MinimapBlip.Mark(body, run.Kind.OnFoot ? MinimapSpriteKind.Porter : MinimapSpriteKind.Wagon);
                     carts[i].Build(run, KitFor(i));
                     int robbed = i;
                     carts[i].Robbed += taken => Robbed(robbed, taken);

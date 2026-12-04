@@ -483,6 +483,7 @@ namespace Clube.Game
             var body = new GameObject($"{run.Name} ({run.Class.Name})");
             body.transform.SetParent(root, false);
             Boat boat = body.AddComponent<Boat>();
+            MinimapBlip.Mark(body, MinimapSpriteKind.Boat, MinimapSpriteKind.BoatSize(run.Class));
             boat.Build(run.Class, run.Name, material, cratePrefab, FigurePreset.Sailor, run.Index * 7919 + 3);
             // GL847: a river boat starts on its river's surface, never the sea's level, which can lie under the river's banks:
             // where the first place it floats has no surface found, it keeps the last one it had.

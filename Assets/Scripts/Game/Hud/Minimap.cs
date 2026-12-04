@@ -190,6 +190,7 @@ namespace Clube.Game
             markerRoot.anchorMin = markerRoot.anchorMax = markerRoot.pivot = new Vector2(0f, 1f);
             HudCanvas.Place(markerRoot, 3f, 3f, size, size);
             Markers = new MinimapMarkerLayer(markerRoot);
+            Markers.Add(new MinimapBlips());
             // The player: an arrow at the middle, always pointing up.
             arrow ??= PaintArrow();
             RawImage arrowImage = HudCanvas.Picture(frame, "Arrow");
