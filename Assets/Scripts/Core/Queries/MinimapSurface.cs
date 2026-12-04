@@ -87,6 +87,7 @@ namespace Clube.Core
             float iso, int heightInChunks)
         {
             Origin = origin;
+            this.generated = generated;
             var reader = new WorldSampleReader(world);
             WorldGrid grid = world.Grid;
             int topSample = Mathf.Max(0, heightInChunks * grid.ChunkSize.y - 1);
@@ -117,6 +118,7 @@ namespace Clube.Core
         // The generated ground is looked up every few columns and filled in between: a look-up costs as much as reading
         // several columns of voxels, and the ground is smooth over a few metres.
         private const int NaturalStride = 4;
+        private HeightfieldGenerator generated;
         private float[] natural;
         private int naturalSide;
 
@@ -200,7 +202,7 @@ namespace Clube.Core
                             y = SkipPlant(reader, column, y, iso, materials);
                             continue;
                         }
-                        Finish(reader, grid, materials, column, top, iso, natural, knowsNatural, plantAbove, index);
+                        Finish(reader, grid, materials, column, top, iso, at, natural, knowsNatural, plantAbove, index);
                         return;
                     }
                 }
@@ -223,7 +225,7 @@ namespace Clube.Core
         }
 
         private void Finish(WorldSampleReader reader, WorldGrid grid, MaterialRegistry materials, Vector3Int column, int top,
-            float iso, float natural, bool knowsNatural, bool plantAbove, int index)
+            float iso, Vector2 at, float natural, bool knowsNatural, bool plantAbove, int index)
         {
             var solid = new Vector3Int(column.x, top, column.z);
             reader.TryRead(solid, out float below, out byte material);
@@ -263,8 +265,13 @@ namespace Clube.Core
                 {
                     feature = MapFeature.Ore;
                 }
-                else if (knowsNatural && kind.Kind == MaterialKind.Rock && height - natural > BoulderRise)
+                else if (knowsNatural && kind.Kind == MaterialKind.Rock && height - natural > BoulderRise
+                    && height - generated.Height(at.x, at.y) > BoulderRise)
                 {
+                    // GL997: the in-between height is a straight line across NaturalStride columns, and a curved
+                    // hillside or a ledge edge rises over that line by more than BoulderRise. Taken at its word, every
+                    // bend of a slope was inked as boulder: long, broken grey streaks along the hills that read as
+                    // cirrus on the map. A column only a boulder by the line is checked against the exact height.
                     feature = MapFeature.Boulder;
                 }
             }

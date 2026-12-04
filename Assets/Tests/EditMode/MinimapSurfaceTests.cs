@@ -86,6 +86,36 @@ namespace Clube.Core.Tests
         }
 
         [Test]
+        public void CurvedGeneratedGround_IsNotBoulderBetweenItsLookUps()
+        {
+            // GL997: the generated height dips 3 m at every fourth column (where it is looked up) and meets the real
+            // ground in between. The line between the look-ups undercuts the ground there by up to 3 m, but only the
+            // columns really 3 m over the generated ground are boulders.
+            var surface = new MinimapSurface(9, 1f);
+            SlicedWork.RunToEnd(surface.Read(world, materials, new Scallops(), Vector2.zero, Iso, 2));
+            for (int z = 0; z < 8; z++)
+            {
+                Assert.AreNotEqual(MapFeature.Boulder, surface.Features[z * 9 + 2], "x 2.5: on the generated ground");
+                Assert.AreNotEqual(MapFeature.Boulder, surface.Features[z * 9 + 6], "x 6.5: on the generated ground");
+                Assert.AreEqual(MapFeature.Boulder, surface.Features[z * 9 + 4], "x 4.5: 3 m over the generated ground");
+            }
+        }
+
+        // Level 3 m down at x 0.5, 4.5, 8.5..., back up to Level half-way between.
+        private sealed class Scallops : HeightfieldGenerator<ScallopHeight>
+        {
+            public Scallops() : base(new ScallopHeight()) { }
+        }
+
+        private struct ScallopHeight : IHeightField
+        {
+            public float Height(float x, float z)
+            {
+                return Level - 3f + 3f * Mathf.Abs(Mathf.Sin(Mathf.PI * (x - 0.5f) / 4f));
+            }
+        }
+
+        [Test]
         public void Canvas_StampsBoxesDiscsAndTowns()
         {
             var surface = new MinimapSurface(8, 1f);
