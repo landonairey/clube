@@ -58,7 +58,7 @@ Map of the game (details in the history):
   `Duty`, `Occupation` rows; `Game/People`: `SettlementPeople`, `Villager`, `IDutyWork`), carts
   (`CartRuns`, `MapCarts`), boats and thieves (batch J, GL617/GL618; see `Docs/history.md`).
 - Demo exe: *Clube → Build → Game demo* (`DemoBuild`) → `Builds/Demo/`. *Clube → Build → MapGen
-  playtest* → `Builds/MapGen/`: MapGen alone, for trying the bounded map (the menu's Start still loads WorldLab).
+  playtest* → `Builds/MapGen/`: MapGen alone, for trying the bounded map (the menu's Start still loads WorldLab). *Clube → Build → Game demo (macOS)* → `Builds/DemoMac/clube.app`: Mono (IL2CPP for Mac needs a Mac), universal, unsigned; needs Hub's Mac Build Support (Mono).
 
 Settled (2026-10-08, GW1): chunks are 16 x 16 x 16 and build cells 1 m (both final);
 voxels are 0.25 m, 4 per cell, pending playtests (M25). The labs keep these adjustable for
