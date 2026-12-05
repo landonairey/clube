@@ -3,12 +3,13 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 
 namespace Clube.Debug.Editor
 {
     /// <summary>
-    /// Builds the playable demo (GL200; before it K33, K34, V22): a Windows build of the main menu and the
+    /// Builds the playable demo (GL200; before it K33, K34, V22): a Windows build (and, from its own menu item, a macOS one) of the main menu and the
     /// Demo mode's scene, MapGen, with the Debug modes' labs, in <c>Builds/Demo/</c> (gitignored). It ships <c>Clube.Debug</c>, which
     /// is fine for a lab demo; the A10 check (no debug components) is for the Game scene. Not a development
     /// build: that opens a profiler port (a firewall prompt on first run) and stamps a watermark. It sets
@@ -44,6 +45,12 @@ namespace Clube.Debug.Editor
 
         private const string MapGenOutput = "Builds/MapGen/clube.exe";
 
+        // The demo for macOS: an unsigned universal (Intel + Apple silicon) app, built from Windows.
+        private const string MacOutput = "Builds/DemoMac/clube.app";
+
+        // How a playtester opens the unsigned app, copied beside it after each Mac build.
+        private const string MacReadme = "Docs/macos-playtest-readme.txt";
+
         private const string BuildInfoAsset = "Assets/Resources/BuildInfo.txt";
 
         // The last build's day (YYMMDD) and its number that day, so each build of a day gets the next patch (gitignored).
@@ -72,13 +79,80 @@ namespace Clube.Debug.Editor
             }
         }
 
+        [MenuItem("Clube/Build/Game demo (macOS)")]
+        private static void BuildMacFromMenu()
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX))
+            {
+                EditorUtility.DisplayDialog("Game demo (macOS)",
+                    "Mac Build Support (Mono) isn't installed for this Unity version. Add it in Unity Hub: Installs → ⚙ → Add modules.",
+                    "OK");
+                return;
+            }
+            BuildReport report = BuildMac();
+            if (report.summary.result == BuildResult.Succeeded)
+            {
+                EditorUtility.RevealInFinder(MacOutput);
+            }
+        }
+
         /// <summary>Builds the demo; also callable from batch mode with <c>-executeMethod Clube.Debug.Editor.DemoBuild.Build</c>.</summary>
         public static BuildReport Build() => Build(Scenes, Output);
 
         /// <summary>Builds the MapGen playtest exe; batch mode: <c>-executeMethod Clube.Debug.Editor.DemoBuild.BuildMapGen</c>.</summary>
         public static BuildReport BuildMapGen() => Build(MapGenScenes, MapGenOutput);
 
-        private static BuildReport Build(string[] scenes, string output)
+        /// <summary>
+        /// Builds the demo for macOS; batch mode: <c>-executeMethod Clube.Debug.Editor.DemoBuild.BuildMac</c>.
+        /// IL2CPP for Mac needs Xcode, so from Windows this build uses Mono. Unity keeps one scripting backend for all
+        /// desktop players, so it is set to Mono only for this build and put back after, with the active platform;
+        /// the Windows builds keep IL2CPP. The app is unsigned: on the Mac run <c>xattr -cr clube.app</c> once, and
+        /// <c>chmod +x clube.app/Contents/MacOS/*</c> if it came in a zip made on Windows.
+        /// </summary>
+        public static BuildReport BuildMac()
+        {
+            NamedBuildTarget standalone = NamedBuildTarget.Standalone;
+            ScriptingImplementation backend = PlayerSettings.GetScriptingBackend(standalone);
+            BuildTarget activeTarget = EditorUserBuildSettings.activeBuildTarget;
+            // The string form of UnityEditor.OSXStandalone.UserBuildSettings.architecture, which only compiles
+            // where the Mac module is installed.
+            string macTarget = BuildPipeline.GetBuildTargetName(BuildTarget.StandaloneOSX);
+            EditorUserBuildSettings.SetPlatformSettings(macTarget, "Architecture", "x64ARM64");
+            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono2x);
+            try
+            {
+                BuildReport report = Build(Scenes, MacOutput, BuildTarget.StandaloneOSX);
+                if (report.summary.result == BuildResult.Succeeded)
+                {
+                    PackForSharing(Path.GetDirectoryName(MacOutput));
+                }
+                return report;
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(standalone, backend);
+                if (EditorUserBuildSettings.activeBuildTarget != activeTarget)
+                {
+                    EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(activeTarget), activeTarget);
+                }
+            }
+        }
+
+        // Leaves the Mac build folder ready to zip: the playtester's steps beside the app, and no Burst debug folder.
+        private static void PackForSharing(string folder)
+        {
+            File.Copy(MacReadme, Path.Combine(folder, "README-macOS.txt"), true);
+            string burstDebug = Path.Combine(folder, "clube_BurstDebugInformation_DoNotShip");
+            if (Directory.Exists(burstDebug))
+            {
+                Directory.Delete(burstDebug, true);
+            }
+        }
+
+        private static BuildReport Build(string[] scenes, string output) =>
+            Build(scenes, output, BuildTarget.StandaloneWindows64);
+
+        private static BuildReport Build(string[] scenes, string output, BuildTarget target)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             // The texture array is gitignored (generated): rebuild it, so a fresh clone never ships a stale one
@@ -94,7 +168,7 @@ namespace Clube.Debug.Editor
                 {
                     scenes = scenes,
                     locationPathName = output,
-                    target = BuildTarget.StandaloneWindows64,
+                    target = target,
                     options = BuildOptions.None,
                     extraScriptingDefines = new[] { LabBuildSymbol },
                 };
