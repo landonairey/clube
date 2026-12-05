@@ -48,6 +48,9 @@ namespace Clube.Debug.Editor
         // The demo for macOS: an unsigned universal (Intel + Apple silicon) app, built from Windows.
         private const string MacOutput = "Builds/DemoMac/clube.app";
 
+        // How a playtester opens the unsigned app, copied beside it after each Mac build.
+        private const string MacReadme = "Docs/macos-playtest-readme.txt";
+
         private const string BuildInfoAsset = "Assets/Resources/BuildInfo.txt";
 
         // The last build's day (YYMMDD) and its number that day, so each build of a day gets the next patch (gitignored).
@@ -118,7 +121,12 @@ namespace Clube.Debug.Editor
             PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.Mono2x);
             try
             {
-                return Build(Scenes, MacOutput, BuildTarget.StandaloneOSX);
+                BuildReport report = Build(Scenes, MacOutput, BuildTarget.StandaloneOSX);
+                if (report.summary.result == BuildResult.Succeeded)
+                {
+                    PackForSharing(Path.GetDirectoryName(MacOutput));
+                }
+                return report;
             }
             finally
             {
@@ -127,6 +135,17 @@ namespace Clube.Debug.Editor
                 {
                     EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(activeTarget), activeTarget);
                 }
+            }
+        }
+
+        // Leaves the Mac build folder ready to zip: the playtester's steps beside the app, and no Burst debug folder.
+        private static void PackForSharing(string folder)
+        {
+            File.Copy(MacReadme, Path.Combine(folder, "README-macOS.txt"), true);
+            string burstDebug = Path.Combine(folder, "clube_BurstDebugInformation_DoNotShip");
+            if (Directory.Exists(burstDebug))
+            {
+                Directory.Delete(burstDebug, true);
             }
         }
 
